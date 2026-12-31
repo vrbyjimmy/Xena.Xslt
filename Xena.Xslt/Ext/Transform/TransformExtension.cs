@@ -7,8 +7,9 @@ namespace Xena.Xslt.Ext.Transform;
 
 /// <summary>
 /// The XSLT side of fn:transform: the function itself is registered by
-/// phoxtrot-xpath when it finds XsltTransformHandler through the service
-/// loader; this extension remembers the compile options of every stylesheet,
+/// Xena.XPath, and this extension installs <see cref="XsltTransformHandler"/> as its
+/// processor (<see cref="Xena.XPath.Fn.FnTransform.Handler"/>, unless a host set one) when the
+/// extension registry is built, before the first stylesheet compiles. It also remembers the compile options of every stylesheet,
 /// so that a transformation started from it compiles with the same resolver and
 /// finds the same library packages (option <code>package-name</code>).
 /// </summary>
@@ -18,7 +19,9 @@ public sealed class TransformExtension : IXsltExtension
 
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public TransformExtension()
-    {}
+    {
+        Xena.XPath.Fn.FnTransform.Handler ??= new XsltTransformHandler();
+    }
 
 
     internal static XsltCompileOptions? GetCompileOptions(CompiledStylesheet sheet)

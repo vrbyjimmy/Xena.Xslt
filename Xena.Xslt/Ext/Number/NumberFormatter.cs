@@ -235,7 +235,7 @@ public sealed class NumberFormatter
         {
             if (i > 0)
                 sb.Append(sep);
-            sb.Append(s, i, i + size);
+            sb.Append(s, i, size);
         }
         return sb.ToString();
     }

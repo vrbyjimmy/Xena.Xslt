@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Collections.Concurrent;
 using System.Globalization;
 using Xena.Xslt.Tests.Conformance.QT3;
 
@@ -25,6 +26,10 @@ public sealed class XSLT30Runner
     {
         ArgumentNullException.ThrowIfNull(settings);
         this.settings = settings;
+
+        // The run keeps every core busy: the guard against expressions too complex for their input (2 s by default) would stop
+        // ordinary ones that only wait for a core. No case of the suite needs the guard to finish.
+        Xena.XPath.Regex.XPathRegex.MatchTimeout = TimeSpan.FromSeconds(60);
     }
 
     /// <summary>Writes a line of progress to the standard error and to <c>xslt30-progress.log</c> of the output folder (the test host keeps the console until the end).</summary>
@@ -106,7 +111,10 @@ public sealed class XSLT30Runner
                 TimeSpan.FromSeconds(60),
                 TimeSpan.FromSeconds(60))
             : null;
-        Parallel.For(0, refs.Count, options, i =>
+        // One set at a time per worker (no range partitions): a slow set must not keep the sets
+        // of the same range waiting while the other workers are idle
+        var indexes = Partitioner.Create(Enumerable.Range(0, refs.Count), EnumerablePartitionerOptions.NoBuffering);
+        Parallel.ForEach(indexes, options, i =>
         {
             try
             {

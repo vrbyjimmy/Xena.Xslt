@@ -60,7 +60,7 @@ public sealed class XsltTransformHandler : ITransformHandler
 
     /// <summary>
     /// The declared option types, built on first use. Not in a static initialiser
-    /// of the handler: the handler is created by the ServiceLoader lookup while
+    /// of the handler: the handler may be created while
     /// the default function library is being built, and parsing the types needs
     /// that library (a lock-order deadlock otherwise).
     /// </summary>
@@ -213,7 +213,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     private sealed record Host(string? StaticBaseUri, IResourceResolver CompileResolver, IResourceResolver? RunResolver, XsltCompileOptions? CallerOptions, Engine? Engine)
     {}
 
-    /// <summary>Needed for the service loader.</summary>
+    /// <summary>Create the handler; <see cref="TransformExtension"/> installs one as the processor of fn:transform.</summary>
     public XsltTransformHandler()
     {}
 

@@ -105,6 +105,14 @@ public sealed class XSLT30CaseRunner
     }
 
 
+    /// <summary>The innermost frame of the engine where a crash happened, so that a crash can be found from the fail line.</summary>
+    private static string CrashSite(Exception t)
+    {
+        var frames = (t.StackTrace ?? string.Empty).Split('\n');
+        var site = frames.FirstOrDefault(x => x.Contains("Xena.", StringComparison.Ordinal)) ?? (frames.Length > 0 ? frames[0] : string.Empty);
+        return site.Trim();
+    }
+
     private static string Cut(string? s)
     {
         if (s == null)
@@ -691,7 +699,7 @@ public sealed class XSLT30CaseRunner
         }
         catch (Exception t)
         {
-            return new CaseResult(QT3Outcome.Fail("crash:" + t.GetType().Name), Cut(t.Message));
+            return new CaseResult(QT3Outcome.Fail("crash:" + t.GetType().Name), Cut(t.Message + " " + CrashSite(t)));
         }
 
         try
@@ -703,7 +711,7 @@ public sealed class XSLT30CaseRunner
         }
         catch (Exception t)
         {
-            return new CaseResult(QT3Outcome.Fail("crash:" + t.GetType().Name), Cut(t.Message));
+            return new CaseResult(QT3Outcome.Fail("crash:" + t.GetType().Name), Cut(t.Message + " " + CrashSite(t)));
         }
     }
 }

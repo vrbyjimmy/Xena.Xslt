@@ -44,10 +44,11 @@ internal static class XmlParsing
         }
         else
         {
+            var resolver = new XmlUrlResolver();
             var settings = new XmlReaderSettings
             {
                 DtdProcessing = DtdProcessing.Parse,
-                XmlResolver = new XmlUrlResolver(),
+                XmlResolver = resolver,
                 MaxCharactersFromEntities = 10_000_000,
                 IgnoreWhitespace = false,
                 IgnoreComments = false,
@@ -55,7 +56,7 @@ internal static class XmlParsing
             };
             using var stream = File.OpenRead(path);
             using var reader = XmlReader.Create(stream, settings, documentUri);
-            ret = XdmParser.Parse(reader, recordLocations, documentUri);
+            ret = XdmParser.Parse(reader, recordLocations, documentUri, resolver);
         }
         ret.DocumentUri ??= documentUri;
         return ret;
