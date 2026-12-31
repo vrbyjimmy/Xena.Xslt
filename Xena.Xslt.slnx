@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="LICENSE" />
+    <File Path="NOTICE" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/external/">
+    <Project Path="external/Xena.XPath/Xena.XPath/Xena.XPath.csproj" />
+  </Folder>
+  <Project Path="Xena.Xslt/Xena.Xslt.csproj" />
+  <Project Path="Xena.Xslt.Tests/Xena.Xslt.Tests.csproj" />
+</Solution>

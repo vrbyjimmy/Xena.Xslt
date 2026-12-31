@@ -1,0 +1,3 @@
+[submodule "external/Xena.XPath"]
+	path = external/Xena.XPath
+	url = https://github.com/vrbyjimmy/Xena.XPath.git
