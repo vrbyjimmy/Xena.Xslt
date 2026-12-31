@@ -118,7 +118,7 @@ public sealed class FixesTest
         Assert.EndsWith(">outer err:A1", result.PrincipalSerialized);
     }
 
-    /// <summary>A document type declaration after a comment that holds a tag is found: its external entity is read.</summary>
+    /// <summary>A document type declaration after a comment and a processing instruction that hold a '&lt;' is found: its external entity is read.</summary>
     [TestMethod]
     public void DoctypeAfterACommentIsFound()
     {
@@ -127,7 +127,7 @@ public sealed class FixesTest
         {
             File.WriteAllText(Path.Combine(dir.FullName, "e.txt"), "entity text");
             var path = Path.Combine(dir.FullName, "d.xml");
-            File.WriteAllText(path, "<?xml version='1.0'?><!-- <a> --><!DOCTYPE d [<!ENTITY e SYSTEM 'e.txt'>]><d>&e;</d>");
+            File.WriteAllText(path, "<?xml version='1.0'?><!-- <a> --><?pi x<y?><!DOCTYPE d [<!ENTITY e SYSTEM 'e.txt'>]><d>&e;</d>");
             var doc = Xena.Xslt.Util.XmlParsing.ParseFile(path, new Uri(path).AbsoluteUri, false, true);
             Assert.AreEqual("entity text", doc.StringValue);
         }

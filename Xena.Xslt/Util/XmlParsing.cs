@@ -80,23 +80,34 @@ internal static class XmlParsing
         // The declaration is in the prolog: read up to the first start tag (NULs of UTF-16 and UTF-32 dropped)
         using var stream = File.OpenRead(path);
         var prolog = new System.Text.StringBuilder();
-        var inComment = false;
+        // The end of the comment or processing instruction the scan is in, whose text may hold any '<'
+        string? until = null;
         int b;
         while ((b = stream.ReadByte()) >= 0)
         {
             if (b == 0)
                 continue;
-            if (!inComment && prolog.Length > 0 && prolog[^1] == '<' && b != '!' && b != '?')
+            if (until == null && prolog.Length > 0 && prolog[^1] == '<' && b != '!' && b != '?')
                 return false;
             prolog.Append((char)b);
-            if (prolog.Length >= 4 && prolog.ToString(prolog.Length - (inComment ? 3 : 4), inComment ? 3 : 4) == (inComment ? "-->" : "<!--"))
-                inComment = !inComment;
-            if (inComment)
-                continue;
-            if (prolog.Length >= 9 && prolog.ToString(prolog.Length - 9, 9) == "<!DOCTYPE")
+            if (until != null)
+            {
+                if (EndsWith(prolog, until))
+                    until = null;
+            }
+            else if (EndsWith(prolog, "<!--"))
+                until = "-->";
+            else if (EndsWith(prolog, "<?"))
+                until = "?>";
+            else if (EndsWith(prolog, "<!DOCTYPE"))
                 return true;
         }
         return false;
+    }
+
+    private static bool EndsWith(System.Text.StringBuilder text, string end)
+    {
+        return text.Length >= end.Length && text.ToString(text.Length - end.Length, end.Length) == end;
     }
 
     /// <summary>Whether the XML declaration of a file says version 1.1.</summary>
