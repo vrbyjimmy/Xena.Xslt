@@ -1,0 +1,33 @@
+# Builds and tests every push to main and every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Cache downloaded test suites
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/xena-tests
+          key: xena-tests-${{ hashFiles('**/Conformance/**/*.cs') }}
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Test
+        # QT3_CACHE: where the W3C test suite of Xena.XPath is downloaded once (cached above)
+        run: QT3_CACHE="$HOME/.cache/xena-tests" dotnet test --configuration Release --no-build

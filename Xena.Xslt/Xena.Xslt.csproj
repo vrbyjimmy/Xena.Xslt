@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not every public member has a comment -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Authors>Jakub Vrbata</Authors>
+    <Copyright>Copyright 2026 Jakub Vrbata. Port of phoxtrot, Copyright 2026 Philip Helger, and go-xslt, Copyright 2026 Tim Riep.</Copyright>
+    <Description>A native C# implementation of the W3C XSLT 3.0 specification on the Xena.XPath 3.1 engine. Template rules and modes, grouping, merging, accumulators, iterate, try/catch, maps, JSON, packages, xsl:evaluate, multiple result documents, number and date formatting, XSLT 1.0 backwards compatibility - far beyond .NET's built-in XSLT 1.0 processor.</Description>
+    <PackageTags>xslt;xslt3;xslt30;xslt-3.0;xpath;xpath31;xml;transform;transformation;xdm;json;dotnet</PackageTags>
+    <PackageProjectUrl>https://github.com/vrbyjimmy/Xena.Xslt</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/vrbyjimmy/Xena.Xslt.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Xena.Xslt.Tests" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(XenaXPathProject)' == ''">
+    <PackageReference Include="Xena.XPath" Version="1.3.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(XenaXPathProject)' != ''">
+    <!-- A local checkout of Xena.XPath (see Directory.Build.props); becomes a dependency on the Xena.XPath package of its version -->
+    <ProjectReference Include="$(XenaXPathProject)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md;..\LICENSE;..\NOTICE" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

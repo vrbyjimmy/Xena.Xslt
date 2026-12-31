@@ -1,0 +1,46 @@
+Xena.Xslt
+Copyright 2026 Jakub Vrbata
+
+Xena.Xslt is a .NET port of the XSLT 3.0 processor of phoxtrot (https://github.com/phax/phoxtrot, commit
+ea10101a8a3901d0723ff6a6bb57bc39a2a4a4a2 of 2026-12-22), licensed under the Apache License, Version 2.0
+(see LICENSE). The port changes the code of phoxtrot: it is written in C#, runs on Xena.XPath (the .NET port of
+the XPath engine of phoxtrot), builds its trees from System.Xml, and leaves out the parts it does not port (XSLT
+streaming, the JAXP and SAX adapters, the DOM bridge). Its conformance tests are a port of the xslt30-test harness
+of phoxtrot.
+
+The W3C XSLT 3.0 test suite (xslt30-test) is used for testing only: the tests download it, and it is not part of
+this repository or its package.
+
+--------------------------------------------------------------------------------
+The NOTICE of phoxtrot follows (its paths are those of phoxtrot).
+
+--------------------------------------------------------------------------------
+phoxtrot
+Copyright 2026 Philip Helger (www.helger.com)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+--------------------------------------------------------------------------------
+Origin
+
+Large parts of this library are a port to Java of go-xslt, a pure Go XSLT 3.0 /
+XPath 3.1 / XSD engine:
+
+  go-xslt, Copyright 2026 Tim Riep, licensed under the Apache License, Version 2.0
+  https://github.com/tim-riep/go-xslt
+
+The Go sources were used as the reference for architecture and behaviour. The
+port was written and changed by Philip Helger.
+
+--------------------------------------------------------------------------------
+Third-party components
+
+Runtime dependencies are resolved by Maven. The W3C conformance test suites
+(qt3tests, xslt30-test, xsdtests) are used for testing only, are cloned
+separately, and are not part of this repository or its artifacts.
+
+The file phoxtrot-xpath/src/main/resources/com/helger/phoxtrot/xpath/regex/unicode-15-categories.txt
+is derived from the Unicode Character Database 15.0 (UnicodeData.txt):
+
+  Copyright (C) 1991-2023 Unicode, Inc.
+  Licensed under the Unicode License v3, https://www.unicode.org/license.txt
