@@ -102,6 +102,41 @@ public sealed class FixesTest
         var doc = Xena.Xslt.Util.XmlParsing.Parse("<doc><r\u0133k/></doc>", null, true);
         Assert.AreEqual("r\u0133k", doc.GetAllChildren()[0].GetAllChildren()[0].Name!.LocalName);
     }
+    /// <summary>A recursion through a variable fails with XPDY0130 too (each level caught and threw the error again, which overflowed the stack).</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void DeepRecursionThroughAVariableIsAnError(bool callingThread)
+    {
+        var exe = XsltCompiler.Compile("""
+            <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+              <xsl:template name="xsl:initial-template"><xsl:call-template name="down"><xsl:with-param name="n" select="1"/></xsl:call-template></xsl:template>
+              <xsl:template name="down"><xsl:param name="n"/><xsl:variable name="r"><xsl:if test="$n lt 1000000"><xsl:call-template name="down"><xsl:with-param name="n" select="$n + 1"/></xsl:call-template></xsl:if></xsl:variable><x><xsl:sequence select="$r"/></x></xsl:template>
+            </xsl:stylesheet>
+            """, new XsltCompileOptions());
+        var request = new XsltTransformRequest().SetInitialTemplate(new XdmQName("http://www.w3.org/1999/XSL/Transform", "initial-template"));
+        if (callingThread)
+            request.SetThreading(XsltThreading.CallingThread).SetMaxDepth(XsltTransformRequest.UnlimitedDepth);
+        Exception? error = null;
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    exe.Transform(request);
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+            },
+            1024 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.IsInstanceOfType<Xena.XPath.XPathException>(error);
+        Assert.AreEqual("XPDY0130", ((Xena.XPath.XPathException)error).Code);
+    }
+
     /// <summary>An error that no xsl:catch matches passes the xsl:try unchanged; one that matches is caught.</summary>
     [TestMethod]
     public void TryCatchStillCatches()
