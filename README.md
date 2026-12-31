@@ -97,6 +97,26 @@ A static error of the stylesheet is an `XsltException` with the code of the spec
 
 A schema-aware stylesheet (`xsl:import-schema`, `validation` and `type` attributes, typed source documents) needs a schema processor: [Xena.Xsd](https://github.com/vrbyjimmy/Xena.Xsd), the XML Schema 1.0 and 1.1 validator. Add its package and set `XsltCompileOptions.SetSchemaAware(true)`; Xena.Xslt finds it by name when its assembly is present. Without it, a basic XSLT processor rejects schema-aware constructs as the specification asks.
 
+```csharp
+var stylesheet = XsltCompiler.Compile("""
+    <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+      <xsl:import-schema>
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+          <xs:element name="total" type="xs:decimal"/>
+        </xs:schema>
+      </xsl:import-schema>
+      <xsl:output method="xml" omit-xml-declaration="yes"/>
+      <xsl:template name="xsl:initial-template">
+        <total xsl:validation="strict">12.50</total>
+      </xsl:template>
+    </xsl:stylesheet>
+    """, new XsltCompileOptions().SetSchemaAware(true));
+
+Console.WriteLine(stylesheet.Transform(new XsltTransformRequest()).PrincipalSerialized); // <total>12.50</total>
+```
+
+An element that is not valid (`<total>much</total>`) raises `XTTE1510`. Schemas can also be given by the application: `XsltCompileOptions.HostSchemas()` lists schema documents by namespace. They are used for an `xsl:import-schema` that gives no usable location, and for validating elements and attributes that the imported schemas do not declare.
+
 ## Not supported
 
 *   **Streaming** (`xsl:source-document streamable="yes"`, streamable modes and accumulators): a streamed source is read in full and processed as a tree, so the results are the same, but the memory use is that of the whole document, and the streamability rules are not checked.
@@ -104,7 +124,17 @@ A schema-aware stylesheet (`xsl:import-schema`, `validation` and `type` attribut
 
 ## Conformance
 
-The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming): **8,639 of the 8,647 applicable cases pass (99.9 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 16 minutes on 4 cores. The cases that fail are listed with their reasons in [xslt30-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-accepted-failures.md); a failure not listed there fails the build.
+The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming): **8,639 of the 8,647 applicable cases pass (99.9 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 7 to 16 minutes on 4 cores.
+
+Every change also runs the suite with more features claimed:
+
+| Processor | Applicable cases | Pass | Failures and their reasons |
+|---|---|---|---|
+| Basic (the default) | 8,647 | 8,639 | [xslt30-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-accepted-failures.md) |
+| Schema-aware, with Xena.Xsd (`XSLT30_SCHEMA_AWARE=true`) | 9,310 | 9,299 | [xslt30-schema-aware-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-schema-aware-accepted-failures.md) |
+| Backwards compatible (`XSLT30_BACKWARDS=true`) | 8,762 | 8,751 | [xslt30-backwards-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-backwards-accepted-failures.md) |
+
+A failure not listed there fails the build.
 
 ## Building
 

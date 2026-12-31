@@ -63,14 +63,16 @@ internal sealed class ValidationRequest
     private readonly string? specialType;
     private readonly Kind kind;
     private readonly IXdmSchemaSet schemaSet;
+    private readonly HostSchemaSets? hostSchemaSets;
 
-    private ValidationRequest(Mode mode, IXdmTypeDefinition? type, string? specialType, Kind kind, IXdmSchemaSet schemaSet)
+    private ValidationRequest(Mode mode, IXdmTypeDefinition? type, string? specialType, Kind kind, IXdmSchemaSet schemaSet, HostSchemaSets? hostSchemaSets)
     {
         this.mode = mode;
         this.type = type;
         this.specialType = specialType;
         this.kind = kind;
         this.schemaSet = schemaSet;
+        this.hostSchemaSets = hostSchemaSets;
     }
 
     /// <summary>
@@ -126,13 +128,14 @@ internal sealed class ValidationRequest
         IXdmSchemaSet? schemaSet = ctx.Stylesheet.SchemaSet;
         if (schemaSet == null)
             return null;
+        var hostSchemaSets = ctx.Stylesheet.HostSchemaSets;
         string? validation = el.IsInXslNamespace ? el.GetAttr("validation") : el.GetAttribute(XsltNames.NsXsl, "validation");
         string? typeText = el.IsInXslNamespace ? el.GetAttr("type") : el.GetAttribute(XsltNames.NsXsl, "type");
         if (typeText != null)
         {
             XdmQName name = ResolveTypeName(el, typeText);
             if (name.IsSameName(XdmConstants.NsXs, "untyped") || name.IsSameName(XdmConstants.NsXs, "untypedAtomic"))
-                return new ValidationRequest(Mode.Strip, null, name.LocalName, kind, schemaSet);
+                return new ValidationRequest(Mode.Strip, null, name.LocalName, kind, schemaSet, hostSchemaSets);
             IXdmTypeDefinition? type = schemaSet.GetTypeDefinition(name);
             if (type == null)
                 throw XsltException.At(el, "XTSE1520", "type='" + typeText + "' names no type definition in the in-scope schema components");
@@ -142,7 +145,7 @@ internal sealed class ValidationRequest
             // namespace-sensitive type
             if (kind == Kind.Attribute && type.IsNamespaceSensitive)
                 throw XsltException.At(el, "XTTE1545", "type='" + typeText + "' is namespace-sensitive and cannot validate a parentless attribute");
-            return new ValidationRequest(Mode.Strip, type, null, kind, schemaSet);
+            return new ValidationRequest(Mode.Strip, type, null, kind, schemaSet, hostSchemaSets);
         }
         if (validation != null)
         {
@@ -153,14 +156,14 @@ internal sealed class ValidationRequest
                     "preserve" => Mode.Preserve,
                     _ => Mode.Strip,
             };
-            return new ValidationRequest(validationMode, null, null, kind, schemaSet);
+            return new ValidationRequest(validationMode, null, null, kind, schemaSet, hostSchemaSets);
         }
         // default-validation does not apply to xsl:source-document
         if (kind == Kind.SourceDocument)
             return null;
         string? @default = el.GetInheritedStandardAttr("default-validation");
         Mode mode = @default != null && "preserve".Equals(@default.JavaTrim()) ? Mode.Preserve : Mode.Strip;
-        return new ValidationRequest(mode, null, null, kind, schemaSet);
+        return new ValidationRequest(mode, null, null, kind, schemaSet, hostSchemaSets);
     }
 
     /// <summary>Check whether this is a plain preserve request.</summary>
@@ -417,12 +420,20 @@ internal sealed class ValidationRequest
     }
 
     /// <summary>
+    /// The schema set of the host schema for the namespace of an element or attribute without a top-level declaration in the
+    /// in-scope schema components (XSLT 3.0 section 25.4.1.1 lets additional schema components be located "from knowledge of
+    /// the namespace"), or <c>null</c> if the host offers none.
+    /// </summary>
+    private IXdmSchemaSet? GetHostSchemaSet(IXdmNode target) => this.hostSchemaSets?.GetSchemaSet(target.Name!.NamespaceUri);
+
+    /// <summary>
     /// Strict or lax validation (XSLT 3.0 section 25.4.1.1) of the constructed
     /// node, or of the single element child of a constructed document node
     /// (section 25.4.2). An attribute is validated against its top-level
     /// attribute declaration. An element is validated against its top-level
     /// element declaration or its <code>xsi:type</code> by the schema set. If
-    /// neither exists, strict fails; lax annotates an attribute
+    /// neither exists, the declaration is taken from the host schema of its
+    /// namespace (<see cref="HostSchemaSets"/>); without one strict fails; lax annotates an attribute
     /// <code>xs:untypedAtomic</code> and assesses an element laxly (see
     /// ._assessLax). Other node kinds are left alone.
     /// </summary>
@@ -443,6 +454,12 @@ internal sealed class ValidationRequest
                 IXdmAttributeDeclaration? attrDecl = this.schemaSet.GetAttributeDeclaration(target.Name!);
                 if (attrDecl == null)
                 {
+                    var hostDecl = this.GetHostSchemaSet(target)?.GetAttributeDeclaration(target.Name!);
+                    if (hostDecl != null)
+                    {
+                        ValidateAttributeValue(target, hostDecl.TypeDefinition);
+                        return;
+                    }
                     if (strict)
                         throw new XPathException("XTTE1512", "No top-level declaration for the attribute " + Describe(target));
                     // Lax: the validity is not known
@@ -455,6 +472,12 @@ internal sealed class ValidationRequest
             IXdmElementDeclaration? decl = this.schemaSet.GetElementDeclaration(target.Name!);
             if (decl == null && target.GetAttribute(XdmConstants.NsXsi, "type") == null)
             {
+                var host = this.GetHostSchemaSet(target);
+                if (host?.GetElementDeclaration(target.Name!) != null)
+                {
+                    host.ValidateElement(target, null, documentLevel);
+                    return;
+                }
                 if (strict)
                     throw new XPathException("XTTE1512", "No top-level declaration for the element " + Describe(target));
                 // Lax without a declaration: the attributes and children are assessed

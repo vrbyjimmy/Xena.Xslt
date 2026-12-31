@@ -1,38 +1,42 @@
 # XSLT 3.0 (`xslt30-test`): failing cases of the backwards compatible run
 
 Processor claiming backwards compatibility, the XSLT 1.0 compatibility feature of XSLT 3.0 section 27.4
-(`XSLT30_BACKWARDS=true`; no schema-awareness or streaming claimed): 8,752 of 8,762 applicable cases pass,
-10 fail. Measured by phoxtrot, of which this is a port. Stylesheets are compiled with `XsltCompileOptions.SetBackwardsCompatibleClaim`, so an
+(`XSLT30_BACKWARDS=true`; no schema-awareness or streaming claimed): 8,751 of 8,762 applicable cases pass,
+11 fail (2026-12-31). Stylesheets are compiled with `XsltCompileOptions.SetBackwardsCompatibleClaim`, so an
 element whose effective version is below 2.0 is processed with XSLT 1.0 behaviour (section 3.9.1) instead of raising
 XTDE0160, and `system-property('xsl:supports-backwards-compatibility')` is "yes". The run claims the feature in both
 directions: the cases that need it run, and the cases written for a processor without it (`error-0160a`,
 `version-031`, `initial-template-080`, `initial-template-081`, `system-property-019a`, `system-property-020`) are
-skipped; they run in the default run (`xslt30.md`).
+skipped; they run in the default run (`xslt30-accepted-failures.md`).
 
-Every failing case is named here in backticks under a heading with its status and reason. `XSLT30IT` run with
-`-Dxslt30.backwardsCompatible=true` fails on any failing case that is not named here. Remove an entry when its case
+Every failing case is named here in backticks under a heading with its status and reason. `XSLT30Test` run with
+`XSLT30_BACKWARDS=true` fails on any failing case that is not named here. Remove an entry when its case
 passes. Status **Open** means winnable later; **Accepted** means a decision not to.
 
 ## Failures of the default run
 
-The seven failures of the default run (`xslt30.md`) fail here for the same reasons; none of them involves backwards
+The eight failures of the default run (`xslt30-accepted-failures.md`) fail here for the same reasons; none of them involves backwards
 compatible processing.
 
 ### `collection-006`, `document-2401`, `document-2402`
-**Status:** Accepted (see `xslt30.md`).
+**Status:** Accepted (see `xslt30-accepted-failures.md`).
 `xsl:strip-space` per package for documents loaded through `fn:collection`, `document()` and `fn:doc`.
 
 ### `unparsed-text-2002`, `unparsed-text-2003`
-**Status:** Accepted (offline only, see `xslt30.md`).
+**Status:** Accepted (offline only, see `xslt30-accepted-failures.md`).
 Both read live pages from www.w3.org.
 
 ### `base-uri-052`
-**Status:** Accepted (see `xslt30.md`).
+**Status:** Accepted (see `xslt30-accepted-failures.md`).
 Needs XInclude.
 
 ### `copy-1221`
-**Status:** Accepted (see `xslt30.md`).
+**Status:** Accepted (see `xslt30-accepted-failures.md`).
 `xsl:copy-of` with `copy-namespaces="no"` and the namespace of the original parent.
+
+### `date-018`
+**Status:** Accepted (see `xslt30-accepted-failures.md`).
+The case has expired: it asserts that a date of December 2026 is in the future.
 
 ## Failures of the backwards compatible run
 

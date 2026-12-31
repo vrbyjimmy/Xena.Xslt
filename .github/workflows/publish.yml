@@ -82,7 +82,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "The release $GITHUB_REF_NAME already exists."
+            echo "The release $GITHUB_REF_NAME already exists: attaching the packages."
+            gh release upload "$GITHUB_REF_NAME" artifacts/*.nupkg --clobber
           else
             gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
           fi

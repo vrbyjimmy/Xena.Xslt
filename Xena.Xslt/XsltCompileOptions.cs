@@ -33,7 +33,8 @@ public sealed class XsltCompileOptions
     /// A schema document the host offers to xsl:import-schema: used for a
     /// declaration that names its namespace but gives no schema location, or
     /// whose schema location cannot be read or has another target namespace
-    /// (XSLT 3.0 section 3.15 makes the location a hint).
+    /// (XSLT 3.0 section 3.15 makes the location a hint). Strict and lax validation also take
+    /// from it the declarations of its namespace that the imported schemas lack (section 25.4.1.1).
     /// </summary>
     public sealed record HostSchema(string? Namespace, string SystemId)
     {}
@@ -201,8 +202,8 @@ public sealed class XsltCompileOptions
     /// <summary>
     /// Claim schema-awareness (XSLT 3.0 section 27.2) for the stylesheet:
     /// xsl:import-schema, the validation and type attributes, typed input and the
-    /// schema type tests of a schema-aware processor. It needs the native
-    /// validator (<code>phoxtrot-xsd</code>) on the class path (see
+    /// schema type tests of a schema-aware processor. It needs a
+    /// schema processor, the NuGet package Xena.Xsd (see
     /// <c>XdmSchemaSupport.IsAvailable</c>);
     /// compiling with the claim fails otherwise. Without it, the processor is a
     /// basic processor.
