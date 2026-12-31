@@ -517,7 +517,7 @@ internal sealed class XsltTransformer
         }
         // A principal source declared streamed for a streamable initial mode gives
         // global variables no context item
-        if (initialMode && verdicts != null && (this.request.IsSourceStreamed || streamedUri != null))
+        if (initialMode && verdicts != null && (this.request.IsSourceStreamed || (streamedUri != null && this.request.InitialMatchSelection == null)))
         {
             Mode? declared = this.sheet.GetMode(GetInitialModeName());
             if (declared != null && declared.IsStreamable)
@@ -563,8 +563,9 @@ internal sealed class XsltTransformer
         if (matchSelection == null && streamedSource != null)
         {
             matchSelection = XdmSequence.Of(streamedSource);
-            // The initial match tree, also when it is no global context item
-            engine.SetStreamedPrincipalSource(streamedSource);
+            // The initial match tree of an initial mode, also when it is no global context item
+            if (initialMode)
+                engine.SetStreamedPrincipalSource(streamedSource);
         }
 
         XsltContext ctx = engine.CreateRootContext();

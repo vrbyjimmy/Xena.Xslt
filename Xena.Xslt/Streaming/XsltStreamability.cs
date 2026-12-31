@@ -2034,7 +2034,7 @@ internal sealed class XsltStreamability
 
     /// <summary>
     /// Whether fn:last can be called on the focus of a sequence constructor: in its own expressions, or in a named template it
-    /// calls (xsl:call-template keeps the focus), followed transitively. xsl:next-match and xsl:apply-imports keep the focus too,
+    /// calls (xsl:call-template keeps the focus) or an attribute set it uses, followed transitively. xsl:next-match and xsl:apply-imports keep the focus too,
     /// and the rule they invoke is not known statically, so they count as a use. A streamed merge cannot tell the number of its
     /// groups in advance.
     /// </summary>
@@ -2057,6 +2057,20 @@ internal sealed class XsltStreamability
                 if (template == null || UsesLastWithFocus(template.Element, visited))
                     return true;
             }
+
+            // Attribute sets are expanded with the focus of their use
+            var sets = cur.IsInXslNamespace ? cur.GetAttr("use-attribute-sets") : cur.GetAttribute(XsltNames.NsXsl, "use-attribute-sets");
+            if (sets != null)
+                foreach (var token in XsltNames.Tokenize(sets))
+                {
+                    var name = cur.ResolveQName(token, false);
+                    var set = name == null ? null : this.sheet.GetAttributeSet(this.compiler.MapAttributeSetName(cur, name));
+                    if (set == null)
+                        return true;
+                    foreach (var decl in set.Decls())
+                        if (UsesLastWithFocus(decl.Element, visited))
+                            return true;
+                }
         }
 
         return false;
