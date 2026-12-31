@@ -57,6 +57,26 @@ public sealed class ReadmeTest
     }
 
     [TestMethod]
+    public void SchemaAwareness()
+    {
+        var stylesheet = XsltCompiler.Compile("""
+            <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+              <xsl:import-schema>
+                <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+                  <xs:element name="total" type="xs:decimal"/>
+                </xs:schema>
+              </xsl:import-schema>
+              <xsl:output method="xml" omit-xml-declaration="yes"/>
+              <xsl:template name="xsl:initial-template">
+                <total xsl:validation="strict">12.50</total>
+              </xsl:template>
+            </xsl:stylesheet>
+            """, new XsltCompileOptions().SetSchemaAware(true));
+
+        Assert.AreEqual("<total>12.50</total>", stylesheet.Transform(new XsltTransformRequest()).PrincipalSerialized);
+    }
+
+    [TestMethod]
     public void TheExamplesAreThoseOfTheReadme()
     {
         var dir = AppContext.BaseDirectory;

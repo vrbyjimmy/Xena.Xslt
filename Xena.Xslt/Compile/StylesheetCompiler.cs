@@ -1927,6 +1927,9 @@ break;
             // The in-scope schema definitions must exist before any expression is
             // compiled
             this.stylesheet.SetSchemaSet(SchemaImportCompiler.Compile(all, this.packages, this.options));
+            // Further declarations for validation (XSLT 3.0 section 25.4.1.1)
+            if (this.options.HostSchemas().Count > 0)
+                this.stylesheet.HostSchemaSets = new HostSchemaSets(this.options.HostSchemas());
             this.stylesheet.SetStripInputTypeAnnotations("strip".Equals(inputTypeAnnotations));
         }
         List<XslElement> decimalFormats = new();
@@ -2040,7 +2043,7 @@ break;
     public static CompiledStylesheet Compile(IXdmNode source, XsltCompileOptions options)
     {
         if (options.IsSchemaAware && !XdmSchemaSupport.IsAvailable)
-            throw new InvalidOperationException("A schema-aware stylesheet needs the native validator (phoxtrot-xsd) on the class path");
+            throw new InvalidOperationException("A schema-aware stylesheet needs a schema processor: reference the NuGet package Xena.Xsd");
         return new StylesheetCompiler(options).CompileImpl(source);
     }
 }

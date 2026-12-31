@@ -10,6 +10,7 @@ using Xena.XPath.Value;
 using Xena.XPath.Xdm;
 using Xena.XPath.Xdm.Schema;
 using Xena.Xslt;
+using Xena.Xslt.Schema;
 using Xena.Xslt.Compile;
 using Xena.Xslt.Pkg;
 using Xena.Xslt.Runtime;
@@ -97,6 +98,12 @@ internal sealed class CompiledStylesheet : IXsltExecutable
     {
         this.schemaSet = schemaSet;
     }
+
+    /// <summary>
+    /// Gets or sets the schemas the host offers for validation beyond the imported ones; <c>null</c> if the stylesheet is not
+    /// schema-aware or the host offers none.
+    /// </summary>
+    public HostSchemaSets? HostSchemaSets { get; set; }
 
     /// <summary>
     /// Keep the expressions of a template or function body for <c>Explain</c>. Only while

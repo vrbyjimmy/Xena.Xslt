@@ -84,9 +84,15 @@ internal sealed class SchemaImportCompiler
     /// namespace; one without is parsed to compare its target namespace. The
     /// first match in registration order wins.
     /// </summary>
-    private static XdmSchemaSource? GetHostSchema(XsltCompileOptions options, string @namespace)
+    private static XdmSchemaSource? GetHostSchema(XsltCompileOptions options, string @namespace) => GetHostSchema(options.HostSchemas(), @namespace);
+
+    /// <summary>Look up a host schema for a namespace among the given ones, the first match in registration order.</summary>
+    /// <param name="hostSchemas">The host schemas.</param>
+    /// <param name="namespace">The namespace, "" for no namespace.</param>
+    /// <returns>A source referring to the host schema by system ID, or <c>null</c>.</returns>
+    internal static XdmSchemaSource? GetHostSchema(IEnumerable<XsltCompileOptions.HostSchema> hostSchemas, string @namespace)
     {
-        foreach (var host in options.HostSchemas())
+        foreach (var host in hostSchemas)
         {
             XdmSchemaSource source = new XdmSchemaSource(host.SystemId, null);
             if (host.Namespace != null ? host.Namespace.Equals(@namespace)

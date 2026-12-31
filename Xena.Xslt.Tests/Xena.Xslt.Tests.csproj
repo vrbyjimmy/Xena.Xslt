@@ -8,6 +8,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.*" />
     <PackageReference Include="MSTest.TestFramework" Version="4.*" />
+    <!-- The schema processor of the schema-aware tests (XSLT30_SCHEMA_AWARE); Xena.Xslt itself finds it at run time -->
+    <PackageReference Include="Xena.Xsd" Version="1.0.0" />
   </ItemGroup>
 
   <ItemGroup>

@@ -11,7 +11,21 @@ permissions:
 
 jobs:
   build:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The W3C suite once for each set of features the processor can claim (see XSLT30Settings)
+        include:
+          - name: build
+          - name: schema-aware
+            schema-aware: 'true'
+          - name: backwards-compatible
+            backwards: 'true'
+    env:
+      XSLT30_SCHEMA_AWARE: ${{ matrix.schema-aware }}
+      XSLT30_BACKWARDS: ${{ matrix.backwards }}
     steps:
       - uses: actions/checkout@v5
 
