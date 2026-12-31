@@ -102,4 +102,38 @@ public sealed class FixesTest
         var doc = Xena.Xslt.Util.XmlParsing.Parse("<doc><r\u0133k/></doc>", null, true);
         Assert.AreEqual("r\u0133k", doc.GetAllChildren()[0].GetAllChildren()[0].Name!.LocalName);
     }
+    /// <summary>An error that no xsl:catch matches passes the xsl:try unchanged; one that matches is caught.</summary>
+    [TestMethod]
+    public void TryCatchStillCatches()
+    {
+        var exe = XsltCompiler.Compile("""
+            <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:err="http://www.w3.org/2005/xqt-errors">
+              <xsl:template name="main">
+                <xsl:try><xsl:try><xsl:sequence select="error(QName('http://www.w3.org/2005/xqt-errors', 'err:A1'))"/><xsl:catch errors="err:B1" select="'inner'"/></xsl:try>
+                  <xsl:catch errors="err:A1" select="'outer ' || $err:code"/></xsl:try>
+              </xsl:template>
+            </xsl:stylesheet>
+            """, new XsltCompileOptions());
+        var result = exe.Transform(new XsltTransformRequest().SetInitialTemplate(new XdmQName("", "main")));
+        Assert.EndsWith(">outer err:A1", result.PrincipalSerialized);
+    }
+
+    /// <summary>A document type declaration after a comment that holds a tag is found: its external entity is read.</summary>
+    [TestMethod]
+    public void DoctypeAfterACommentIsFound()
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(dir.FullName, "e.txt"), "entity text");
+            var path = Path.Combine(dir.FullName, "d.xml");
+            File.WriteAllText(path, "<?xml version='1.0'?><!-- <a> --><!DOCTYPE d [<!ENTITY e SYSTEM 'e.txt'>]><d>&e;</d>");
+            var doc = Xena.Xslt.Util.XmlParsing.ParseFile(path, new Uri(path).AbsoluteUri, false, true);
+            Assert.AreEqual("entity text", doc.StringValue);
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
 }

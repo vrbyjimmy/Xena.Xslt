@@ -85,7 +85,7 @@ Console.WriteLine(stylesheet.Transform(request).PrincipalSerialized); // Hello, 
 
 ### Documents, `xsl:include` and several results
 
-A stylesheet reads other files (`xsl:include`, `xsl:import`, `document()`, `doc()`, `unparsed-text()`, `collection()`) only through an `IResourceResolver` of Xena.XPath, given by `XsltCompileOptions.SetResolver` for the compilation and by `XsltTransformRequest.SetResolver` for the transformation; `SetBaseUri` gives the stylesheet its base URI. The results of `xsl:result-document` are in `SecondaryResults`, each with its `Href`, relative to `SetBaseOutputUri`; nothing is written to disk.
+A stylesheet reads other files (`xsl:include`, `xsl:import`, `document()`, `doc()`, `unparsed-text()`, `collection()`) only through an `IResourceResolver` of Xena.XPath, given by `XsltCompileOptions.SetResolver` for the compilation and by `XsltTransformRequest.SetResolver` for the transformation; `SetBaseUri` gives the stylesheet its base URI. `FileResourceResolver` reads local `file:` URIs: `new XsltTransformRequest().SetResolver(FileResourceResolver.Instance)` lets a trusted stylesheet read the files next to it. The results of `xsl:result-document` are in `SecondaryResults`, each with its `Href`, relative to `SetBaseOutputUri`; nothing is written to disk.
 
 ### Errors
 

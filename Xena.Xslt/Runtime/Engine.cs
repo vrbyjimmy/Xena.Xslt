@@ -670,7 +670,7 @@ internal sealed class Engine
             {
                 return this.param.Convert(supplied, ctx);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (LazyVariableException.NeedsWrap(ex, this.param.Element, ctx.Get(TryScope.Key)))
             {
                 throw LazyVariableException.Of(ex, this.param.Element, ctx.Get(TryScope.Key));
             }

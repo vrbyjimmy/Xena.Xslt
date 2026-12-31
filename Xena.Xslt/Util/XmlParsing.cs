@@ -62,7 +62,6 @@ internal static class XmlParsing
         return ret;
     }
 
-    /// <summary>Whether the XML declaration of a file says version 1.1.</summary>
     /// <summary>
     /// The resolver of external entities for a text: none when the text has no document type declaration, as it can
     /// not refer to any then (and only a parse without a resolver reads the names of XML 1.0 fifth edition that
@@ -78,11 +77,29 @@ internal static class XmlParsing
 
     private static bool HasDoctype(string path)
     {
-        var bytes = File.ReadAllBytes(path);
-        var text = System.Text.Encoding.Latin1.GetString(bytes).Replace("\0", string.Empty, StringComparison.Ordinal);
-        return text.Contains("<!DOCTYPE", StringComparison.Ordinal);
+        // The declaration is in the prolog: read up to the first start tag (NULs of UTF-16 and UTF-32 dropped)
+        using var stream = File.OpenRead(path);
+        var prolog = new System.Text.StringBuilder();
+        var inComment = false;
+        int b;
+        while ((b = stream.ReadByte()) >= 0)
+        {
+            if (b == 0)
+                continue;
+            if (!inComment && prolog.Length > 0 && prolog[^1] == '<' && b != '!' && b != '?')
+                return false;
+            prolog.Append((char)b);
+            if (prolog.Length >= 4 && prolog.ToString(prolog.Length - (inComment ? 3 : 4), inComment ? 3 : 4) == (inComment ? "-->" : "<!--"))
+                inComment = !inComment;
+            if (inComment)
+                continue;
+            if (prolog.Length >= 9 && prolog.ToString(prolog.Length - 9, 9) == "<!DOCTYPE")
+                return true;
+        }
+        return false;
     }
 
+    /// <summary>Whether the XML declaration of a file says version 1.1.</summary>
     private static bool IsXml11(string path)
     {
         var head = new byte[200];

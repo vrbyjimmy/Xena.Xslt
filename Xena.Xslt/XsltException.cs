@@ -87,12 +87,6 @@ public class XsltException : XPathException
     }
 
     /// <summary>
-    /// Attach a stylesheet location to an error unless it already has one. An
-    /// error without location (an XPath error, or an XsltException that is not
-    /// located) is wrapped in a new XsltException that keeps its code,
-    /// description and error object and has it as cause.
-    /// </summary>
-    /// <summary>
     /// Whether <c>Locate</c> would add a location: the filter of the catch blocks that locate an error, so that an error
     /// already located passes the outer ones without being caught and thrown again (each throw from a catch block runs
     /// on top of the stack of the first one: a deep recursion would overflow it).
@@ -102,6 +96,12 @@ public class XsltException : XPathException
         return node != null && !(ex is XsltException xEx && xEx.IsLocated);
     }
 
+    /// <summary>
+    /// Attach a stylesheet location to an error unless it already has one. An
+    /// error without location (an XPath error, or an XsltException that is not
+    /// located) is wrapped in a new XsltException that keeps its code,
+    /// description and error object and has it as cause.
+    /// </summary>
     internal static XPathException Locate(XPathException ex, AbstractXslNode? node)
     {
         if (node == null || (ex is XsltException xEx && xEx.IsLocated))
@@ -127,19 +127,19 @@ public class XsltException : XPathException
     /// <summary>Get the stylesheet function the error was raised in.</summary>
     public FunctionFrameInfo? FunctionFrame => this.functionFrame;
 
-    /// <summary>
-    /// Attach the <code>xsl:function</code> whose body raised an error, unless
-    /// an inner function is already attached. A plain XPathException is
-    /// wrapped in an unlocated XsltException (code, description, error
-    /// object and cause kept), so that the calling instruction still adds its
-    /// location. Called by the engine; not meant to be called by users.
-    /// </summary>
+    /// <summary>Whether <c>WithFunctionFrame</c> would attach a frame: the filter of its catch block (see <c>NeedsLocation</c>).</summary>
     internal static bool NeedsFunctionFrame(XPathException ex)
     {
         return !(ex is XsltException xEx && xEx.functionFrame != null);
     }
 
-    /// <summary>Attach the function frame (see above): <c>NeedsFunctionFrame</c> filters the catch blocks that call it.</summary>
+    /// <summary>
+    /// Attach the <code>xsl:function</code> whose body raised an error, unless
+    /// an inner function is already attached. A plain XPathException is
+    /// wrapped in an unlocated XsltException (code, description, error
+    /// object and cause kept), so that the calling instruction still adds its
+    /// location. Called by the engine.
+    /// </summary>
     internal static XsltException WithFunctionFrame(XPathException ex, FunctionFrameInfo frame)
     {
         XsltException ret = ex is XsltException xEx ? xEx : new XsltException(ex, null, 0, 0);

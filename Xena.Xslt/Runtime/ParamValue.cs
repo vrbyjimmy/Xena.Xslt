@@ -48,26 +48,29 @@ internal sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, boo
                 this.value = this.def.Evaluate(ctx!);
                 return this.value;
             }
-            catch (LazyVariableException ex)
-            {
-                // The error of a lazily evaluated variable keeps the scope of its declaration
-                this.failure = ex;
-                throw;
-            }
-            catch (XPathException ex)
+            catch (XPathException ex) when (ex is not LazyVariableException)
             {
                 this.failure = LazyVariableException.Of(ex, this.def.Element, ctx!.Get(TryScope.Key));
                 throw this.failure;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (this.Remember(ex))
             {
-                this.failure = ex;
                 throw;
             }
             finally
             {
                 this.ctx = null;
             }
+        }
+
+        /// <summary>
+        /// Keep the failure; an error of a lazily evaluated variable (it keeps the scope of its declaration) passes
+        /// without being caught and thrown again, so that a deep recursion does not overflow the stack.
+        /// </summary>
+        private bool Remember(Exception ex)
+        {
+            this.failure = ex;
+            return ex is not LazyVariableException;
         }
     }
 

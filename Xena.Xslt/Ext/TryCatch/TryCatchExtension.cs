@@ -275,6 +275,7 @@ internal sealed class TryCatchExtension : IXsltExtension
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             BufferedOutput buffer = new BufferedOutput();
             XsltContext bodyCtx = TryScope.Enter(rtCtx);
+            XPathException? caught = null;
             try
             {
                 if (select != null)
@@ -282,31 +283,35 @@ internal sealed class TryCatchExtension : IXsltExtension
                 else
                     body!.Execute(bodyCtx, buffer);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (!IsGlobalVariableError(rtCtx, ex) && !TryScope.IsDeclaredOutside(bodyCtx, ex)
+                                            && ((!rollbackFlag && buffer.Count > 0) || catches.Any(c => c.Matches(ex.CodeName))))
             {
-                // Errors of variables declared outside are not caught (section 8.3)
-                if (IsGlobalVariableError(rtCtx, ex) || TryScope.IsDeclaredOutside(bodyCtx, ex))
-                    throw;
+                // Errors of variables declared outside are not caught (section 8.3), nor those no xsl:catch matches: by the
+                // filter, they pass without being thrown again (a throw from each level would overflow the stack of a deep
+                // recursion). The xsl:catch runs after the catch block, on the stack of the xsl:try.
+                caught = ex;
+            }
+            catch (Exception ex) when (ex is not XPathException)
+            {
+                // A non-local exit (xsl:break, xsl:next-iteration) is no error: keep
+                // what was produced up to that point
+                buffer.ReplayAll(rtOut);
+                throw;
+            }
+            if (caught != null)
+            {
                 if (!rollbackFlag && buffer.Count > 0)
-                    throw new XPathException("XTDE3530", "xsl:try with rollback-output='no' cannot recover after output was written: " + ex.Message, ex);
+                    throw new XPathException("XTDE3530", "xsl:try with rollback-output='no' cannot recover after output was written: " + caught.Message, caught);
                 foreach (var @catch in catches)
-                    if (@catch.Matches(ex.CodeName))
+                    if (@catch.Matches(caught.CodeName))
                     {
-                        XsltContext catchCtx = BindErrorVariables(rtCtx, @catch.Slots, ex, el);
+                        XsltContext catchCtx = BindErrorVariables(rtCtx, @catch.Slots, caught, el);
                         if (@catch.Select != null)
                             rtOut.AppendAll(@catch.Select.Evaluate(catchCtx));
                         else
                             @catch.Body!.Execute(catchCtx, rtOut);
                         return;
                     }
-                throw;
-            }
-            catch (Exception)
-            {
-                // A non-local exit (xsl:break, xsl:next-iteration) is no error: keep
-                // what was produced up to that point
-                buffer.ReplayAll(rtOut);
-                throw;
             }
             buffer.ReplayAll(rtOut);
         });

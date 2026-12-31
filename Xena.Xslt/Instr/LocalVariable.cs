@@ -60,7 +60,7 @@ internal sealed class LocalVariable : IBindingInstruction
                 }
                 return this.owner.def.Evaluate(ctx);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (LazyVariableException.NeedsWrap(ex, this.owner.def.Element, ctx.Get(TryScope.Key)))
             {
                 throw LazyVariableException.Of(ex, this.owner.def.Element, ctx.Get(TryScope.Key));
             }

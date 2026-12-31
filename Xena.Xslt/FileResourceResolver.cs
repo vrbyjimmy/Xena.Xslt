@@ -5,16 +5,17 @@ using Xena.XPath.Context;
 using Xena.XPath.Xdm;
 using Xena.Xslt.Util;
 
-namespace Xena.Xslt.Compile;
+namespace Xena.Xslt;
 
 /// <summary>
 /// A resolver that reads <code>file:</code> URIs and nothing else. Used for
-/// stylesheet modules when the compile options give no resolver. Stylesheet
-/// modules (<c>ResolveStylesheetModule</c>) are parsed with node
-/// locations, documents (<c>ResolveDocument</c>,
-/// Predicate)) without.
+/// stylesheet modules when the compile options give no resolver; set it on a
+/// transform request to let <c>doc()</c>, <c>document()</c> and
+/// <c>unparsed-text()</c> read local files. Stylesheet modules
+/// (<c>ResolveStylesheetModule</c>) are parsed with node locations,
+/// documents (<c>ResolveDocument</c>) without.
 /// </summary>
-internal sealed class FileResourceResolver : IResourceResolver
+public sealed class FileResourceResolver : IResourceResolver
 {
     /// <summary>The shared instance, without external entities.</summary>
     public static readonly FileResourceResolver Instance = new FileResourceResolver(false);

@@ -35,4 +35,14 @@ internal sealed class LazyVariableException : XsltException
 
 
     internal TryScope? Scope => this.scope;
+
+    /// <summary>
+    /// Whether <c>Of</c> would make a new error: not for an error of a variable of the same scope already located, which
+    /// passes the catch blocks of the outer variables by this filter (a throw from each would overflow the stack of a deep
+    /// recursion).
+    /// </summary>
+    internal static bool NeedsWrap(XPathException ex, AbstractXslNode? variable, TryScope? scope)
+    {
+        return !(ex is LazyVariableException lazy && ReferenceEquals(lazy.scope, scope) && (lazy.IsLocated || variable == null));
+    }
 }
