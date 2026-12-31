@@ -1021,7 +1021,7 @@ break;
             string? cIAs = ci.GetAttr("as");
             template.SetContextItem(new Template.ContextItemDecl(cIAs == null ? null : global.CompileSequenceType(ci, cIAs), useText));
         }
-        // Only for XsltExecutable.explain: the expressions of the parameters and the body
+        // Only for IXsltExecutable.explain: the expressions of the parameters and the body
         List<XPathExpr>? explainExprs = this.options.IsExplainBodies ? new() : null;
         if (explainExprs != null)
             this.exprCollectors.Add(explainExprs);
@@ -1866,7 +1866,7 @@ break;
     /// verdicts are kept only with the streaming claim).</li>
     /// <li>Record whether any module has an xsl:result-document, and the host
     /// scope of the principal stylesheet element for
-    /// com.helger.phoxtrot.xslt.XsltExecutable.createStaticContext.</li>
+    /// com.helger.phoxtrot.xslt.IXsltExecutable.createStaticContext.</li>
     /// </ol>
     /// </summary>
     private CompiledStylesheet CompileImpl(IXdmNode source)
@@ -2023,7 +2023,7 @@ break;
         // With all functions known: which are pure, so that the evaluator may keep their calls
         FunctionPurity.Decide(this.stylesheet.Functions());
         FunctionPurity.DecideInvariantVariables(this.localVariables);
-        // For host expressions (XsltExecutable.createStaticContext): the scope of
+        // For host expressions (IXsltExecutable.createStaticContext): the scope of
         // the principal stylesheet element
         XslElement root = principal.Root;
         if (root != null)

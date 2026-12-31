@@ -437,7 +437,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     }
 
     /// <summary>Locate and compile the stylesheet or package.</summary>
-    private static XsltExecutable CompileImpl(Options opts, Host host)
+    private static IXsltExecutable CompileImpl(Options opts, Host host)
     {
         string? explicitBase = opts.Has("stylesheet-base-uri") ? Resolve(opts.GetString("stylesheet-base-uri")!, host.StaticBaseUri)
                                                                                                                                       : null;
@@ -559,7 +559,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     }
 
     /// <summary>Serialize again with serialization-params overriding the xsl:output.</summary>
-    private static string Reserialize(XsltExecutable exec, XdmSequence value, string? method, XdmMap overrides, DynamicContext ctx)
+    private static string Reserialize(IXsltExecutable exec, XdmSequence value, string? method, XdmMap overrides, DynamicContext ctx)
     {
         SerializationParams given = SerializationParamsReader.FromMap(overrides, ctx);
         string effectiveMethod = method != null ? method : SerializationParams.MethodXml;
@@ -633,7 +633,7 @@ break;
     }
 
     /// <summary>Shape one result document by delivery-format.</summary>
-    private static XdmSequence Deliver(string format, XdmSequence raw, IXdmNode? tree, string serialized, string? method, XsltExecutable exec, XdmMap? serParams, DynamicContext ctx)
+    private static XdmSequence Deliver(string format, XdmSequence raw, IXdmNode? tree, string serialized, string? method, IXsltExecutable exec, XdmMap? serParams, DynamicContext ctx)
     {
         switch (format)
         {
@@ -700,7 +700,7 @@ break;
         CheckRequestedProperties(opts);
 
         Host host = GetHost(ctx);
-        XsltExecutable exec = CompileImpl(opts, host);
+        IXsltExecutable exec = CompileImpl(opts, host);
         XsltTransformRequest request = CreateRequest(opts, host, ctx);
         request.SetRawDelivery("raw".Equals(format));
         XsltTransformResult result;

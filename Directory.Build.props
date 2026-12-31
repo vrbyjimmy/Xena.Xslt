@@ -5,4 +5,12 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!--
+    Xena.Xslt uses the Xena.XPath package of nuget.org. To build against a checkout of Xena.XPath instead, clone it to
+    external/Xena.XPath (ignored by git) or pass -p:XenaXPathProject=<path of Xena.XPath.csproj>.
+  -->
+  <PropertyGroup Condition="'$(XenaXPathProject)' == '' And Exists('$(MSBuildThisFileDirectory)external/Xena.XPath/Xena.XPath/Xena.XPath.csproj')">
+    <XenaXPathProject>$(MSBuildThisFileDirectory)external/Xena.XPath/Xena.XPath/Xena.XPath.csproj</XenaXPathProject>
+  </PropertyGroup>
 </Project>

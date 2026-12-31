@@ -57,7 +57,7 @@ public sealed class XsltCompileOptions
 
     /// <summary>
     /// The expressions of template bodies and of stylesheet functions that are not pure are not kept
-    /// for XsltExecutable.explain() by default: a compiled stylesheet keeps nothing for an
+    /// for IXsltExecutable.explain() by default: a compiled stylesheet keeps nothing for an
     /// explanation.
     /// </summary>
     public const bool DefaultExplainBodies = false;
@@ -281,13 +281,13 @@ public sealed class XsltCompileOptions
 
     /// <summary>
     /// Check whether the compiled stylesheet keeps the expressions of its bodies for
-    /// XsltExecutable.explain().
+    /// IXsltExecutable.explain().
     /// </summary>
     public bool IsExplainBodies => this.explainBodies;
 
     /// <summary>
     /// Keep the expressions of template bodies and of stylesheet functions that are not pure for
-    /// XsltExecutable.explain(), which then lists them per template and function. They are
+    /// IXsltExecutable.explain(), which then lists them per template and function. They are
     /// collected while the bodies are compiled and kept by the compiled stylesheet (one list per
     /// template and function); a run never reads them. Without this setting the explanation names the
     /// templates and functions only. The expressions of a pure function are explained either way.

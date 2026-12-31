@@ -21,16 +21,58 @@ internal static class XmlParsing
         return ret;
     }
 
-    /// <summary>Parse a local XML file given by its URI, without external entities.</summary>
-    /// <param name="fileUri">The absolute <c>file:</c> URI.</param>
+    /// <summary>Parses a file of a <c>file:</c> URI, without reading external entities.</summary>
+    /// <param name="fileUri">The URI of the file.</param>
+    /// <returns>The document node, with the URI as its document URI.</returns>
+    public static IXdmNode ParseFile(string fileUri) => ParseFile(new Uri(fileUri).LocalPath, fileUri, true, false);
+
+    /// <summary>
+    /// Parses a file, reading its external DTD subset and external entities if asked. A document of XML 1.1 is read without them.
+    /// </summary>
+    /// <param name="path">The path of the file.</param>
+    /// <param name="documentUri">The document URI.</param>
+    /// <param name="recordLocations">Whether the nodes keep their line and column.</param>
+    /// <param name="loadExternalEntities">Whether external entities are read.</param>
     /// <returns>The document node.</returns>
-    /// <exception cref="XmlException">If the file is not well-formed.</exception>
-    /// <exception cref="IOException">If the file cannot be read.</exception>
-    public static IXdmNode ParseFile(string fileUri)
+    public static IXdmNode ParseFile(string path, string documentUri, bool recordLocations, bool loadExternalEntities)
     {
-        using var stream = File.OpenRead(new Uri(fileUri).LocalPath);
-        var ret = XdmParser.Parse(stream, true, fileUri);
-        ret.DocumentUri ??= fileUri;
+        IXdmNode ret;
+        if (!loadExternalEntities || IsXml11(path))
+        {
+            using var stream = File.OpenRead(path);
+            ret = XdmParser.Parse(stream, recordLocations, documentUri);
+        }
+        else
+        {
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Parse,
+                XmlResolver = new XmlUrlResolver(),
+                MaxCharactersFromEntities = 10_000_000,
+                IgnoreWhitespace = false,
+                IgnoreComments = false,
+                IgnoreProcessingInstructions = false,
+            };
+            using var stream = File.OpenRead(path);
+            using var reader = XmlReader.Create(stream, settings, documentUri);
+            ret = XdmParser.Parse(reader, recordLocations, documentUri);
+        }
+        ret.DocumentUri ??= documentUri;
         return ret;
+    }
+
+    /// <summary>Whether the XML declaration of a file says version 1.1.</summary>
+    private static bool IsXml11(string path)
+    {
+        var head = new byte[200];
+        int read;
+        using (var stream = File.OpenRead(path))
+            read = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+        var text = System.Text.Encoding.Latin1.GetString(head, 0, read).Replace("\0", string.Empty, StringComparison.Ordinal);
+        var end = text.IndexOf("?>", StringComparison.Ordinal);
+        if (!text.Contains("<?xml", StringComparison.Ordinal) || end < 0)
+            return false;
+        var decl = text[..end];
+        return decl.Contains("version=\"1.1\"", StringComparison.Ordinal) || decl.Contains("version='1.1'", StringComparison.Ordinal);
     }
 }

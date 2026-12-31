@@ -10,8 +10,8 @@ namespace Xena.Xslt;
 /// The evaluation of standalone XPath expressions and patterns of a host
 /// against one source document, using the declarations of a compiled
 /// stylesheet (functions, keys, global variables and parameters). Created by
-/// XsltExecutable.createEvaluation(XsltTransformRequest); compile the
-/// expressions against XsltExecutable.createStaticContext().
+/// IXsltExecutable.createEvaluation(XsltTransformRequest); compile the
+/// expressions against IXsltExecutable.createStaticContext().
 ///
 /// Global variables, key indexes and documents loaded with
 /// <code>doc()</code> are computed on first use and kept for the lifetime of
@@ -22,7 +22,7 @@ namespace Xena.Xslt;
 /// A com.helger.phoxtrot.xpath.CompiledXPath is always evaluated with its own
 /// static context. A pattern has none, so it is matched with the static
 /// context of the dynamic context passed in: the ones created here carry
-/// XsltExecutable.createStaticContext(). That only matters for what is
+/// IXsltExecutable.createStaticContext(). That only matters for what is
 /// looked up at run time, such as a decimal format name or a lexical QName
 /// passed to a function.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class XsltEvaluation
     private readonly StaticContext staticContext;
     private readonly IXdmItem? globalContextItem;
 
-    /// <summary>Use XsltExecutable.createEvaluation(XsltTransformRequest).</summary>
+    /// <summary>Use IXsltExecutable.createEvaluation(XsltTransformRequest).</summary>
     public XsltEvaluation(CompiledStylesheet sheet, XsltTransformRequest request)
     {
         this.engine = new Engine(sheet, request);

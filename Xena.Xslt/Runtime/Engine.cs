@@ -1316,7 +1316,7 @@ public sealed class Engine
         if (lists.IsEmpty)
             return [];
         if (lists.Count == 1)
-            return [.. lists[0]];
+            return [..lists[0]];
         List<IXdmNode> ret = new();
         foreach (var nodes in lists)
             ret.AddAll(nodes);

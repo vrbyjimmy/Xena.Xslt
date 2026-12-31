@@ -22,7 +22,7 @@ public sealed class XsltCompiler
     /// and document URI, and their external entity setting) and compile it with
     /// XsltCompileOptions).
     /// </summary>
-    public static XsltExecutable Compile(string stylesheet, XsltCompileOptions options)
+    public static IXsltExecutable Compile(string stylesheet, XsltCompileOptions options)
     {
         ValueEnforcer.NotNull(stylesheet, "Stylesheet");
         ValueEnforcer.NotNull(options, "Options");
@@ -48,7 +48,7 @@ public sealed class XsltCompiler
     /// in place when already on one), so deeply nested stylesheets and
     /// expressions do not overflow the caller's stack.
     /// </summary>
-    public static XsltExecutable Compile(IXdmNode stylesheet, XsltCompileOptions options)
+    public static IXsltExecutable Compile(IXdmNode stylesheet, XsltCompileOptions options)
     {
         ValueEnforcer.NotNull(stylesheet, "Stylesheet");
         ValueEnforcer.NotNull(options, "Options");

@@ -234,7 +234,7 @@ public sealed class XsltTransformer
     /// does for a transformation: stripping, the xsl:global-context-item checks,
     /// registration as source document and the check of the global parameters.
     /// This is the start-up shared with hosts that evaluate their own XPath
-    /// against a stylesheet (<code>XsltExecutable.createEvaluation</code>).
+    /// against a stylesheet (<code>IXsltExecutable.createEvaluation</code>).
     /// </summary>
     public static IXdmItem? InitGlobalContextItem(Engine engine, Dictionary<IXdmNode, IXdmNode> strippedRoots)
     {

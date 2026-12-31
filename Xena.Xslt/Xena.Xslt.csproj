@@ -26,9 +26,13 @@
     <InternalsVisibleTo Include="Xena.Xslt.Tests" />
   </ItemGroup>
 
-  <ItemGroup>
-    <!-- Becomes a dependency on the Xena.XPath package of the same version in the package -->
-    <ProjectReference Include="..\external\Xena.XPath\Xena.XPath\Xena.XPath.csproj" />
+  <ItemGroup Condition="'$(XenaXPathProject)' == ''">
+    <PackageReference Include="Xena.XPath" Version="1.2.0" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(XenaXPathProject)' != ''">
+    <!-- A local checkout of Xena.XPath (see Directory.Build.props); becomes a dependency on the Xena.XPath package of its version -->
+    <ProjectReference Include="$(XenaXPathProject)" />
   </ItemGroup>
 
   <ItemGroup>

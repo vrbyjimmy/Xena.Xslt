@@ -20,9 +20,9 @@ namespace Xena.Xslt.Model;
 /// <summary>
 /// A compiled stylesheet. Built by the compiler; after compilation it is not
 /// modified any more and can be used by several transformations at once, if it
-/// is handed to their threads safely (see XsltExecutable).
+/// is handed to their threads safely (see IXsltExecutable).
 /// </summary>
-public sealed class CompiledStylesheet : XsltExecutable
+public sealed class CompiledStylesheet : IXsltExecutable
 {
     /// <summary>The global context item declaration (xsl:global-context-item).</summary>
     public sealed record GlobalContextItemDecl(SeqType? As, string Use)

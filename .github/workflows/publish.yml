@@ -1,0 +1,88 @@
+# Publishes the NuGet package to nuget.org when a version tag (v1.2.3) is pushed.
+# Sign-in uses nuget.org trusted publishing: no API key is stored in the repository.
+# The tag must match the <Version> of the package; build and tests must pass first.
+# After the push, a GitHub release of the tag is made, with the packages attached.
+name: Publish
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # creates the GitHub release
+      id-token: write  # lets nuget.org verify this workflow (trusted publishing)
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Cache downloaded test suites
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/xena-tests
+          key: xena-tests-${{ hashFiles('**/Conformance/**/*.cs') }}
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Test
+        # QT3_CACHE: where the W3C test suite of Xena.XPath is downloaded once (cached above)
+        run: QT3_CACHE="$HOME/.cache/xena-tests" dotnet test --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack --configuration Release --no-build --output artifacts
+
+      - name: Check the tag matches the package version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          shopt -s nullglob
+          packages=(artifacts/*.nupkg)
+          if [ ${#packages[@]} -eq 0 ]; then
+            echo "::error::No package was made."
+            exit 1
+          fi
+          for package in "${packages[@]}"; do
+            packageVersion=$(unzip -p "$package" '*.nuspec' | grep -oP '<version>\K[^<]+')
+            echo "$package: version $packageVersion"
+            if [ "$packageVersion" != "$version" ]; then
+              echo "::error::$package has the version $packageVersion, the tag $GITHUB_REF_NAME says $version."
+              exit 1
+            fi
+          done
+
+      - name: Sign in to nuget.org
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: vrbyjimmy  # nuget.org profile name of the package owner
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: >-
+          dotnet nuget push "artifacts/*.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "The release $GITHUB_REF_NAME already exists."
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/*.nupkg --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          fi

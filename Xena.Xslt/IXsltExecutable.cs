@@ -9,11 +9,11 @@ namespace Xena.Xslt;
 /// <summary>
 /// A compiled stylesheet. Immutable and usable from several threads at once. Its
 /// model is filled during compilation and not guarded afterwards, so it must be
-/// handed to other threads safely (a <code>final</code> or <code>volatile</code>
-/// field, a concurrent collection, an executor or the start of the thread);
+/// handed to other threads safely (a <c>readonly</c> or <c>volatile</c>
+/// field, a concurrent collection, a task or the start of the thread);
 /// through a plain field another thread may see it incomplete.
 /// </summary>
-public interface XsltExecutable
+public interface IXsltExecutable
 {
     /// <summary>Run the transformation described by the request and return its results.</summary>
     XsltTransformResult Transform(XsltTransformRequest request);
@@ -30,7 +30,7 @@ public interface XsltExecutable
     /// so that it never exists as a whole; otherwise it is built in full and
     /// then written. The output is the same either way.
     /// </summary>
-      XsltTransformResult Transform(XsltTransformRequest request, Stream os)
+    XsltTransformResult Transform(XsltTransformRequest request, Stream os)
     {
         throw new NotSupportedException("Writing to a stream is not supported by " + GetType().Name);
     }
@@ -44,7 +44,7 @@ public interface XsltExecutable
     /// references. See Stream)
     /// for when the result is written while it is built.
     /// </summary>
-      XsltTransformResult Transform(XsltTransformRequest request, TextWriter writer)
+    XsltTransformResult Transform(XsltTransformRequest request, TextWriter writer)
     {
         throw new NotSupportedException("Writing to a writer is not supported by " + GetType().Name);
     }
@@ -60,9 +60,9 @@ public interface XsltExecutable
     /// passed on. The events are the same either way. A SAXException of
     /// a handler stops the transformation at once.
     /// </summary>
-      XsltTransformResult Transform(XsltTransformRequest request, XmlWriter writer)
+    XsltTransformResult Transform(XsltTransformRequest request, XmlWriter writer)
     {
-        throw new NotSupportedException("Passing the result to SAX handlers is not supported by " +
+        throw new NotSupportedException("Writing to an XmlWriter is not supported by " +
             GetType().Name);
     }
 
@@ -80,7 +80,7 @@ public interface XsltExecutable
     /// com.helger.phoxtrot.xpath.fn.FunctionLibrary.freeze()), so
     /// registering into it throws.
     /// </summary>
-      StaticContext CreateStaticContext()
+    StaticContext CreateStaticContext()
     {
         throw new NotSupportedException("Host expressions are not supported by " + GetType().Name);
     }
@@ -92,16 +92,16 @@ public interface XsltExecutable
     /// whitespace stripping), global variables and parameters evaluated on first
     /// use, keys, and the resolvers and limits of the request.
     /// </summary>
-      XsltEvaluation CreateEvaluation(XsltTransformRequest request)
+    XsltEvaluation CreateEvaluation(XsltTransformRequest request)
     {
         throw new NotSupportedException("Host expressions are not supported by " + GetType().Name);
     }
 
     /// <summary>Get the in-scope schema definitions of the stylesheet.</summary>
-      IXdmSchemaSet? SchemaSet => null;
+    IXdmSchemaSet? SchemaSet => null;
 
     /// <summary>Check whether type annotations of source documents are to be stripped.</summary>
-      bool IsStripInputTypeAnnotations => false;
+    bool IsStripInputTypeAnnotations => false;
 
     /// <summary>
     /// Explain how the stylesheet was compiled: per mode its template rules in the order the rule
@@ -111,7 +111,7 @@ public interface XsltExecutable
     /// result can be written while it is built. The explanation reads what the compilation stored and
     /// costs nothing at run time; it changes nothing a transformation reads.
     /// </summary>
-      ExplainNode Explain()
+    ExplainNode Explain()
     {
         throw new NotSupportedException("Explaining is not supported by " + GetType().Name);
     }
