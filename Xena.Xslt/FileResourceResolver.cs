@@ -79,6 +79,27 @@ public sealed class FileResourceResolver : IResourceResolver
         return ParseImpl(uri.AbsoluteUri, true);
     }
 
+    /// <summary>
+    /// Open the local file for streamed reading, without node locations. Unlike
+    /// <see cref="ResolveDocument(ResourceUri)"/>, errors while opening the stream are thrown,
+    /// not turned into <c>null</c>.
+    /// </summary>
+    /// <param name="uri">The URI; its absolute URI is read.</param>
+    /// <param name="stripWhitespace">Decides by element name whether whitespace-only text is stripped, or <c>null</c> to keep all text.</param>
+    /// <returns>The reader, or <c>null</c> if the URI names no local file.</returns>
+    /// <exception cref="XdmStreamUnsupportedException">The document is to be read in full instead.</exception>
+    /// <exception cref="XmlException">The stream cannot be opened.</exception>
+    public XdmStreamReader? OpenDocumentStream(ResourceUri uri, Func<XdmQName, bool>? stripWhitespace)
+    {
+        var path = GetLocalPath(uri.AbsoluteUri);
+        if (path == null)
+            return null;
+        var ret = XdmStreamReader.Open(File.OpenRead(path), uri.AbsoluteUri, this.loadExternalEntities, stripWhitespace, false, false);
+        if (ret.Document is XdmDocumentNode doc && doc.DocumentUri == null)
+            doc.DocumentUri = uri.AbsoluteUri;
+        return ret;
+    }
+
     /// <summary>Read the local file as text.</summary>
     public string? ResolveText(ResourceUri uri, string? encoding)
     {

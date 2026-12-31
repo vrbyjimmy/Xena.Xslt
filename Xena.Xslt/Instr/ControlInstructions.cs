@@ -12,6 +12,7 @@ using Xena.Xslt;
 using Xena.Xslt.Compile;
 using Xena.Xslt.Model;
 using Xena.Xslt.Runtime;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Instr;
@@ -133,7 +134,17 @@ internal sealed class ControlInstructions
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
         SequenceConstructor body = ctx.CompileContent(el);
         bool contextItemBody = IsContextItemSequence(body);
+        // Over the records of a streamed document, if it is the consumer. The
+        // size is not known while streaming; fn:last is not streamable there
+        // (XSLT 3.0 section 19.8.9.14)
+        StreamHandlerFactory factory = (rtCtx, rtOut, run) => {
+            XsltContext @base = rtCtx.WithState(rtCtx.State.WithCurrentRule(null, rtCtx.State.CurrentMode));
+            return IStreamRecordHandler.Of((record, position) => body.Execute(@base.WithFocus(record, position, position), rtOut));
+        };
+        StreamConsumer? streamed = sorts.IsEmpty ? StreamConsumer.Create(ctx, el, select, factory) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
+            if (streamed != null && streamed.Drive(rtCtx, rtOut))
+                return;
             XsltContext @base = rtCtx.WithState(rtCtx.State.WithCurrentRule(null, rtCtx.State.CurrentMode));
             XdmSequence items = select.Evaluate(rtCtx);
             if (sorts.IsNotEmpty)
@@ -211,10 +222,23 @@ internal sealed class ControlInstructions
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
         List<VariableDef> @params = ctx.CompileWithParams(el);
         bool defaultSelect = !el.HasAttr("select");
+        StreamedGroupScope? groupScope = StreamedGroupScope.Create(ctx, el);
+        // Over the records of a streamed document, if it is the consumer. The
+        // size is not known while streaming; fn:last is not streamable there
+        // (XSLT 3.0 section 19.8.9.14)
+        StreamHandlerFactory factory = (rtCtx, rtOut, run) => {
+            XsltContext invokeCtx = groupScope != null ? groupScope.Apply(rtCtx) : rtCtx;
+            Mode realMode = mode != null ? mode : GetCurrentMode(rtCtx);
+            List<ParamValue> noParams = new();
+            return IStreamRecordHandler.Of((record, position) => rtCtx.Engine.ApplyTemplates(invokeCtx, record, position, position, realMode, noParams, rtOut));
+        };
+        StreamConsumer? streamed = sorts.IsEmpty && @params.IsEmpty ? StreamConsumer.Create(ctx, el, select, factory) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
-            XsltContext invokeCtx = rtCtx;
+            XsltContext invokeCtx = groupScope != null ? groupScope.Apply(rtCtx) : rtCtx;
             if (defaultSelect && rtCtx.ContextItem != null && !(rtCtx.ContextItem is IXdmNode))
                 throw new XPathException("XTTE0510", "xsl:apply-templates without select needs a node as context item");
+            if (streamed != null && streamed.Drive(rtCtx, rtOut))
+                return;
             XdmSequence items = select.Evaluate(rtCtx);
             if (sorts.IsNotEmpty)
                 items = SortKeyDef.Sort(sorts, items, rtCtx);
@@ -244,13 +268,14 @@ internal sealed class ControlInstructions
             if (!param.IsTunnel)
                 nonTunnel.Add(param.Name);
         ctx.Compiler.RegisterCallTemplate(el, name, nonTunnel);
+        StreamedGroupScope? groupScope = StreamedGroupScope.Create(ctx, el);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             Engine engine = rtCtx.Engine;
             Template? template = engine.Stylesheet.GetNamedTemplate(name);
             if (template == null)
                 throw new XPathException("XTSE0650", "No template named " + name.EQName);
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
-            engine.CallTemplate(rtCtx, template, values, rtOut);
+            engine.CallTemplate(groupScope != null ? groupScope.Apply(rtCtx) : rtCtx, template, values, rtOut);
         });
     }
 
@@ -265,9 +290,10 @@ internal sealed class ControlInstructions
     private static IInstruction CompileNextMatch(CompileContext ctx, XslElement el, bool imports)
     {
         List<VariableDef> @params = ctx.CompileWithParams(el);
+        StreamedGroupScope? groupScope = StreamedGroupScope.Create(ctx, el);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
-            rtCtx.Engine.ApplyNextMatch(rtCtx, imports, values, rtOut);
+            rtCtx.Engine.ApplyNextMatch(groupScope != null ? groupScope.Apply(rtCtx) : rtCtx, imports, values, rtOut);
         });
     }
 

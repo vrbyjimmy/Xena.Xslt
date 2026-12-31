@@ -19,6 +19,7 @@ using Xena.Xslt.Instr;
 using Xena.Xslt.Model;
 using Xena.Xslt.Pkg;
 using Xena.Xslt.Schema;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Compile;
@@ -111,6 +112,7 @@ internal sealed class StylesheetCompiler
     public static readonly XdmQName XslOriginal = new XdmQName(XsltNames.NsXsl, "original");
 
     private readonly XsltCompileOptions options;
+    private readonly StreamabilityIndex? streamabilityIndex;
     private readonly XsltExtensionRegistry registry;
     private CompiledStylesheet? stylesheet;
     private readonly HashSet<XdmQName> globalNames = new();
@@ -167,7 +169,16 @@ internal sealed class StylesheetCompiler
     {
         this.options = options;
         this.registry = XsltExtensionRegistry.Instance;
+        this.streamabilityIndex = options.IsEnforceStreamability || options.IsStreamingClaim ? new StreamabilityIndex() : null;
     }
+
+    /// <summary>
+    /// Get the index of the parsed expressions, patterns and sequence types of the
+    /// compilation, or <c>null</c> if the streamability analysis does not run
+    /// (neither <c>XsltCompileOptions.IsEnforceStreamability</c> nor
+    /// <c>XsltCompileOptions.IsStreamingClaim</c>).
+    /// </summary>
+    public StreamabilityIndex? StreamabilityIndex => this.streamabilityIndex;
 
     /// <summary>Get the stylesheet being compiled.</summary>
     public CompiledStylesheet Stylesheet => this.stylesheet!;
@@ -1909,7 +1920,7 @@ break;
         // The extension functions of this compilation only, after the global ones
         foreach (var contributor in this.options.FunctionContributors())
             contributor(lib);
-        XsltFunctions.RegisterClaims(lib, this.options.IsBackwardsCompatibleClaim);
+        XsltFunctions.RegisterClaims(lib, this.options.IsStreamingClaim, this.options.IsBackwardsCompatibleClaim);
         this.stylesheet = new CompiledStylesheet(lib, principal);
         this.stylesheet.SetPackages(this.packages);
         this.stylesheet.Modules().AddAll(loader.AllModules);
@@ -2019,6 +2030,15 @@ break;
         CompileContext global = CreateGlobalContext();
         foreach (var finisher in this.registry.AllCompileFinishers)
             finisher(global);
+        // XTSE3430/XTSE3155: what the stylesheet declares streamable must be
+        // guaranteed streamable (XSLT 3.0 section 19)
+        if (this.streamabilityIndex != null)
+        {
+            var verdicts = XsltStreamability.Check(this, this.streamabilityIndex, this.options.IsEnforceStreamability);
+            // Only a processor claiming streaming executes streamed
+            if (this.options.IsStreamingClaim)
+                this.stylesheet.SetStreamVerdicts(verdicts);
+        }
         // Optimisation: computed once per stylesheet instead of per run; decides per run whether the
         // principal result can be drained
         this.stylesheet.SetHasResultDocument(HasResultDocument(this.stylesheet.Modules()));

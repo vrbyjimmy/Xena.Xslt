@@ -10,20 +10,53 @@ using Xena.Xslt.Instr;
 using Xena.Xslt.Model;
 using Xena.Xslt.Runtime;
 using Xena.Xslt.Schema;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Ext.SourceDocument;
 
 /// <summary>
-/// xsl:source-document (XSLT 3.0 section 18.1). Streaming is not claimed, so the document is read
-/// in full; the streamable declaration still counts for the accumulator rules that depend on it
-/// (XTDE3362).
+/// xsl:source-document (XSLT 3.0 section 18.1). With the streaming claim, a document declared
+/// streamable whose body the streamability analysis proved guaranteed streamable, and whose body has
+/// the shape the dispatcher runs (StreamPlanner), is read as a stream (StreamedRun).
+/// Otherwise it is read in full; the declaration still counts for the accumulator rules that depend
+/// on it (XTDE3362).
 /// </summary>
 internal sealed class SourceDocumentExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public SourceDocumentExtension()
     {}
+
+    /// <summary>Run the body over the document read as a stream.</summary>
+    private static bool RunStreamed(XsltContext ctx, IXsltOutput @out, ResourceUri uri, XslElement consumer, SequenceConstructor body, List<XdmQName> accumulators)
+    {
+        var engine = ctx.Engine;
+        var reader = engine.OpenStreamedDocument(uri);
+        if (reader == null)
+            return false;
+        using (reader)
+        {
+            var root = reader.Document;
+            var run = new StreamedRun(reader, consumer);
+            // Without use-accumulators no accumulator applies to the document
+            var previous = AccumulatorExtension.RestrictTree(engine, root, accumulators, true);
+            run.Push(engine);
+            try
+            {
+                run.SetAccumulators(AccumulatorExtension.StartStreamed(ctx, root, accumulators));
+                body.Execute(ctx.WithFocus(root, 1, 1), @out);
+                if (!run.IsDriven)
+                    throw new InvalidOperationException("The consumer of the streamed document was not executed");
+            }
+            finally
+            {
+                run.Pop(engine);
+                AccumulatorExtension.RestoreTree(engine, root, previous);
+            }
+        }
+        return true;
+    }
 
     /// <summary>
     /// Compile xsl:source-document (XSLT 3.0 section 18.1). Static checks: streamable must be an XSLT
@@ -32,7 +65,10 @@ internal sealed class SourceDocumentExtension : IXsltExtension
     /// use-accumulators names are registered with the accumulator family.
     ///
     /// At run time the href AVT is trimmed, converted from an IRI and resolved against the static base
-    /// URI if that is absolute (a resolution failure is FODC0005). The
+    /// URI if that is absolute (a resolution failure is FODC0005). The document is streamed through
+    /// RunStreamed only if streamable is yes, no validation is requested, the streamability
+    /// verdicts say the instruction is guaranteed streamable, the StreamPlanner finds a
+    /// consumer that is registered as one, and all used accumulators are streamable. Otherwise the
     /// document is loaded in full through the document cache of the engine (a <code>null</code>
     /// result, i.e. a fragment identifier that selects nothing, is FODC0002); with validation other
     /// than preserve a deep copy (type annotations dropped for strip) is validated and used instead,
@@ -65,6 +101,11 @@ internal sealed class SourceDocumentExtension : IXsltExtension
         List<XdmQName> accumulators = AccumulatorExtension.RegisterUseAccumulators(ctx, el);
         SequenceConstructor body = ctx.CompileContent(el);
         string? @base = el.StaticBaseUri;
+        // Streamed execution: a body of the shape the dispatcher runs, without
+        // validation; whether it and the accumulators are guaranteed streamable is
+        // known at the end of compilation
+        bool streamCandidate = streamableFlag && (validation == null || !validation.IsValidating);
+        CompiledStylesheet sheet = ctx.Stylesheet;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string hrefText = FnUri.IriToUri(href.Evaluate(rtCtx).JavaTrim());
             string uriText;
@@ -78,6 +119,13 @@ internal sealed class SourceDocumentExtension : IXsltExtension
             }
             ResourceUri uri = ResourceUri.Of(uriText, hrefText, @base);
             Engine engine = rtCtx.Engine;
+            var verdicts = sheet.StreamVerdicts;
+            XslElement? consumer = streamCandidate && verdicts != null && verdicts.IsSourceDocumentStreamable(el) ? StreamPlanner.FindConsumer(el, verdicts) : null;
+            if (consumer != null &&
+                StreamConsumer.IsConsumer(sheet, consumer) &&
+                AccumulatorExtension.IsStreamable(sheet, accumulators) &&
+                RunStreamed(rtCtx, rtOut, uri, consumer, body, accumulators))
+                return;
             IXdmNode? node = engine.GetDocument(rtCtx, uri);
             if (node == null)
                 throw new XPathException("FODC0002", "The document '" + uriText + "' has no element with the given ID");

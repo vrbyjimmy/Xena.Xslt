@@ -12,6 +12,7 @@ using Xena.Xslt.Compile;
 using Xena.Xslt.Ext.Accumulator;
 using Xena.Xslt.Model;
 using Xena.Xslt.Pkg;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Runtime;
@@ -302,6 +303,79 @@ internal sealed class XsltTransformer
         return ret;
     }
 
+    /// <summary>Dispose a reader from an exception filter; the exception is not caught.</summary>
+    private static bool DisposeOnFailure(XdmStreamReader reader)
+    {
+        reader.Dispose();
+        return false;
+    }
+
+    /// <summary>
+    /// Read the rest of a streamed source into a complete tree and dispose the
+    /// reader in any case.
+    /// </summary>
+    /// <exception cref="XPathException">FODC0002 if the source cannot be parsed.</exception>
+    private static IXdmNode ReadAll(XdmStreamReader reader)
+    {
+        try
+        {
+            return reader.ReadAll();
+        }
+        catch (Exception ex) when (ex is XmlException or IOException)
+        {
+            throw new XPathException("FODC0002", "The source cannot be read: " + ex.Message);
+        }
+        finally
+        {
+            reader.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Plan a streamed run of the principal source: find the template rule of
+    /// the mode for the (still empty) document node and, in its body, the one
+    /// consuming instruction (StreamPlanner.FindConsumer) that
+    /// StreamConsumer can execute. Returns <c>null</c> if the template rule for the
+    /// document node does not have the shape the dispatcher runs (the reader is still
+    /// open and nothing was read).
+    /// </summary>
+    private StreamedRun? PlanStreamedRun(Engine engine, Mode mode, XdmStreamReader reader)
+    {
+        XsltContext ctx = engine.CreateRootContext();
+        TemplateRule? rule = engine.FindRule(mode, reader.Document, ctx.WithState(ctx.State.WithCurrentRule(null, mode)));
+        if (rule == null)
+            return null;
+        XslElement? consumer = StreamPlanner.FindConsumer(rule.Template.Element, this.sheet.StreamVerdicts);
+        if (consumer == null || !StreamConsumer.IsConsumer(this.sheet, consumer))
+            return null;
+        return new StreamedRun(reader, consumer);
+    }
+
+    /// <summary>
+    /// Apply the templates of the initial mode to the streamed document node:
+    /// the run is made active on the engine, the streamed accumulators are
+    /// started, and the template rule executes, during which the consumer reads
+    /// the stream. Afterwards the run is deactivated and the reader disposed, also
+    /// on error.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The planned consumer was never reached (the planner and the execution disagree).</exception>
+    private void ApplyStreamed(Engine engine, StreamedRun run, XsltContext ctx, Mode mode, IXsltOutput @out)
+    {
+        run.Push(engine);
+        try
+        {
+            run.SetAccumulators(AccumulatorExtension.StartStreamed(ctx, run.Reader.Document, mode));
+            engine.ApplyTemplates(ctx.WithState(ctx.State.WithCurrentRule(null, mode)), XdmSequence.Of(run.Reader.Document), mode, GetTemplateParams(this.request), @out);
+            if (!run.IsDriven)
+                throw new InvalidOperationException("The consumer of the streamed source was not executed");
+        }
+        finally
+        {
+            run.Pop(engine);
+            run.Reader.Dispose();
+        }
+    }
+
     private OutputDefinition WithOverridesImpl(OutputDefinition outputDef)
     {
         try
@@ -419,18 +493,55 @@ internal sealed class XsltTransformer
         Engine engine = new Engine(this.sheet, this.request);
         this.engine = engine;
         Dictionary<IXdmNode, IXdmNode> strippedRoots = new();
-        // A principal source given by its URI: read in full, also the global context item unless one is supplied
+        // A principal source to read as a stream: the initial match selection
         string? streamedUri = this.request.StreamedSourceUri;
+        bool initialMode = this.request.InitialFunction == null && this.request.InitialTemplate == null;
+        var verdicts = this.sheet.StreamVerdicts;
+        Mode? streamableMode = null;
+        if (streamedUri != null && initialMode && verdicts != null)
+        {
+            Mode candidate = ResolveInitialMode();
+            if (verdicts.IsModeStreamable(candidate.Name) && AccumulatorExtension.IsStreamable(this.sheet, candidate))
+                streamableMode = candidate;
+        }
+        // A principal source declared streamed for a streamable initial mode gives
+        // global variables no context item
+        if (initialMode && verdicts != null && (this.request.IsSourceStreamed || streamedUri != null))
+        {
+            Mode? declared = this.sheet.GetMode(GetInitialModeName());
+            if (declared != null && declared.IsStreamable)
+                engine.SetGlobalVariablesWithoutFocus(true);
+        }
         IXdmNode? streamedSource = null;
         IXdmItem? globalItem;
-        if (streamedUri != null)
+        if (streamedUri != null && streamableMode == null)
         {
+            // Read in full, and the global context item unless one is supplied
             streamedSource = ReadSource(engine, streamedUri);
             IXdmItem? supplied = this.request.GlobalContextItem;
             globalItem = InitGlobalContextItemImpl(engine, strippedRoots, supplied != null ? supplied : streamedSource);
         }
         else
             globalItem = InitGlobalContextItem(engine, strippedRoots)!;
+        StreamedRun? streamedRun = null;
+        if (streamableMode != null)
+        {
+            XdmStreamReader? reader = engine.OpenStreamedDocument(ResourceUri.Of(streamedUri!));
+            if (reader == null)
+                streamedSource = ReadSource(engine, streamedUri!);
+            else
+            {
+                try
+                {
+                    streamedRun = PlanStreamedRun(engine, streamableMode, reader);
+                }
+                catch (Exception) when (DisposeOnFailure(reader))
+                {
+                    throw;
+                }
+                streamedSource = streamedRun != null ? reader.Document : ReadAll(reader);
+            }
+        }
         XdmSequence? matchSelection = this.request.InitialMatchSelection;
         if (matchSelection != null)
         {
@@ -504,7 +615,10 @@ internal sealed class XsltTransformer
                 else
                 {
                     Mode mode = ResolveInitialMode();
-                    engine.ApplyTemplates(ctx.WithState(ctx.State.WithCurrentRule(null, mode)), matchSelection, mode, GetTemplateParams(this.request), principal!);
+                    if (streamedRun != null)
+                        ApplyStreamed(engine, streamedRun, ctx, mode, principal!);
+                    else
+                        engine.ApplyTemplates(ctx.WithState(ctx.State.WithCurrentRule(null, mode)), matchSelection, mode, GetTemplateParams(this.request), principal!);
                 }
             }
 

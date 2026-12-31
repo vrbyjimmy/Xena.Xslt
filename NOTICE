@@ -3,10 +3,12 @@ Copyright 2026 Jakub Vrbata
 
 Xena.Xslt is a .NET port of the XSLT 3.0 processor of phoxtrot (https://github.com/phax/phoxtrot, commit
 ea10101a8a3901d0723ff6a6bb57bc39a2a4a4a2 of 2026-12-22), licensed under the Apache License, Version 2.0
-(see LICENSE). The port changes the code of phoxtrot: it is written in C#, runs on Xena.XPath (the .NET port of
-the XPath engine of phoxtrot), builds its trees from System.Xml, and leaves out the parts it does not port (XSLT
-streaming, the JAXP and SAX adapters, the DOM bridge). Its conformance tests are a port of the xslt30-test harness
-of phoxtrot.
+(see LICENSE); its streaming (the streamability analysis and the streamed execution) is a port of phoxtrot at
+commit 73dbbb25 of 2026-12-30. The port changes the code of phoxtrot: it is written in C#, runs on Xena.XPath (the
+.NET port of the XPath engine of phoxtrot), builds its trees from System.Xml, and leaves out the parts it does not
+port (the JAXP and SAX adapters, the DOM bridge). Its conformance tests are a port of the xslt30-test harness of
+phoxtrot. The property-based testing helpers of its tests are a port of ph-unittest-property of ph-commons
+(https://github.com/phax/ph-commons, Copyright 2015-2026 Philip Helger, Apache License, Version 2.0).
 
 The W3C XSLT 3.0 test suite (xslt30-test) is used for testing only: the tests download it, and it is not part of
 this repository or its package.

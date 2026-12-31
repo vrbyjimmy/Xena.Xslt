@@ -7,10 +7,10 @@ namespace Xena.Xslt.Tests.Conformance;
 /// test sets to leave out), <c>XSLT30_PROGRESS</c>, <c>XSLT30_FAILDUMP</c> (print every failure), <c>XSLT30_SEQ</c> (one test set at
 /// a time), <c>XSLT30_STRICT_CODE</c> (an expected error must have the expected code), <c>XSLT30_U90</c> (run the cases excluded for
 /// their Unicode version too), <c>XSLT30_SCHEMA_AWARE</c> (claim schema-awareness: needs Xena.Xsd), <c>XSLT30_BACKWARDS</c> (claim
-/// backwards compatibility), <c>XSLT30_CHECK_ACCEPTED</c> (<c>false</c>: no gate of the accepted failures), <c>XSLT30_OUT</c> (where
+/// backwards compatibility), <c>XSLT30_STREAMING</c> (claim streaming, with binding streamability declarations), <c>XSLT30_CHECK_ACCEPTED</c> (<c>false</c>: no gate of the accepted failures), <c>XSLT30_OUT</c> (where
 /// the fail list is written) and <c>XSLT30_ACCEPTED</c> (the file of the accepted failures).
 /// </summary>
-public sealed record XSLT30Settings(string SuiteDir, string Only, List<string> SkipSets, bool Progress, bool FailDump, bool Sequential, bool CheckAccepted, bool StrictErrorCodes, bool RunUnicodeExcluded, string OutDir, string AcceptedFile, bool SchemaAware, bool BackwardsCompatible)
+public sealed record XSLT30Settings(string SuiteDir, string Only, List<string> SkipSets, bool Progress, bool FailDump, bool Sequential, bool CheckAccepted, bool StrictErrorCodes, bool RunUnicodeExcluded, string OutDir, string AcceptedFile, bool SchemaAware, bool BackwardsCompatible, bool Streaming)
 {
     /// <summary>The accepted failures of the default run.</summary>
     public const string DefaultAcceptedFile = "Conformance/xslt30-accepted-failures.md";
@@ -20,6 +20,9 @@ public sealed record XSLT30Settings(string SuiteDir, string Only, List<string> S
 
     /// <summary>The accepted failures of the backwards compatible run.</summary>
     public const string DefaultAcceptedFileBackwards = "Conformance/xslt30-backwards-accepted-failures.md";
+
+    /// <summary>The accepted failures of the streaming run.</summary>
+    public const string DefaultAcceptedFileStreaming = "Conformance/xslt30-streaming-accepted-failures.md";
 
     /// <summary>Gets the catalog of the suite.</summary>
     public string CatalogFile => Path.Combine(this.SuiteDir, "catalog.xml");
@@ -49,11 +52,13 @@ public sealed record XSLT30Settings(string SuiteDir, string Only, List<string> S
         static bool Flag(string name) => "true".Equals(Get(name), StringComparison.OrdinalIgnoreCase);
         var schemaAware = Flag("XSLT30_SCHEMA_AWARE");
         var backwards = Flag("XSLT30_BACKWARDS");
-        var outName = "xena-xslt30" + (schemaAware ? "-schema-aware" : string.Empty) + (backwards ? "-backwards" : string.Empty);
-        var accepted = backwards ? DefaultAcceptedFileBackwards : schemaAware ? DefaultAcceptedFileSchemaAware : DefaultAcceptedFile;
+        var streaming = Flag("XSLT30_STREAMING");
+        var outName = "xena-xslt30" + (schemaAware ? "-schema-aware" : string.Empty) + (backwards ? "-backwards" : string.Empty) + (streaming ? "-streaming" : string.Empty);
+        var accepted = streaming ? DefaultAcceptedFileStreaming : backwards ? DefaultAcceptedFileBackwards : schemaAware ? DefaultAcceptedFileSchemaAware : DefaultAcceptedFile;
         // A combination of claims is no gate unless asked for
         var checkAcceptedText = Get("XSLT30_CHECK_ACCEPTED");
-        var checkAccepted = schemaAware && backwards
+        var claims = (schemaAware ? 1 : 0) + (backwards ? 1 : 0) + (streaming ? 1 : 0);
+        var checkAccepted = claims > 1
             ? "true".Equals(checkAcceptedText, StringComparison.OrdinalIgnoreCase)
             : !"false".Equals(checkAcceptedText, StringComparison.OrdinalIgnoreCase);
         var skipSets = (Get("XSLT30_SKIP") ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
@@ -70,6 +75,7 @@ public sealed record XSLT30Settings(string SuiteDir, string Only, List<string> S
             Get("XSLT30_OUT") ?? Path.Combine(Path.GetTempPath(), outName),
             Get("XSLT30_ACCEPTED") ?? Path.Combine(AppContext.BaseDirectory, accepted),
             schemaAware,
-            backwards);
+            backwards,
+            streaming);
     }
 }

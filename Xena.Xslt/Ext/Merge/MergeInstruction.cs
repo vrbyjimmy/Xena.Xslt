@@ -11,6 +11,7 @@ using Xena.Xslt.Ext.Accumulator;
 using Xena.Xslt.Instr;
 using Xena.Xslt.Runtime;
 using Xena.Xslt.Schema;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Ext.Merge;
@@ -26,12 +27,28 @@ internal sealed class MergeInstruction
     private static readonly XdmQName Snapshot = new XdmQName(XdmConstants.NsFn, "snapshot");
 
     /// <summary>A compiled xsl:merge-source.</summary>
-    private sealed record Source(XslElement Element, string? Name, XPathExpr Select, XPathExpr? ForEachItem, XPathExpr? ForEachSource, bool SortBeforeMerge, ValidationRequest? Validation, List<SortKeyDef> Keys, List<XdmQName> Accumulators, bool Snapshot)
+    private sealed record Source(XslElement Element, string? Name, XPathExpr Select, XPathExpr? ForEachItem, XPathExpr? ForEachSource, bool SortBeforeMerge, ValidationRequest? Validation, List<SortKeyDef> Keys, List<XdmQName> Accumulators, bool Snapshot, StreamRecordPath? RecordPath)
     {}
 
     /// <summary>One item of an input sequence with its merge key values.</summary>
     private sealed record KeyValuePair(IXdmItem Item, int Source, XdmAtomic[] Keys)
     {}
+
+    /// <summary>
+    /// One input sequence of the merge: the entries of a source evaluated in
+    /// full, or the records of a document read as a stream, one at a time.
+    /// </summary>
+    private sealed class Input(Source source, int sourceIndex, SortKeyDef.Evaluated keys, XsltContext anchor, List<KeyValuePair>? entries, StreamedRun? run)
+    {
+        internal readonly Source source = source;
+        internal readonly int sourceIndex = sourceIndex;
+        internal readonly SortKeyDef.Evaluated keys = keys;
+        internal readonly XsltContext anchor = anchor;
+        internal readonly List<KeyValuePair>? entries = entries;
+        internal readonly StreamedRun? run = run;
+        internal int next;
+        internal KeyValuePair? head;
+    }
 
     private readonly XslElement element;
     private readonly List<Source> sources;
@@ -244,7 +261,159 @@ internal sealed class MergeInstruction
     }
 
     /// <summary>
-    /// Run xsl:merge (XSLT 3.0 section 15): evaluate the merge keys
+    /// Move an input to its next entry: for a stream, the snapshot of the next record, whose
+    /// original is released at once.
+    /// </summary>
+    private static void Advance(Input input)
+    {
+        if (input.run == null)
+        {
+            input.head = input.next < input.entries!.Count ? input.entries[input.next++] : null;
+            return;
+        }
+        var record = input.run.NextRecord();
+        if (record == null)
+        {
+            input.head = null;
+            return;
+        }
+        IXdmItem snapshot;
+        try
+        {
+            snapshot = SnapshotImpl(XdmSequence.Of(record), input.anchor).Get(0);
+        }
+        finally
+        {
+            input.run.Release(record);
+        }
+        var entry = new KeyValuePair(snapshot, input.sourceIndex, ComputeKeysImpl(input.keys, input.anchor.WithFocus(snapshot, 1, 1)));
+        if (input.head != null && CompareImpl(input.keys, input.head.Keys, entry.Keys) > 0)
+            throw NotSorted(input.source);
+        input.head = entry;
+    }
+
+    /// <summary>
+    /// Whether the source is read as a stream: it has a record path (declared
+    /// streamable under the streaming claim, with for-each-source and without
+    /// sort-before-merge, see CompileSource), is not
+    /// validated and only streamable accumulators apply to it.
+    /// </summary>
+    private static bool IsStreamed(Source source, XsltContext ctx)
+    {
+        return source.RecordPath != null &&
+            (source.Validation == null || !source.Validation.IsValidating) &&
+            AccumulatorExtension.IsStreamable(ctx.Engine.Stylesheet, source.Accumulators);
+    }
+
+    /// <summary>Read all inputs together, one entry at a time, and run the action per group.</summary>
+    private void MergeInputs(List<Input> inputs, SortKeyDef.Evaluated keys, XsltContext ctx, IXsltOutput @out)
+    {
+        foreach (var input in inputs)
+            Advance(input);
+        var @base = ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode));
+        var groups = 0;
+        while (true)
+        {
+            KeyValuePair? min = null;
+            foreach (var input in inputs)
+                if (input.head != null && (min == null || CompareImpl(keys, input.head.Keys, min.Keys) < 0))
+                    min = input.head;
+            if (min == null)
+                return;
+            // The order of the stable sort: merge source, input sequence, input
+            // order
+            var groupKeys = min.Keys;
+            List<KeyValuePair> group = new();
+            foreach (var input in inputs)
+                while (input.head != null && CompareImpl(keys, input.head.Keys, groupKeys) == 0)
+                {
+                    group.Add(input.head);
+                    Advance(input);
+                }
+            ++groups;
+            // The number of groups is not known while the inputs are read; the
+            // merge action does not ask for it (StreamVerdicts.IsStreamedMerge)
+            ExecuteGroup(@base, group, groups, groups, @out);
+            ctx.DynamicContext.CheckInterrupt();
+        }
+    }
+
+    /// <summary>
+    /// The merge with its streamable merge sources read as streams (XSLT 3.0 section 15.4): every
+    /// input is read one record at a time, as the merge needs the next one, so that memory holds one
+    /// merge group, not the inputs. Returns <c>false</c> if a document cannot be read as a stream,
+    /// before anything was executed.
+    /// </summary>
+    private bool ExecuteStreamed(XsltContext ctx, IXsltOutput @out)
+    {
+        var engine = ctx.Engine;
+        var evaluated = EvaluateKeys(ctx);
+        List<XdmStreamReader> readers = new();
+        try
+        {
+            // Open every stream first: one that cannot be streamed makes the whole
+            // merge run buffered
+            List<List<ResourceUri>?> uris = new();
+            foreach (var source in this.sources)
+            {
+                if (!IsStreamed(source, ctx))
+                {
+                    uris.Add(null);
+                    continue;
+                }
+                var sourceUris = GetSourceUris(source, ctx);
+                foreach (var uri in sourceUris)
+                {
+                    var reader = engine.OpenStreamedDocument(uri);
+                    if (reader == null)
+                        return false;
+                    readers.Add(reader);
+                }
+                uris.Add(sourceUris);
+            }
+            List<Input> inputs = new();
+            var readerIndex = 0;
+            for (var s = 0; s < this.sources.Count; ++s)
+            {
+                var source = this.sources[s];
+                var sourceUris = uris[s];
+                if (sourceUris == null)
+                {
+                    foreach (var anchor in GetAnchors(source, ctx))
+                        inputs.Add(new Input(source, s, evaluated[s], anchor, CollectEntries(source, s, evaluated[s], anchor), null));
+                    continue;
+                }
+                var docs = sourceUris.Count;
+                for (var i = 0; i < docs; ++i)
+                {
+                    var reader = readers[readerIndex++];
+                    var root = reader.Document;
+                    var anchor = ctx.WithFocus(root, i + 1, docs);
+                    var run = new StreamedRun(reader, null);
+                    // Only the accumulators named in use-accumulators apply to the
+                    // document
+                    AccumulatorExtension.RestrictTree(engine, root, source.Accumulators, true);
+                    run.SetAccumulators(AccumulatorExtension.StartStreamed(ctx, root, source.Accumulators));
+                    run.StartPull(source.RecordPath!, anchor);
+                    inputs.Add(new Input(source, s, evaluated[s], anchor, null, run));
+                }
+            }
+            StreamedRun.CountStreamedExecution("merge");
+            MergeInputs(inputs, evaluated[0], ctx, @out);
+            return true;
+        }
+        finally
+        {
+            foreach (var reader in readers)
+                reader.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Run xsl:merge (XSLT 3.0 section 15). If the stream analysis classified this
+    /// xsl:merge as a streamed merge and a source has a record path, the streamed
+    /// run is tried first; it falls back to the buffered run only when a document
+    /// cannot be opened as a stream. The buffered run evaluates the merge keys
     /// (XTDE2210 if corresponding keys differ), collects the entries of every
     /// input sequence of every merge source (sorted with sort-before-merge,
     /// otherwise checked: XTDE2220), sorts all of them stably by the keys of the
@@ -256,6 +425,14 @@ internal sealed class MergeInstruction
     /// </summary>
     private void ExecuteImpl(XsltContext ctx, IXsltOutput @out)
     {
+        // With the streaming claim: the streamable merge sources as streams
+        var verdicts = ctx.Engine.Stylesheet.StreamVerdicts;
+        if (this.sources.Exists(x => x.RecordPath != null) &&
+            verdicts != null &&
+            verdicts.IsStreamedMerge(this.element) &&
+            ExecuteStreamed(ctx, @out))
+            return;
+
         int sources = this.sources.Count;
         SortKeyDef.Evaluated[] evaluated = EvaluateKeys(ctx);
         List<KeyValuePair> all = new();
@@ -335,7 +512,10 @@ internal sealed class MergeInstruction
         bool sortBeforeFlag = sortBeforeText != null && XsltNames.IsXsltTrue(sortBeforeText);
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         XPathExpr? forEachSource = ctx.CompileOptionalExpression(el, "for-each-source");
-        return new Source(el, name == null ? null : name.JavaTrim(), select, ctx.CompileOptionalExpression(el, "for-each-item"), forEachSource, sortBeforeFlag, validation, keys, AccumulatorExtension.RegisterUseAccumulators(ctx, el), false);
+        bool streamableFlag = XsltNames.IsXsltTrue(el.GetAttr("streamable")) && ctx.Compiler.Options.IsStreamingClaim;
+        // Read as a stream: the records of the documents of for-each-source
+        StreamRecordPath? recordPath = streamableFlag && forEachSource != null && !sortBeforeFlag ? StreamRecordPath.Of(select) : null;
+        return new Source(el, name == null ? null : name.JavaTrim(), select, ctx.CompileOptionalExpression(el, "for-each-item"), forEachSource, sortBeforeFlag, validation, keys, AccumulatorExtension.RegisterUseAccumulators(ctx, el), streamableFlag, recordPath);
     }
 
     /// <summary>

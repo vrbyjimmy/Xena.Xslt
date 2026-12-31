@@ -23,9 +23,12 @@ jobs:
             schema-aware: 'true'
           - name: backwards-compatible
             backwards: 'true'
+          - name: streaming
+            streaming: 'true'
     env:
       XSLT30_SCHEMA_AWARE: ${{ matrix.schema-aware }}
       XSLT30_BACKWARDS: ${{ matrix.backwards }}
+      XSLT30_STREAMING: ${{ matrix.streaming }}
     steps:
       - uses: actions/checkout@v5
 

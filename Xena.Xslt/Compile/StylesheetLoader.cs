@@ -81,7 +81,7 @@ internal sealed class StylesheetLoader
         XsltExtensionRegistry.Instance.ContributeUserFunctions(this.staticFunctions);
         foreach (var contributor in options.FunctionContributors())
             contributor(this.staticFunctions);
-        XsltFunctions.RegisterClaims(this.staticFunctions, options.IsBackwardsCompatibleClaim);
+        XsltFunctions.RegisterClaims(this.staticFunctions, options.IsStreamingClaim, options.IsBackwardsCompatibleClaim);
     }
 
     /// <summary>Get the values of the static variables and parameters.</summary>

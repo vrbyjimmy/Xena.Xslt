@@ -1,0 +1,65 @@
+# XSLT 3.0 (`xslt30-test`): failing cases of the streaming run
+
+Processor claiming streaming (`XSLT30_STREAMING=true`; no schema-awareness or backwards compatibility claimed):
+11,233 of 11,291 applicable cases pass, 58 fail (2026-12-31). The streamability analysis (`Xena.Xslt.Streaming.XsltStreamability`)
+makes `streamable="yes"` binding, and a construct it proves guaranteed streamable whose sequence constructor has the shape the
+dispatcher runs (`Xena.Xslt.Streaming.StreamPlanner`) reads its document as a stream (`Xena.XPath.Xdm.XdmStreamReader`,
+`Xena.Xslt.Streaming.StreamedRun`); everything else runs with the whole document in memory. The default run (basic processor)
+and its failures are in `xslt30-accepted-failures.md`.
+
+The run claims streaming in both directions: the cases that need it run, and the one case written for a processor
+without it (`system-property-013`) is skipped. `streaming-fallback` stays unsupported: it names a processor configured
+to fall back to non-streamed execution, and this run configures the opposite (`streamable="yes"` is binding,
+`XsltCompileOptions.SetEnforceStreamability`); `streaming-fallback-005/006` run the stylesheets for which `merge-094/095`
+expect XTSE3430. Stylesheets are compiled with the streaming claim, so `system-property('xsl:supports-streaming')` is
+"yes", and a principal source with `streaming="true"` in the catalogue is declared streamed
+(`XsltTransformRequest.SetSourceStreamed`). When such a source is only the initial match selection of the initial mode
+(no context item select, no parameters), the harness passes its file with `XsltTransformRequest.SetStreamedSourceUri`,
+so that a streamable initial mode reads it as a stream.
+
+Compared with phoxtrot, `su-ascent-903` passes here: a call of an ascent function takes the posture of its first argument
+(climbing), as XSLT 3.0 section 19.8.5 gives it, so returning the streaming parameter itself is not streamable (XTSE3430, as the
+case expects); phoxtrot treats the call as grounded and accepts the function.
+
+Every failing case is named here in backticks under a heading with its status and reason. `XSLT30Test` run with
+`XSLT30_STREAMING=true` fails on any failing case that is not named here. Remove an entry when its case passes.
+Status **Open** means winnable later; **Accepted** means a decision not to.
+
+### `streamable-100`, `streamable-101`, `streamable-102`
+**Status:** Accepted (the suite asks for more than the Recommendation; same as go-xslt).
+A quantified expression (`some $t in transaction satisfies ...`) over streamed nodes in a template rule of a
+streamable mode. The stylesheets say themselves that they are "streamable in Saxon but not guaranteed-streamable
+according to W3C rules", and the catalogue keywords are `_WRONG:not-streamable`. The engine raises XTSE3430, which
+the Recommendation requires for a construct declared streamable that is not guaranteed streamable. These cases passed
+before S3 only because no analysis ran.
+
+### `si-fork-953`
+**Status:** Accepted (same as go-xslt).
+`xsl:sort` in a streamed `xsl:for-each-group` that is the child of `xsl:fork`. The case's own description asks "should
+this be an error?"; the rule of section 19.8.4.19 for a sorted group inside `xsl:fork` does not settle it, so the
+verdict is not reported as definite and the body of the `xsl:source-document` runs buffered.
+
+### Schema-awareness needed but not declared (45 cases)
+**Status:** Accepted (catalogue).
+The shared stylesheets of these cases use `xsl:source-document validation="lax"`/`"strict"` (`stream-A.xsl`,
+`stream-B.xsl`) or `xsl:import-schema` (`si-fork-A.xsl`, `si-map-A.xsl`), but the test sets declare only the
+streaming dependency. A processor without schema-awareness rejects the whole stylesheet (XTSE1660, XTSE1650), as the
+default run requires for the same constructs. All of them pass when schema-awareness is claimed as well
+(`XSLT30_SCHEMA_AWARE=true XSLT30_STREAMING=true`, checked upstream for the three test sets).
+`non-stream-001`, `non-stream-003`, `non-stream-004`, `non-stream-005`, `non-stream-007`, `non-stream-008`,
+`non-stream-009`, `non-stream-010`, `non-stream-011`, `non-stream-012`, `non-stream-013`, `non-stream-107`,
+`non-stream-108`, `non-stream-109`, `stream-001`, `stream-003`, `stream-004`, `stream-005`, `stream-007`,
+`stream-008`, `stream-009`, `stream-010`, `stream-011`, `stream-012`, `stream-013`, `stream-014`, `stream-107`,
+`stream-108`, `stream-109`, `si-fork-001`, `si-fork-002`, `si-fork-003`, `si-fork-004`, `si-fork-005`,
+`si-fork-006`, `si-fork-007`, `si-fork-008`, `si-fork-009`, `si-map-001`, `si-map-002`, `si-map-003`, `si-map-004`,
+`si-map-005`, `si-map-006`, `si-map-008`.
+
+### `sf-reverse-001`
+**Status:** Accepted (the expected result contradicts XPath; same as go-xslt).
+The expression is `reverse(snapshot(/chapter)//section)/@id`, and the case expects the ids in reverse order. The final
+`/@id` is a path step, and XPath 3.1 section 3.3.1 returns the result of `/` in document order. The case itself
+points to W3C bug 24125.
+
+### `base-uri-052`, `collection-006`, `copy-1221`, `date-018`, `document-2401`, `document-2402`, `unparsed-text-2002`, `unparsed-text-2003`
+**Status:** As in `xslt30-accepted-failures.md`.
+The failures of the default run, for the same reasons; the streaming claim does not change them.

@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Xml;
 using Xena.XPath;
 using Xena.XPath.Collation;
 using Xena.XPath.Context;
@@ -1279,7 +1280,7 @@ internal sealed class Engine
     /// </summary>
     private static List<IXdmNode>? GetKeyCandidatesFromNames(List<KeyDefinition> defs, IXdmNode root)
     {
-        if (root is not XdmDocumentNode doc)
+        if (root is not XdmDocumentNode doc || doc.IsStreamed)
             return null;
         List<XdmQName> elementNames = new();
         List<XdmQName> attributeNames = new();
@@ -1450,6 +1451,10 @@ internal sealed class Engine
         }
         if (defs == null)
             throw new XPathException("XTDE1260", "There is no key named " + name.EQName);
+        // Building the index would read the whole document, of which a streamed
+        // one holds only a part (go-xslt raises the same run-time error)
+        if (root is XdmDocumentNode streamedDoc && streamedDoc.IsStreamed)
+            throw new XPathException("XTSE3430", "The key " + name.EQName + " cannot be used over a document that is read as a stream");
         KeyIndexId id = new KeyIndexId(name, root, unit);
         Dictionary<object, XdmSequence>? index = this.keyIndexes.Get(id);
         if (index == null)
@@ -1620,6 +1625,34 @@ internal sealed class Engine
                 stack.Push(cur.GetChildAtIndex(i));
         }
         return null;
+    }
+
+    /// <summary>
+    /// Open a document for streamed processing with the resolver of the request, applying
+    /// xsl:strip-space while it is read. Returns <c>null</c> if the document is to be read in full
+    /// (no resolver that streams it, a fragment identifier, or a document the reader does not
+    /// stream).
+    /// </summary>
+    /// <exception cref="XPathException">FODC0002 if the document cannot be read.</exception>
+    public XdmStreamReader? OpenStreamedDocument(ResourceUri uri)
+    {
+        var absoluteUri = uri.AbsoluteUri;
+        var resolver = this.request.Resolver;
+        if (resolver == null || absoluteUri.Contains('#'))
+            return null;
+        var rules = this.sheet.SpaceRules;
+        try
+        {
+            return resolver.OpenDocumentStream(uri, rules.IsNoStripping ? null : rules.IsStripped);
+        }
+        catch (XdmStreamUnsupportedException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (ex is XmlException or IOException)
+        {
+            throw new XPathException("FODC0002", "The document '" + absoluteUri + "' cannot be retrieved: " + ex.Message);
+        }
     }
 
     /// <summary>

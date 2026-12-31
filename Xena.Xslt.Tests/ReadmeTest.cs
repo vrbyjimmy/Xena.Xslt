@@ -77,6 +77,42 @@ public sealed class ReadmeTest
     }
 
     [TestMethod]
+    public void Streaming()
+    {
+        var dir = Directory.CreateTempSubdirectory("xena-xslt-readme").FullName;
+        var current = Environment.CurrentDirectory;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "invoices.xml"), "<Invoices><Invoice><Total>10</Total></Invoice><Invoice><Total>2.5</Total></Invoice></Invoices>");
+            Environment.CurrentDirectory = dir;
+            var before = Xena.Xslt.Streaming.StreamedRun.StreamedRunCount;
+            var stylesheet = XsltCompiler.Compile("""
+                <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+                  <xsl:output method="text"/>
+                  <xsl:template name="xsl:initial-template">
+                    <xsl:source-document streamable="yes" href="invoices.xml">
+                      <xsl:iterate select="Invoices/Invoice">
+                        <xsl:param name="total" select="0"/>
+                        <xsl:on-completion><xsl:value-of select="$total"/></xsl:on-completion>
+                        <xsl:next-iteration><xsl:with-param name="total" select="$total + Total"/></xsl:next-iteration>
+                      </xsl:iterate>
+                    </xsl:source-document>
+                  </xsl:template>
+                </xsl:stylesheet>
+                """, new XsltCompileOptions().SetStreamingClaim(true).SetBaseUri(new Uri(Path.GetFullPath("invoices.xml")).AbsoluteUri));
+
+            var result = stylesheet.Transform(new XsltTransformRequest().SetResolver(FileResourceResolver.Instance));
+            Assert.AreEqual("12.5", result.PrincipalSerialized);
+            Assert.AreEqual(1, Xena.Xslt.Streaming.StreamedRun.StreamedRunCount - before);
+        }
+        finally
+        {
+            Environment.CurrentDirectory = current;
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [TestMethod]
     public void TheExamplesAreThoseOfTheReadme()
     {
         var dir = AppContext.BaseDirectory;

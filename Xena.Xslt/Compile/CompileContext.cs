@@ -219,6 +219,7 @@ internal sealed class CompileContext
             if (textValueTemplate)
                 sc.SetXPath10Compatibility(false).SetUnknownFunctionErrorCode(null).InternRunTimeIdentity(this.compiler.RunTimeIdentities);
             IExpr expr = XPathParser.Parse(exprText, sc);
+            this.compiler.StreamabilityIndex?.AddExpression(el, exprText, expr);
             XPathExpr ret = new XPathExpr(exprText, expr, sc, el, attrName);
             this.compiler.NoteCompiledExpression(ret);
             return ret;
@@ -319,6 +320,7 @@ internal sealed class CompileContext
         {
             StaticContext sc = WithGlobalScopeOnly().CreateStaticContext(el);
             XsltPattern pattern = XsltPatternParser.Parse(patternText, sc);
+            this.compiler.StreamabilityIndex?.AddPattern(el, patternText, pattern);
             return new CompiledPattern(pattern, sc);
         }
         catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
@@ -333,6 +335,7 @@ internal sealed class CompileContext
         try
         {
             SeqType ret = XPathParser.ParseSequenceType(type, CreateStaticContext(el));
+            this.compiler.StreamabilityIndex?.AddSequenceType(el, type, ret);
             return ret;
         }
         catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))

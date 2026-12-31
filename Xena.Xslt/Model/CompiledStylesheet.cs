@@ -14,6 +14,7 @@ using Xena.Xslt.Schema;
 using Xena.Xslt.Compile;
 using Xena.Xslt.Pkg;
 using Xena.Xslt.Runtime;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Model;
@@ -67,6 +68,7 @@ internal sealed class CompiledStylesheet : IXsltExecutable
     private Dictionary<VariableDef, VariableSlot> originalVariableSlots = new();
     private Dictionary<PackageUnit, Dictionary<XdmQName, VariableDef>> packageGlobals = new();
     private HostScope? hostScope;
+    private StreamVerdicts? streamVerdicts;
     private bool hasResultDocument;
     private Dictionary<XslElement, List<XPathExpr>>? explainBodies;
 
@@ -97,6 +99,19 @@ internal sealed class CompiledStylesheet : IXsltExecutable
     public void SetSchemaSet(IXdmSchemaSet? schemaSet)
     {
         this.schemaSet = schemaSet;
+    }
+
+    /// <summary>
+    /// Get what the streamability analysis proved guaranteed streamable, or
+    /// <c>null</c> if nothing is executed streamed (streaming is not claimed,
+    /// <c>XsltCompileOptions.IsStreamingClaim</c>).
+    /// </summary>
+    public StreamVerdicts? StreamVerdicts => this.streamVerdicts;
+
+    /// <summary>Set the results of the streamability analysis; <c>null</c> if nothing is executed streamed.</summary>
+    public void SetStreamVerdicts(StreamVerdicts? streamVerdicts)
+    {
+        this.streamVerdicts = streamVerdicts;
     }
 
     /// <summary>
@@ -524,11 +539,38 @@ internal sealed class CompiledStylesheet : IXsltExecutable
     }
 
     /// <summary>
-    /// For the explanation: streaming is not claimed, so nothing is executed streamed.
+    /// For the explanation: what the streamability analysis proved guaranteed streamable, which is
+    /// executed streamed (only with the streaming claim).
     /// </summary>
-    private static void ExplainStreaming(ExplainNode parent)
+    private void ExplainStreaming(ExplainNode parent)
     {
-        parent.AddChild("streaming").SetAttribute("claimed", "no (nothing is executed streamed)");
+        var node = parent.AddChild("streaming");
+        var verdicts = this.streamVerdicts;
+        if (verdicts == null)
+        {
+            node.SetAttribute("claimed", "no (nothing is executed streamed)");
+            return;
+        }
+        node.SetAttribute("claimed", "yes");
+        if (verdicts.IsDeclarationsFailed)
+            node.SetAttribute("declarations", "failed (nothing is executed streamed)");
+        foreach (var mode in this.modes.Values)
+            if (mode.IsStreamable)
+                node.AddChild("mode")
+                    .SetAttribute("name", mode.ToString())
+                    .SetAttribute("verdict", verdicts.IsModeStreamable(mode.Name) ? "guaranteed streamable (streamed for a streamed source)" : "not guaranteed streamable (runs with the whole document)");
+        var accumulators = new List<XdmQName>(verdicts.AllStreamableAccumulators);
+        accumulators.Sort((a, b) => string.CompareOrdinal(a.EQName, b.EQName));
+        foreach (var name in accumulators)
+            node.AddChild("accumulator").SetAttribute("name", name.EQName).SetAttribute("verdict", "guaranteed streamable");
+        foreach (var element in verdicts.AllStreamedElements)
+        {
+            var child = node.AddChild("instruction");
+            child.SetAttribute("name", element.Name.LexicalName);
+            if (element.Line > 0)
+                child.SetAttribute("line", element.Line.ToString(CultureInfo.InvariantCulture));
+            child.SetAttribute("verdict", "guaranteed streamable, executed streamed");
+        }
     }
 
 
