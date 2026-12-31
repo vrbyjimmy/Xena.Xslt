@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Numerics;
 using Xena.XPath;
@@ -53,8 +54,8 @@ internal sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private sealed class CountMemo
     {
-        internal Dictionary<IXdmNode, int[]> siblingPrefix = new();
-        internal Dictionary<IXdmNode, Dictionary<IReadOnlyList<IXdmNode>, int[]>> listPrefix = new();
+        internal readonly ConditionalWeakTable<IXdmNode, int[]> siblingPrefix = new();
+        internal readonly ConditionalWeakTable<IXdmNode, Dictionary<IReadOnlyList<IXdmNode>, int[]>> listPrefix = new();
     }
 
     /// <summary>
@@ -83,7 +84,7 @@ internal sealed class NumberInstruction : AbstractInstruction
             IXdmNode root = target;
             while (root.Parent != null)
                 root = root.Parent;
-            this.doc = root as XdmDocumentNode;
+            this.doc = root is XdmDocumentNode d && !d.IsStreamed ? d : null;
         }
     }
 
@@ -295,7 +296,7 @@ internal sealed class NumberInstruction : AbstractInstruction
     {
         CountMemo memo = GetCountMemo(c);
         int count = parent.ChildCount;
-        int[]? ret = memo.siblingPrefix.Get(parent);
+        memo.siblingPrefix.TryGetValue(parent, out var ret);
         if (ret == null || ret.Length != count + 1)
         {
             ret = new int[count + 1];
@@ -304,7 +305,7 @@ internal sealed class NumberInstruction : AbstractInstruction
                 c.ctx.DynamicContext.CheckInterrupt();
                 ret[i + 1] = ret[i] + (MatchesCount(c, parent.GetChildAtIndex(i)) ? 1 : 0);
             }
-            memo.siblingPrefix.Put(parent, ret);
+            memo.siblingPrefix.AddOrUpdate(parent, ret);
         }
         return ret;
     }
@@ -317,7 +318,7 @@ internal sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private int[] GetListPrefix(Counting c, IReadOnlyList<IXdmNode> nodes)
     {
-        Dictionary<IReadOnlyList<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.ComputeIfAbsent(c.doc!, k => new(ReferenceEqualityComparer.Instance));
+        Dictionary<IReadOnlyList<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.GetValue(c.doc!, k => new(ReferenceEqualityComparer.Instance));
         int[]? ret = lists.Get(nodes);
         if (ret == null)
         {
@@ -942,6 +943,7 @@ internal sealed class NumberInstruction : AbstractInstruction
         {
             throw XsltException.Locate(ex, el);
         }
+        ctx.Compiler.StreamabilityIndex?.AddPattern(el, patternText, pattern);
         if (pattern is CompiledXsltPattern cp)
             foreach (var entry in ForbiddenPatternFunctions)
             {

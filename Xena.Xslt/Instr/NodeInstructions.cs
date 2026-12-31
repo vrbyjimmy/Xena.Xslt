@@ -7,6 +7,7 @@ using Xena.XPath.Xdm;
 using Xena.Xslt.Compile;
 using Xena.Xslt.Runtime;
 using Xena.Xslt.Schema;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Instr;
@@ -478,7 +479,17 @@ internal sealed class NodeInstructions
         // Schema-aware: copies keep their annotations (and schema ID properties)
         // until the request is applied; strip keeps the ID properties
         bool keepAnnotations = validation != null;
+        // Over the records of a streamed document, if it is the consumer
+        StreamHandlerFactory factory = (rtCtx, rtOut, run) => IStreamRecordHandler.Of((record, position) => {
+            IXdmNode copy = NodeCopier.CopyDeep(record, copyNamespaces, false);
+            if (copy.IsElement && copy.BaseUri == null)
+                copy.BaseUri = staticBase;
+            rtOut.AppendNew(copy);
+        });
+        StreamConsumer? streamed = validation == null ? StreamConsumer.Create(ctx, el, select, factory) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
+            if (streamed != null && streamed.Drive(rtCtx, rtOut))
+                return;
             foreach (var item in select.Evaluate(rtCtx))
                 if (item is IXdmNode node)
                 {

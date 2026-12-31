@@ -106,12 +106,13 @@ internal sealed class XsltFunctions
     /// exactly when the static context has a schema set, xsd-version is the XSD
     /// version of the built-in datatypes of the static context (the native schema
     /// provider still compiles imported schemas as XSD 1.1),
-    /// supports-streaming is "no" (streaming is not claimed), and supports-backwards-compatibility is "yes" when it
+    /// supports-streaming is "yes" when the stylesheet was compiled with the
+    /// streaming claim, and supports-backwards-compatibility is "yes" when it
     /// was compiled with the backwards compatibility claim (section 20.4.4: the
     /// processor offers the XSLT 1.0 compatibility feature). Any other name gives
     /// the empty string.
     /// </summary>
-    private static XdmSequence SystemPropertyImpl(DynamicContext ctx, List<XdmSequence> args, bool backwardsCompatibleClaim)
+    private static XdmSequence SystemPropertyImpl(DynamicContext ctx, List<XdmSequence> args, bool streamingClaim, bool backwardsCompatibleClaim)
     {
         string nameText = GetString(args.Get(0));
         XdmQName? name = ResolveName(ctx.StaticContext, nameText, "");
@@ -126,7 +127,10 @@ internal sealed class XsltFunctions
         // context (schemas compiled by the schema provider may use another one)
         if (XsltNames.NsXsl.Equals(name.NamespaceUri) && "xsd-version".Equals(name.LocalName))
             value = XsdVersionId(ctx.StaticContext.XsdVersion);
-        // So is the backwards compatibility claim
+        // So is the streaming claim (XsltCompileOptions.SetStreamingClaim)
+        if (streamingClaim && XsltNames.NsXsl.Equals(name.NamespaceUri) && "supports-streaming".Equals(name.LocalName))
+            value = "yes";
+        // And the backwards compatibility claim
         // (XsltCompileOptions.setBackwardsCompatibleClaim)
         if (backwardsCompatibleClaim &&
             XsltNames.NsXsl.Equals(name.NamespaceUri) &&
@@ -241,7 +245,7 @@ internal sealed class XsltFunctions
     /// </summary>
     public static void RegisterStatic(FunctionLibrary lib)
     {
-        lib.Register(Ns, "system-property", "(xs:string) as xs:string", (rtCtx, fnArgs) => SystemPropertyImpl(rtCtx, fnArgs, false));
+        lib.Register(Ns, "system-property", "(xs:string) as xs:string", (rtCtx, fnArgs) => SystemPropertyImpl(rtCtx, fnArgs, false, false));
         lib.Register(Ns, "function-available", "(xs:string) as xs:boolean", XsltFunctions.FunctionAvailable);
         lib.Register(Ns, "function-available", "(xs:string, xs:integer) as xs:boolean", XsltFunctions.FunctionAvailable);
         lib.Register(Ns, "element-available", "(xs:string) as xs:boolean", XsltFunctions.ElementAvailable);
@@ -661,14 +665,16 @@ internal sealed class XsltFunctions
 
     /// <summary>
     /// Replace <code>system-property</code> in a library that already has the
-    /// static functions by one for a stylesheet compiled with the backwards
-    /// compatibility claim: <code>system-property('xsl:supports-backwards-compatibility')</code>
-    /// then reports "yes". Without the claim the library is not changed.
+    /// static functions by one for a stylesheet compiled with the streaming
+    /// claim or the backwards compatibility claim:
+    /// <code>system-property('xsl:supports-streaming')</code> resp.
+    /// <code>system-property('xsl:supports-backwards-compatibility')</code> then
+    /// reports "yes". Without any claim the library is not changed.
     /// </summary>
-    public static void RegisterClaims(FunctionLibrary lib, bool backwardsCompatibleClaim)
+    public static void RegisterClaims(FunctionLibrary lib, bool streamingClaim, bool backwardsCompatibleClaim)
     {
-        if (backwardsCompatibleClaim)
-            lib.Register(Ns, "system-property", "(xs:string) as xs:string", (rtCtx, fnArgs) => SystemPropertyImpl(rtCtx, fnArgs, backwardsCompatibleClaim));
+        if (streamingClaim || backwardsCompatibleClaim)
+            lib.Register(Ns, "system-property", "(xs:string) as xs:string", (rtCtx, fnArgs) => SystemPropertyImpl(rtCtx, fnArgs, streamingClaim, backwardsCompatibleClaim));
     }
 
     /// <summary>

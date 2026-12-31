@@ -96,7 +96,7 @@ public sealed class XSLT30Runner
     {
         var catalog = XSLT30CatalogReader.ReadCatalog(this.settings.CatalogFile);
         var refs = catalog.TestSets.Where(x => this.settings.IsSetSelected(x.Name)).ToList();
-        var caseRunner = new XSLT30CaseRunner(catalog, IXSLT30Compiler.Engine, new XSLT30StylesheetCache(), this.now, this.settings.StrictErrorCodes, this.settings.RunUnicodeExcluded, this.settings.SchemaAware, false, this.settings.BackwardsCompatible);
+        var caseRunner = new XSLT30CaseRunner(catalog, IXSLT30Compiler.Engine, new XSLT30StylesheetCache(), this.now, this.settings.StrictErrorCodes, this.settings.RunUnicodeExcluded, this.settings.SchemaAware, this.settings.Streaming, this.settings.BackwardsCompatible);
         var results = new QT3SetResult[refs.Count];
         var options = new ParallelOptions { MaxDegreeOfParallelism = this.settings.Sequential ? 1 : Math.Max(1, Environment.ProcessorCount) };
         using var watchdog = this.settings.Progress

@@ -92,7 +92,9 @@ public sealed class XSLT30CaseRunnerTest
     [TestCleanup]
     public void TearDown() => Directory.Delete(this.dir, true);
 
-    private XSLT30CaseRunner.CaseResult RunImpl(IXSLT30Compiler compiler, string testCases)
+    private XSLT30CaseRunner.CaseResult RunImpl(IXSLT30Compiler compiler, string testCases) => this.RunImpl(compiler, testCases, false);
+
+    private XSLT30CaseRunner.CaseResult RunImpl(IXSLT30Compiler compiler, string testCases, bool streaming)
     {
         var set = XSLT30CatalogReader.ReadTestSet("<test-set xmlns='http://www.w3.org/2012/10/xslt-test-catalog' " +
             "xmlns:xs='http://www.w3.org/2001/XMLSchema' name='t'>" +
@@ -100,7 +102,7 @@ public sealed class XSLT30CaseRunnerTest
             testCases +
             "</test-set>", this.dir);
         var catalog = new XSLT30Catalog(this.dir, [], []);
-        var runner = new XSLT30CaseRunner(catalog, compiler, new XSLT30StylesheetCache(), DateTimeOffset.Now, false, false, false, false);
+        var runner = new XSLT30CaseRunner(catalog, compiler, new XSLT30StylesheetCache(), DateTimeOffset.Now, false, false, false, streaming);
         return runner.Run(set, set.TestCases[0], new XSLT30DocumentCache());
     }
 
@@ -137,6 +139,37 @@ public sealed class XSLT30CaseRunnerTest
         AssertEquals(FileUri(Path.Combine(this.dir, "out/result.xml")), req.BaseOutputUri);
         AssertNotNull(req.Resolver);
         AssertNotNull(req.CurrentDateTime);
+    }
+
+    [TestMethod]
+    public void TestStreamingClaim()
+    {
+        var testCase = "<test-case name='c'><environment><source role='.' file='src.xml' streaming='true'/></environment>" +
+            "<test><stylesheet file='t.xsl'/></test>" +
+            "<result><assert-xml><![CDATA[<out/>]]></assert-xml></result></test-case>";
+
+        // Default run: nothing claimed, the source is not declared streamed
+        var fake = new FakeCompiler(r => Result("<out/>"));
+        AssertTrue(this.RunImpl(fake, testCase).Outcome.IsPass);
+        AssertFalse(fake.Options!.IsStreamingClaim);
+        AssertFalse(fake.Options.IsEnforceStreamability);
+        AssertFalse(fake.Request!.IsSourceStreamed);
+        AssertNull(fake.Request.StreamedSourceUri);
+
+        // Streaming run: the source is declared streamed and, being only the initial match selection, passed by its URI
+        fake = new FakeCompiler(r => Result("<out/>"));
+        AssertTrue(this.RunImpl(fake, testCase, true).Outcome.IsPass);
+        AssertTrue(fake.Options!.IsStreamingClaim);
+        AssertTrue(fake.Options.IsEnforceStreamability);
+        AssertTrue(fake.Request!.IsSourceStreamed);
+        AssertEquals(FileUri(Path.Combine(this.dir, "src.xml")), fake.Request.StreamedSourceUri);
+        AssertNull(fake.Request.GlobalContextItem);
+
+        // Streaming run, source not declared streamed
+        fake = new FakeCompiler(r => Result("<out/>"));
+        AssertTrue(this.RunImpl(fake, testCase.Replace(" streaming='true'", ""), true).Outcome.IsPass);
+        AssertFalse(fake.Request!.IsSourceStreamed);
+        AssertNull(fake.Request.StreamedSourceUri);
     }
 
     [TestMethod]

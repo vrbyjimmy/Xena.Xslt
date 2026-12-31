@@ -403,6 +403,8 @@ public sealed class XSLT30CaseRunner
                 options.SetSchemaAware(true);
                 options.HostSchemas().AddAll(hostSchemas);
             }
+            if (this.streaming)
+                options.SetStreamingClaim(true).SetEnforceStreamability(true);
             // Explicit in both directions: the engine claims it by default
             options.SetBackwardsCompatibleClaim(this.backwardsCompatible);
             foreach (var param in staticParams.Values)
@@ -533,6 +535,8 @@ public sealed class XSLT30CaseRunner
         XsltTransformRequest request = new XsltTransformRequest();
         request.SetResolver(resolver);
         request.SetCurrentDateTime(this.now);
+        if (this.streaming && sourceStreamed)
+            request.SetSourceStreamed(true);
 
         // Global context item
         IXdmItem? contextItem = source;
@@ -603,6 +607,19 @@ public sealed class XSLT30CaseRunner
         // A streamed principal source that is only the initial match selection of
         // the initial mode is read as a stream (the engine falls back to the
         // parsed document when it does not stream it)
+        if (this.streaming &&
+            sourceStreamed &&
+            streamablePath != null &&
+            contextSelect.IsBlank &&
+            @params.Count == 0 &&
+            template == null &&
+            function == null &&
+            (mode == null || (mode.Select.IsBlank && mode.Params.Count == 0)))
+        {
+            request.SetGlobalContextItem(null);
+            request.SetStreamedSourceUri(XSLT30ResourceResolver.GetFileUri(streamablePath));
+        }
+
         XsltTransformResult result;
         try
         {

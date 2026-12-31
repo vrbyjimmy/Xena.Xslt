@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Runtime.CompilerServices;
 using Xena.XPath;
 using Xena.XPath.Ast;
 using Xena.XPath.Context;
@@ -13,6 +14,7 @@ using Xena.Xslt.Model;
 using Xena.Xslt.Pkg;
 using Xena.Xslt.Runtime;
 using Xena.Xslt.Schema;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Ext.Accumulator;
@@ -69,9 +71,18 @@ internal sealed class AccumulatorExtension : IXsltExtension
     /// <summary>The values of one accumulator over one tree: before and after per node.</summary>
     private sealed class TreeValues
     {
-        internal Dictionary<IXdmNode, XdmSequence> before = new();
-        internal Dictionary<IXdmNode, XdmSequence> after = new();
+        internal readonly Dictionary<IXdmNode, XdmSequence> before = new(ReferenceEqualityComparer.Instance);
+        internal readonly Dictionary<IXdmNode, XdmSequence> after = new(ReferenceEqualityComparer.Instance);
         internal bool done;
+        // Computed while the tree is read as a stream, for the live nodes only
+        internal bool streamed;
+        // The error that stopped the computation while streaming, raised by every
+        // lookup of a node that has no value
+        internal XPathException? error;
+        // While streaming: the live computation and the index of the accumulator
+        // in it, to compute the value of the node being read on demand
+        internal StreamedValues? live;
+        internal int liveIndex;
     }
 
     /// <summary>
@@ -102,7 +113,7 @@ internal sealed class AccumulatorExtension : IXsltExtension
         // Nodes of copies that keep the accumulator values of their original: the
         // original node, or the values of a streamed one. Weak, so that a copy no
         // longer referenced is forgotten (IXdmNode has identity equality)
-        internal Dictionary<IXdmNode, object> origins = new();
+        internal readonly ConditionalWeakTable<IXdmNode, object> origins = new();
     }
 
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
@@ -424,6 +435,171 @@ internal sealed class AccumulatorExtension : IXsltExtension
         }
     }
 
+    /// <summary>
+    /// The values of the applicable accumulators of a streamed document, computed
+    /// as it is read (a port of go-xslt's <code>strbAccSet</code>,
+    /// <code>stream_acc.go</code>): the rule application of ComputeTree, at
+    /// the moment each node is live.
+    /// </summary>
+    private sealed class StreamedValues : IStreamAccumulators
+    {
+        private readonly Engine engine;
+        private readonly List<Accumulator> accumulators;
+        private readonly List<TreeValues> values = new();
+        private readonly XdmSequence[] current;
+        private readonly XsltContext @base;
+        // The node whose rules are being applied, the phase, and per accumulator
+        // whether its rule for it is pending (0), running (1) or applied (2)
+        private IXdmNode? node;
+        private bool end;
+        private readonly int[] state;
+
+        /// <summary>
+        /// Set up the live computation: per accumulator a TreeValues
+        /// marked done and streamed, registered in the run data for the document
+        /// node so that lookups find it, and the current value set to the
+        /// initial value. An error of the initial-value expression is kept and
+        /// raised by the lookups (XSLT 3.0 section 18.2.5). Finally the start
+        /// event of the document node is applied.
+        /// </summary>
+        internal StreamedValues(XsltContext caller, IXdmNode root, List<Accumulator> accumulators)
+        {
+            this.engine = caller.Engine;
+            this.accumulators = accumulators;
+            this.current = new XdmSequence[accumulators.Count];
+            this.state = new int[accumulators.Count];
+            // Rules run in temporary output state: no xsl:result-document (XTDE1480)
+            this.@base = Engine.WithTemporaryOutputState(this.engine.CreateRootContext().WithState(XsltState.Empty));
+            var data = GetRunData(this.engine);
+            for (var i = 0; i < accumulators.Count; ++i)
+            {
+                var acc = accumulators[i];
+                var treeValues = new TreeValues { done = true, streamed = true, live = this, liveIndex = i };
+                try
+                {
+                    this.current[i] = Coerce(acc, acc.Initial.Evaluate(this.@base.WithFocus(root, 1, 1)), this.@base);
+                }
+                catch (XPathException ex)
+                {
+                    // Raised when a value is asked for, as in the buffered computation
+                    treeValues.error = XsltException.NeedsLocation(ex, acc.Element) ? XsltException.Locate(ex, acc.Element) : ex;
+                    this.current[i] = XdmSequence.Empty;
+                }
+                data.values.ComputeIfAbsent(acc, k => new(ReferenceEqualityComparer.Instance)).Put(root, treeValues);
+                this.values.Add(treeValues);
+            }
+            // The document node is entered before anything is read
+            Enter(root);
+        }
+
+        /// <summary>
+        /// Apply the rules of one accumulator to the current node and phase, once:
+        /// an accumulator already applied is skipped, and one reached again while
+        /// its own rule runs (through accumulator-before/after on the same node)
+        /// is a cycle (XTDE3400). An accumulator that has failed before stays failed; a new
+        /// failure is stored and from then on raised by every lookup (XSLT 3.0
+        /// section 18.2.5) instead of being thrown here. On success the value is
+        /// recorded as the pre- or post-descent value of the node.
+        /// </summary>
+        private void ApplyOne(int index)
+        {
+            if (this.state[index] == 2)
+                return;
+            if (this.state[index] == 1)
+                throw new XPathException("XTDE3400", "The accumulator " + this.accumulators[index].Name.EQName + " depends on its own value");
+            var treeValues = this.values[index];
+            this.state[index] = 1;
+            try
+            {
+                if (treeValues.error != null)
+                    return;
+                this.engine.Step();
+                try
+                {
+                    this.current[index] = ApplyRule(this.accumulators[index], this.node!, this.current[index], this.end, this.@base);
+                }
+                catch (XPathException ex)
+                {
+                    // From here on every lookup raises it
+                    treeValues.error = ex;
+                    return;
+                }
+                (this.end ? treeValues.after : treeValues.before).Put(this.node!, this.current[index]);
+            }
+            finally
+            {
+                this.state[index] = 2;
+            }
+        }
+
+        /// <summary>
+        /// Apply one traversal event to all accumulators, in declaration order,
+        /// with the node and phase as the current ones while the rules run.
+        /// </summary>
+        private void ApplyAll(IXdmNode eventNode, bool endEvent)
+        {
+            this.node = eventNode;
+            this.end = endEvent;
+            Array.Fill(this.state, 0);
+            try
+            {
+                // In declaration order; a rule reading the value of another
+                // accumulator at the same node computes that one first
+                for (var i = 0; i < this.accumulators.Count; ++i)
+                    ApplyOne(i);
+            }
+            finally
+            {
+                this.node = null;
+            }
+        }
+
+        /// <summary>
+        /// The value of an accumulator at the node whose rules are being
+        /// applied, computed now if it was not yet, or <c>null</c> if
+        /// the node and phase are not the current ones.
+        /// </summary>
+        internal XdmSequence? ComputeNow(int index, IXdmNode at, bool after)
+        {
+            if (at != this.node || after != this.end)
+                return null;
+            ApplyOne(index);
+            var treeValues = this.values[index];
+            return (after ? treeValues.after : treeValues.before).Get(at);
+        }
+
+        public void Enter(IXdmNode eventNode)
+        {
+            ApplyAll(eventNode, false);
+        }
+
+        public void Exit(IXdmNode eventNode)
+        {
+            ApplyAll(eventNode, true);
+        }
+
+        /// <summary>
+        /// Remove the pre- and post-descent values of the node and of every node
+        /// of its subtree, for all accumulators (iterative walk).
+        /// </summary>
+        public void Forget(IXdmNode subtree)
+        {
+            var stack = new Stack<IXdmNode>();
+            stack.Push(subtree);
+            while (stack.Count > 0)
+            {
+                var cur = stack.Pop();
+                foreach (var treeValues in this.values)
+                {
+                    treeValues.before.Remove(cur);
+                    treeValues.after.Remove(cur);
+                }
+                for (var i = 0; i < cur.ChildCount; ++i)
+                    stack.Push(cur.GetChildAtIndex(i));
+            }
+        }
+    }
+
     private static List<Accumulator> GetApplicable(CompiledStylesheet sheet, HashSet<XdmQName>? names)
     {
         List<Accumulator> ret = new();
@@ -444,6 +620,73 @@ internal sealed class AccumulatorExtension : IXsltExtension
         return ret == null ? new() : ret;
     }
 
+    /// <summary>
+    /// Decide whether a document with the given applicable accumulators can be
+    /// read as a stream: never without streamability verdicts (streaming not
+    /// claimed); always if no accumulator applies; never for a multi-package
+    /// stylesheet that has applicable accumulators (their names are qualified
+    /// per package scope); otherwise only if every applicable accumulator is
+    /// declared streamable and proven streamable by the analysis.
+    /// </summary>
+    private static bool IsStreamableImpl(CompiledStylesheet sheet, HashSet<XdmQName>? names)
+    {
+        var verdicts = sheet.StreamVerdicts;
+        if (verdicts == null)
+            return false;
+        var accs = GetApplicable(sheet, names);
+        if (accs.IsEmpty)
+            return true;
+        // The names of a package are qualified per scope
+        if (sheet.IsMultiPackage)
+            return false;
+        foreach (var acc in accs)
+            if (!acc.Streamable || !verdicts.IsAccumulatorStreamable(acc.Name))
+                return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Check whether the accumulators applied by an xsl:source-document (its use-accumulators, a
+    /// <c>null</c> entry for #all) can be computed over a streamed document.
+    /// </summary>
+    public static bool IsStreamable(CompiledStylesheet sheet, List<XdmQName> useAccumulators)
+    {
+        return IsStreamableImpl(sheet, ResolveSet(useAccumulators));
+    }
+
+    /// <summary>
+    /// Check whether the accumulators applicable to the initial match selection in a mode can be
+    /// computed over a streamed document.
+    /// </summary>
+    public static bool IsStreamable(CompiledStylesheet sheet, Mode mode)
+    {
+        return IsStreamableImpl(sheet, GetModeAccumulators(sheet, mode));
+    }
+
+    /// <summary>
+    /// Start computing the applicable accumulators of a document read as a
+    /// stream. Call only after <c>IsStreamable(CompiledStylesheet, List)</c> said yes.
+    /// Returns <c>null</c> if no accumulator applies.
+    /// </summary>
+    public static IStreamAccumulators? StartStreamed(XsltContext caller, IXdmNode root, List<XdmQName> useAccumulators)
+    {
+        var accs = GetApplicable(caller.Engine.Stylesheet, ResolveSet(useAccumulators));
+        return accs.IsEmpty ? null : new StreamedValues(caller, root, accs);
+    }
+
+    /// <summary>
+    /// Start computing the accumulators of the initial mode over the initial
+    /// match selection read as a stream. Call only after
+    /// <c>IsStreamable(CompiledStylesheet, Mode)</c> said yes.
+    /// Returns <c>null</c> if no accumulator applies.
+    /// </summary>
+    public static IStreamAccumulators? StartStreamed(XsltContext caller, IXdmNode root, Mode mode)
+    {
+        var sheet = caller.Engine.Stylesheet;
+        var accs = GetApplicable(sheet, GetModeAccumulators(sheet, mode));
+        return accs.IsEmpty ? null : new StreamedValues(caller, root, accs);
+    }
+
     private static bool HasAccumulators(CompiledStylesheet sheet)
     {
         object? decls = sheet.GetExtensionData(KeyDecls);
@@ -452,13 +695,39 @@ internal sealed class AccumulatorExtension : IXsltExtension
 
 
     /// <summary>
+    /// What a copy of the node keeps: the node itself, or for a node of a
+    /// streamed document its accumulator values, since the node is
+    /// dropped while the copy may live on.
+    /// </summary>
+    private static object GetOriginEntry(RunData data, IXdmNode original)
+    {
+        var root = original.Root;
+        if (root is not XdmDocumentNode doc || !doc.IsStreamed)
+            return original;
+        var frozen = new Dictionary<Accumulator, XdmSequence[]>(ReferenceEqualityComparer.Instance);
+        var incomplete = false;
+        foreach (var entry in data.values)
+        {
+            var tree = entry.Value.Get(root);
+            if (tree == null)
+                continue;
+            var before = tree.before.Get(original);
+            var after = tree.after.Get(original);
+            if (before == null || after == null)
+                incomplete = true;
+            frozen[entry.Key] = [before!, after!];
+        }
+        return new FrozenValues(root, frozen, incomplete ? original : null);
+    }
+
+    /// <summary>
     /// Remember that a copy keeps the accumulator values of its original (XSLT 3.0 section 18.2.10):
     /// the subtree pairwise, and the ancestors of a snapshot.
     /// </summary>
     private static void RecordCopy(Engine engine, IXdmNode copy, IXdmNode original)
     {
         RunData data = GetRunData(engine);
-        Dictionary<IXdmNode, object> origins = data.origins;
+        var origins = data.origins;
         Stack<IXdmNode[]> stack = new();
         stack.Push(new IXdmNode[] { copy, original });
         while (!stack.IsEmpty)
@@ -468,7 +737,7 @@ internal sealed class AccumulatorExtension : IXsltExtension
             IXdmNode o = pair[1];
             if (c == o || c.Kind != o.Kind)
                 continue;
-            origins.Put(c, o);
+            origins.AddOrUpdate(c, GetOriginEntry(data, o));
             if (c.ChildCount == o.ChildCount)
                 for (int i = 0; i < c.ChildCount; ++i)
                     stack.Push(new IXdmNode[] { c.GetChildAtIndex(i), o.GetChildAtIndex(i) });
@@ -478,7 +747,7 @@ internal sealed class AccumulatorExtension : IXsltExtension
         IXdmNode? oa = original.Parent;
         while (ca != null && oa != null && ca.Kind == oa.Kind)
         {
-            origins.Put(ca, oa);
+            origins.AddOrUpdate(ca, GetOriginEntry(data, oa));
             ca = ca.Parent!;
             oa = oa.Parent!;
         }
@@ -491,8 +760,7 @@ internal sealed class AccumulatorExtension : IXsltExtension
         // Bounded: a copy of a copy of a copy ...
         for (int i = 0; i < 64 && ret is IXdmNode cur; ++i)
         {
-            object? origin = data.origins.Get(cur);
-            if (origin == null)
+            if (!data.origins.TryGetValue(cur, out var origin))
                 break;
             ret = origin;
         }
@@ -625,6 +893,8 @@ internal sealed class AccumulatorExtension : IXsltExtension
                     return true;
             return false;
         }
+        if (engine.StreamedPrincipalSource is { } source && source.Root == root)
+            return true;
         return engine.GlobalContextItem is IXdmNode global && global.Root == root;
     }
 
@@ -719,6 +989,10 @@ internal sealed class AccumulatorExtension : IXsltExtension
         TreeValues? values = trees.Get(root);
         if (values == null)
         {
+            // A document read as a stream holds only a part of itself: only the
+            // accumulators computed while it is read have values
+            if (root is XdmDocumentNode streamedDoc && streamedDoc.IsStreamed)
+                throw new XPathException("XTDE3362", "The accumulator " + name.EQName + " is not computed for the streamed document");
             values = new TreeValues();
             trees.Put(root, values);
             try
@@ -733,6 +1007,13 @@ internal sealed class AccumulatorExtension : IXsltExtension
             }
         }
         XdmSequence? ret = origin == null ? null : (after ? values.after : values.before).Get(origin);
+        // A rule reading another accumulator at the node being read
+        if (ret == null && origin != null && values.live != null)
+            ret = values.live.ComputeNow(values.liveIndex, origin, after);
+        if (ret == null && values.error != null)
+            throw values.error;
+        if (ret == null && values.streamed)
+            throw new XPathException("XTSE3430", "The " + (after ? "post" : "pre") + "-descent value of the accumulator " + name.EQName + " is not available for this node of the streamed document");
         if (ret == null)
         {
             if (!values.done)

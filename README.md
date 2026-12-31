@@ -11,6 +11,7 @@
 ## Key features
 
 *   **XSLT 3.0:** template rules and modes (`xsl:mode`, `on-no-match`, `xsl:next-match`, `xsl:apply-imports`), named templates and stylesheet functions (with `cache` and `new-each-time`), `xsl:for-each-group`, `xsl:merge`, `xsl:iterate`, `xsl:try`/`xsl:catch`, accumulators, `xsl:analyze-string`, `xsl:number`, keys, `xsl:evaluate`, `xsl:result-document` (several results), `xsl:map` and `xsl:array`, `xsl:fork`, text value templates, static parameters and `use-when`, shadow attributes, character maps.
+*   **Streaming:** with the streaming claim, `xsl:source-document`, streamable modes, `xsl:merge` and accumulators read documents larger than memory record by record, checked against the streamability rules (see [Streaming](#streaming)).
 *   **Packages:** `xsl:package`, `xsl:use-package`, visibility, overriding, `xsl:expose` and `xsl:accept`.
 *   **XPath 3.1 and its functions,** plus the XSLT functions (`current-group()`, `accumulator-before()`, `format-date()`, `json-to-xml()`, `xml-to-json()`, `fn:transform()` and the others).
 *   **Serialization:** `xml`, `html` (HTML5), `xhtml`, `text`, `json` and `adaptive`, with `xsl:output` and character maps; or the result tree or sequence itself.
@@ -117,14 +118,41 @@ Console.WriteLine(stylesheet.Transform(new XsltTransformRequest()).PrincipalSeri
 
 An element that is not valid (`<total>much</total>`) raises `XTTE1510`. Schemas can also be given by the application: `XsltCompileOptions.HostSchemas()` lists schema documents by namespace. They are used for an `xsl:import-schema` that gives no usable location, and for validating elements and attributes that the imported schemas do not declare.
 
+## Streaming
+
+Xena.Xslt claims streaming (XSLT 3.0 section 19) when `XsltCompileOptions.SetStreamingClaim(true)` is set: `xsl:source-document streamable="yes"`, streamable modes, `xsl:merge-source streamable="yes"` and streamable accumulators then read their document as a stream, record by record, so a document much larger than memory can be transformed. `xsl:for-each`, `xsl:apply-templates`, `xsl:copy-of`, `xsl:iterate`, `xsl:for-each-group`, `xsl:fork`, `xsl:merge`, accumulators and `fn:snapshot` run streamed; the memory used is that of one record (plus what the stylesheet keeps, such as an open group).
+
+```csharp
+using Xena.Xslt;
+
+var stylesheet = XsltCompiler.Compile("""
+    <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+      <xsl:output method="text"/>
+      <xsl:template name="xsl:initial-template">
+        <xsl:source-document streamable="yes" href="invoices.xml">
+          <xsl:iterate select="Invoices/Invoice">
+            <xsl:param name="total" select="0"/>
+            <xsl:on-completion><xsl:value-of select="$total"/></xsl:on-completion>
+            <xsl:next-iteration><xsl:with-param name="total" select="$total + Total"/></xsl:next-iteration>
+          </xsl:iterate>
+        </xsl:source-document>
+      </xsl:template>
+    </xsl:stylesheet>
+    """, new XsltCompileOptions().SetStreamingClaim(true).SetBaseUri(new Uri(Path.GetFullPath("invoices.xml")).AbsoluteUri));
+
+var result = stylesheet.Transform(new XsltTransformRequest().SetResolver(FileResourceResolver.Instance));
+Console.WriteLine(result.PrincipalSerialized); // the sum of all totals
+```
+
+The stylesheet is checked against the streamability rules of section 19. With the claim alone, a construct that is not guaranteed streamable runs with the whole document in memory, with the same result; `SetEnforceStreamability(true)` makes `streamable="yes"` binding, so such a stylesheet is refused with XTSE3430. `IXsltExecutable.Explain()` shows which constructs stream and why the others do not. The principal source document can be streamed as well: give its URI with `XsltTransformRequest.SetStreamedSourceUri` (and no context item) to start a streamable initial mode. Documents are streamed through `IResourceResolver.OpenDocumentStream` (`FileResourceResolver` streams local files); a resolver that does not stream a document makes it read in full.
+
 ## Not supported
 
-*   **Streaming** (`xsl:source-document streamable="yes"`, streamable modes and accumulators): a streamed source is read in full and processed as a tree, so the results are the same, but the memory use is that of the whole document, and the streamability rules are not checked.
 *   XInclude, and loading resources from the network in the tests.
 
 ## Conformance
 
-The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming): **8,639 of the 8,647 applicable cases pass (99.9 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 7 to 16 minutes on 4 cores.
+The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming claimed): **8,639 of the 8,647 applicable cases pass (99.9 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 7 to 16 minutes on 4 cores.
 
 Every change also runs the suite with more features claimed:
 
@@ -133,6 +161,7 @@ Every change also runs the suite with more features claimed:
 | Basic (the default) | 8,647 | 8,639 | [xslt30-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-accepted-failures.md) |
 | Schema-aware, with Xena.Xsd (`XSLT30_SCHEMA_AWARE=true`) | 9,310 | 9,299 | [xslt30-schema-aware-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-schema-aware-accepted-failures.md) |
 | Backwards compatible (`XSLT30_BACKWARDS=true`) | 8,762 | 8,751 | [xslt30-backwards-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-backwards-accepted-failures.md) |
+| Streaming (`XSLT30_STREAMING=true`) | 11,291 | 11,233 | [xslt30-streaming-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-streaming-accepted-failures.md) |
 
 A failure not listed there fails the build.
 

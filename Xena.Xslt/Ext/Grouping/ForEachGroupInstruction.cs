@@ -10,6 +10,7 @@ using Xena.Xslt;
 using Xena.Xslt.Compile;
 using Xena.Xslt.Instr;
 using Xena.Xslt.Runtime;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Ext.Grouping;
@@ -434,6 +435,132 @@ internal sealed class ForEachGroupInstruction
     }
 
     /// <summary>
+    /// The streamed execution (XSLT 3.0 section 19.8.4.19): the records arrive
+    /// one at a time. With group-adjacent, group-starting-with and
+    /// group-ending-with a group is complete when the record that opens the next
+    /// one arrives (or ends it), so only the open group is retained: the current
+    /// group is consumed once, but as a sequence of nodes the body may read, it
+    /// is kept until the body ran. With group-by (only as the child of
+    /// xsl:fork) the first and the last record can belong to one group, so every
+    /// record is retained and the groups are formed at the end of the document,
+    /// exactly as the buffered execution forms them.
+    /// </summary>
+    private sealed class StreamedGrouping : IStreamRecordHandler
+    {
+        private readonly ForEachGroupInstruction instr;
+        private readonly XsltContext ctx;
+        private readonly XsltContext @base;
+        private readonly IXsltOutput @out;
+        private readonly StreamedRun run;
+        private readonly ICollation? streamCollation;
+        private readonly DynamicContext? patternDyn;
+        private readonly List<IXdmItem> population = new();
+        private Group? open;
+        private int groups;
+
+        /// <summary>
+        /// Prepare a streamed grouping: clear the current template rule for the
+        /// body, resolve the collation (group-by and group-adjacent only) and the
+        /// pattern context (pattern based grouping only) once.
+        /// </summary>
+        internal StreamedGrouping(ForEachGroupInstruction instr, XsltContext ctx, IXsltOutput @out, StreamedRun run)
+        {
+            this.instr = instr;
+            this.ctx = ctx;
+            this.@base = ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode));
+            this.@out = @out;
+            this.run = run;
+            this.streamCollation = instr.mode == Mode.By || instr.mode == Mode.Adjacent ? instr.ResolveCollation(ctx) : null;
+            this.patternDyn = instr.pattern != null ? instr.GetPatternContext(ctx) : null;
+        }
+
+        private void Release(List<IXdmItem> items)
+        {
+            foreach (var item in items)
+                this.run.Release((IXdmNode)item);
+        }
+
+        /// <summary>Run the body for the open group and let go of its records.</summary>
+        private void Close()
+        {
+            var group = this.open;
+            if (group == null)
+                return;
+            this.open = null;
+            ++this.groups;
+            // The number of groups is not known while streaming; fn:last is not
+            // streamable in the body (section 19.8.9.14)
+            this.instr.body.Execute(this.instr.GroupContext(this.@base, group, this.groups, this.groups), this.@out);
+            Release(group.items);
+        }
+
+        /// <summary>
+        /// Take one record. With group-by it is only collected. With
+        /// group-adjacent, its key (computed with the record as focus, the size
+        /// being unknown and set to the position) closes the open group if it
+        /// differs (XTTE1100 for a key that is not one value without composite).
+        /// With group-starting-with, a matching record closes the open group; with
+        /// group-ending-with, a matching record closes the group it was added to.
+        /// Closing a group runs the body for it at once.
+        /// </summary>
+        public void Handle(IXdmNode record, int position)
+        {
+            switch (this.instr.mode)
+            {
+                case Mode.By:
+                    this.population.Add(record);
+                    break;
+                case Mode.Adjacent:
+                {
+                    var key = this.instr.ComputeKey(this.ctx.WithFocus(record, position, position));
+                    if (!this.instr.composite && key.Length != 1)
+                        throw new XPathException("XTTE1100", "The group-adjacent key of an item must be a single atomic value, but has " + key.Length + " items");
+                    if (this.open != null && !SameKey(key, this.open.key!, this.streamCollation, this.ctx.DynamicContext))
+                        Close();
+                    this.open ??= new Group(key);
+                    this.open.items.Add(record);
+                    break;
+                }
+                case Mode.StartingWith:
+                    if (this.open != null && this.instr.MatchesImpl(record, this.patternDyn!))
+                        Close();
+                    this.open ??= new Group(null);
+                    this.open.items.Add(record);
+                    break;
+                default:
+                    this.open ??= new Group(null);
+                    this.open.items.Add(record);
+                    if (this.instr.MatchesImpl(record, this.patternDyn!))
+                        Close();
+                    break;
+            }
+            this.ctx.DynamicContext.CheckInterrupt();
+        }
+
+        public bool IsRetaining => true;
+
+        /// <summary>
+        /// End of the records: close the last open group, or with group-by form
+        /// the groups of all collected records as the buffered execution does,
+        /// run the body for each (with the real number of groups as size) and
+        /// release the records.
+        /// </summary>
+        public void Complete()
+        {
+            if (this.instr.mode != Mode.By)
+            {
+                Close();
+                return;
+            }
+            var all = this.instr.FormByGroups(XdmSequence.Of(this.population), this.ctx, this.streamCollation);
+            var size = all.Count;
+            for (var i = 0; i < size; ++i)
+                this.instr.body.Execute(this.instr.GroupContext(this.@base, all[i], i + 1, size), this.@out);
+            Release(this.population);
+        }
+    }
+
+    /// <summary>
     /// The buffered execution: evaluate the population, form the groups by the
     /// grouping mode, sort them if there are xsl:sort children and run the body
     /// once per group in processing order, with the current template rule
@@ -499,6 +626,7 @@ internal sealed class ForEachGroupInstruction
                     throw XsltException.Locate(ex, el);
                 }
                 CheckPatternFunctions(el, pattern);
+                ctx.Compiler.StreamabilityIndex?.AddPattern(el, patternText, pattern);
             }
         string? compositeText = el.GetAttr("composite");
         bool compositeFlag = compositeText != null && XsltNames.IsXsltTrue(compositeText);
@@ -510,6 +638,17 @@ internal sealed class ForEachGroupInstruction
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
         SequenceConstructor body = ctx.CompileContent(el);
         ForEachGroupInstruction instr = new ForEachGroupInstruction(el, select, mode.Value, keyExpr, pattern, patternSC, compositeFlag, collation, StaticContexts.GetDefaultCollation(el), sorts, body);
-        return new CompiledInstruction(el, instr.ExecuteImpl);
+        // Over the records of a streamed document, if it is the consumer:
+        // without sort keys, and with group-by only as the child of xsl:fork
+        // (section 19.8.4.19)
+        XslElement? parent = el.Parent;
+        bool streamable = sorts.IsEmpty && (mode != Mode.By || (parent != null && parent.IsXsl("fork")));
+        StreamConsumer? streamed = streamable ? StreamConsumer.Create(ctx, el, select, (rtCtx, rtOut, run) => new StreamedGrouping(instr, rtCtx, rtOut, run)) : null;
+        if (streamed == null)
+            return new CompiledInstruction(el, instr.ExecuteImpl);
+        return new CompiledInstruction(el, (rtCtx, rtOut) => {
+            if (!streamed.Drive(rtCtx, rtOut))
+                instr.ExecuteImpl(rtCtx, rtOut);
+        });
     }
 }

@@ -361,7 +361,7 @@ public sealed class XsltTransformRequest
     /// Supply the principal source as a document to be read as a stream: it is
     /// the initial match selection of the initial mode. The document is opened
     /// with the resolver of this request
-    /// (Predicate)).
+    /// (<c>IResourceResolver.OpenDocumentStream</c>).
     ///
     /// When the stylesheet claims streaming, the initial mode is declared
     /// streamable and proven guaranteed streamable, and the template rule for the

@@ -290,7 +290,15 @@ internal sealed class XsltTransformHandler : ITransformHandler
     /// which this processor can configure either way: the nested stylesheet is
     /// compiled with or without the XSLT 1.0 compatibility feature as requested.
     /// </summary>
-    private static bool? GetRequestedBackwardsCompatibility(Options opts)
+    private static bool? GetRequestedBackwardsCompatibility(Options opts) => GetRequestedProperty(opts, "supports-backwards-compatibility");
+
+    /// <summary>
+    /// The requested value of the property xsl:supports-streaming, which this processor can configure either way: the nested
+    /// stylesheet is compiled with or without the streaming claim as requested.
+    /// </summary>
+    private static bool? GetRequestedStreaming(Options opts) => GetRequestedProperty(opts, "supports-streaming");
+
+    private static bool? GetRequestedProperty(Options opts, string localName)
     {
         XdmMap? map = opts.GetMap("requested-properties");
         if (map == null)
@@ -298,7 +306,7 @@ internal sealed class XsltTransformHandler : ITransformHandler
         foreach (var entry in map.Entries())
             if (entry.Key.Value is XdmQName name &&
                 XsltNames.NsXsl.Equals(name.NamespaceUri) &&
-                "supports-backwards-compatibility".Equals(name.LocalName))
+                localName.Equals(name.LocalName))
                 return GetRequestedBoolean(entry.Value);
         return null;
     }
@@ -323,10 +331,8 @@ internal sealed class XsltTransformHandler : ITransformHandler
                 case "supports-namespace-axis":
                     have = true;
                     break;
-                case "supports-streaming":
                 case "supports-dynamic-evaluation":
-                    // Requests are answered for what fn:transform guarantees
-                    have = "supports-dynamic-evaluation".Equals(name.LocalName);
+                    have = true;
                     break;
                 default:
                     continue;
@@ -421,6 +427,9 @@ internal sealed class XsltTransformHandler : ITransformHandler
             ret.SetLoadExternalEntities(host.CallerOptions.IsLoadExternalEntities);
             ret.SetReadLocalSchemaFiles(host.CallerOptions.IsReadLocalSchemaFiles);
             ret.SetBackwardsCompatibleClaim(host.CallerOptions.IsBackwardsCompatibleClaim);
+            // The same processor runs the nested stylesheet: it claims streaming as the caller does
+            ret.SetStreamingClaim(host.CallerOptions.IsStreamingClaim);
+            ret.SetEnforceStreamability(host.CallerOptions.IsEnforceStreamability);
             ret.SetSecondaryResultsAllowed(host.CallerOptions.IsSecondaryResultsAllowed);
             ret.Packages().AddAll(host.CallerOptions.Packages());
             ret.FunctionContributors().AddAll(host.CallerOptions.FunctionContributors());
@@ -429,6 +438,14 @@ internal sealed class XsltTransformHandler : ITransformHandler
         bool? backwards = GetRequestedBackwardsCompatibility(opts);
         if (backwards != null)
             ret.SetBackwardsCompatibleClaim(backwards.Value);
+        // A requested xsl:supports-streaming configures the claim; without it streamability is not enforced either
+        bool? streaming = GetRequestedStreaming(opts);
+        if (streaming != null)
+        {
+            ret.SetStreamingClaim(streaming.Value);
+            if (!streaming.Value)
+                ret.SetEnforceStreamability(false);
+        }
         XdmMap? statics = opts.GetMap("static-params");
         if (statics != null)
             foreach (var entry in statics.Entries())

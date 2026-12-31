@@ -43,6 +43,19 @@ public sealed class XsltCompileOptions
     public const bool DefaultSchemaAware = false;
 
     /// <summary>
+    /// A <code>streamable="yes"</code> declaration is not binding by default: a
+    /// construct that is not guaranteed streamable runs with the whole document in
+    /// memory.
+    /// </summary>
+    public const bool DefaultEnforceStreamability = false;
+
+    /// <summary>
+    /// The streaming feature is not claimed by default: the default run neither
+    /// analyses streamability for execution nor executes streamed.
+    /// </summary>
+    public const bool DefaultStreamingClaim = false;
+
+    /// <summary>
     /// The XSLT 1.0 compatibility feature (XSLT 3.0 section 27.4) is claimed by
     /// default: an element with an effective version below 2.0 is processed with
     /// XSLT 1.0 behaviour (section 3.9). Without the claim such an instruction
@@ -73,6 +86,8 @@ public sealed class XsltCompileOptions
     private bool loadExternalEntities = false;
     private bool readLocalSchemaFiles = true;
     private bool schemaAware = DefaultSchemaAware;
+    private bool enforceStreamability = DefaultEnforceStreamability;
+    private bool streamingClaim = DefaultStreamingClaim;
     private bool backwardsCompatibleClaim = DefaultBackwardsCompatibleClaim;
     private bool secondaryResultsAllowed = DefaultSecondaryResultsAllowed;
     private bool explainBodies = DefaultExplainBodies;
@@ -218,6 +233,52 @@ public sealed class XsltCompileOptions
     public List<HostSchema> HostSchemas()
     {
         return this.hostSchemas;
+    }
+
+    /// <summary>
+    /// Check whether streamability declarations are binding. Default
+    /// <see cref="DefaultEnforceStreamability"/>.
+    /// </summary>
+    public bool IsEnforceStreamability => this.enforceStreamability;
+
+    /// <summary>
+    /// Make a <code>streamable="yes"</code> declaration binding: a construct
+    /// declared streamable that is not guaranteed streamable (XSLT 3.0 section 19)
+    /// is then a static error (XTSE3430) instead of running with the whole
+    /// document in memory, which XTSE3430 permits when "the user has indicated
+    /// that the processor is to handle this situation by processing the
+    /// stylesheet without streaming". The streamability analysis runs at the end
+    /// of compilation and raises XTSE3430 (or XTSE3155 for a declared-streamable
+    /// function without parameters); without this option or the streaming claim
+    /// it does not run at all.
+    /// </summary>
+    /// <param name="enforceStreamability"><c>true</c> to make streamability declarations binding.</param>
+    /// <returns>this for chaining</returns>
+    public XsltCompileOptions SetEnforceStreamability(bool enforceStreamability)
+    {
+        this.enforceStreamability = enforceStreamability;
+        return this;
+    }
+
+    /// <summary>
+    /// Check whether the streaming feature is claimed. Default
+    /// <see cref="DefaultStreamingClaim"/>.
+    /// </summary>
+    public bool IsStreamingClaim => this.streamingClaim;
+
+    /// <summary>
+    /// Claim the optional streaming conformance feature of XSLT 3.0 for the
+    /// stylesheet: <code>system-property('xsl:supports-streaming')</code> then
+    /// reports "yes", the streamability analysis runs at the end of compilation
+    /// and its verdicts are kept with the stylesheet, so that streamable
+    /// constructs execute streamed and the run-time streaming rules apply.
+    /// </summary>
+    /// <param name="streamingClaim"><c>true</c> to claim streaming.</param>
+    /// <returns>this for chaining</returns>
+    public XsltCompileOptions SetStreamingClaim(bool streamingClaim)
+    {
+        this.streamingClaim = streamingClaim;
+        return this;
     }
 
     /// <summary>Get the threading mode of the compilation.</summary>

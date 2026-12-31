@@ -6,6 +6,7 @@ using Xena.Xslt.Compile;
 using Xena.Xslt.Instr;
 using Xena.Xslt.Model;
 using Xena.Xslt.Runtime;
+using Xena.Xslt.Streaming;
 using Xena.Xslt.Tree;
 
 namespace Xena.Xslt.Ext.Iterate;
@@ -123,6 +124,60 @@ internal sealed class IterateInstruction
     }
 
     /// <summary>
+    /// The streamed execution: the records arrive one at a time, the parameters
+    /// are carried from one to the next (XSLT 3.0 section 19.8.4.22). A port of
+    /// go-xslt's <code>strbIterState</code>.
+    /// </summary>
+    private sealed class StreamedIteration : IStreamRecordHandler
+    {
+        private readonly IterateInstruction instr;
+        private readonly XsltContext @base;
+        private readonly IXsltOutput @out;
+        private readonly XdmSequence[] values;
+        private bool done;
+
+        /// <summary>
+        /// Evaluate the initial parameter values and clear the current template
+        /// rule (as for the buffered execution), keeping the current mode.
+        /// </summary>
+        internal StreamedIteration(IterateInstruction instr, XsltContext ctx, IXsltOutput @out)
+        {
+            this.instr = instr;
+            this.values = instr.InitParams(ctx);
+            // Optimisation: the frame of the parameters is created once, so every record only writes
+            // their slots (see ExecuteImpl)
+            this.@base = instr.BindParams(ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode)), this.values);
+            this.@out = @out;
+        }
+
+        /// <summary>
+        /// Run the body for one streamed record with the record as context item
+        /// and position, and the current parameter values bound; the context size
+        /// is set to the position because the size is unknown. An xsl:break marks
+        /// the iteration as done. Checks for an interrupt afterwards.
+        /// </summary>
+        public void Handle(IXdmNode record, int position)
+        {
+            // The size is not known while streaming; fn:last is not streamable
+            // there (section 19.8.9.14)
+            this.done = this.instr.Iterate(this.instr.BindParams(this.@base.WithFocus(record, position, position), this.values), this.values, this.@out);
+            this.@base.DynamicContext.CheckInterrupt();
+        }
+
+        public bool IsDone => this.done;
+
+        /// <summary>
+        /// Run xsl:on-completion after the last record with the final parameter
+        /// values. Only called by the driver when no xsl:break ended the
+        /// iteration.
+        /// </summary>
+        public void Complete()
+        {
+            this.instr.CompleteImpl(this.@base, this.values, this.@out);
+        }
+    }
+
+    /// <summary>
     /// The buffered execution of xsl:iterate (XSLT 3.0 section 7.2). The select
     /// expression is evaluated in full, the initial parameter values are
     /// computed, and the current template rule is cleared. The body then runs
@@ -189,7 +244,14 @@ internal sealed class IterateInstruction
                 completionBody = scope.CompileContent(completion);
         }
         IterateInstruction instr = new IterateInstruction(select, @params, body, completionSelect, completionBody);
-        return new CompiledInstruction(el, instr.ExecuteImpl);
+        // Over the records of a streamed document, if it is the consumer
+        StreamConsumer? streamed = StreamConsumer.Create(ctx, el, select, (rtCtx, rtOut, run) => new StreamedIteration(instr, rtCtx, rtOut));
+        if (streamed == null)
+            return new CompiledInstruction(el, instr.ExecuteImpl);
+        return new CompiledInstruction(el, (rtCtx, rtOut) => {
+            if (!streamed.Drive(rtCtx, rtOut))
+                instr.ExecuteImpl(rtCtx, rtOut);
+        });
     }
 
     /// <summary>Compile xsl:break.</summary>
