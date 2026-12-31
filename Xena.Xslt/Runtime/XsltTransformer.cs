@@ -52,6 +52,9 @@ internal sealed class XsltTransformer
     // The engine of the current run, for the messages of a failed run
     private Engine? engine;
 
+    // The reader of a streamed principal source while a run uses it
+    private XdmStreamReader? openReader;
+
     /// <summary>
     /// Prepare one run; nothing happens before <c>Run</c> or a
     /// <code>runTo</code> method is called.
@@ -303,13 +306,6 @@ internal sealed class XsltTransformer
         return ret;
     }
 
-    /// <summary>Dispose a reader from an exception filter; the exception is not caught.</summary>
-    private static bool DisposeOnFailure(XdmStreamReader reader)
-    {
-        reader.Dispose();
-        return false;
-    }
-
     /// <summary>
     /// Read the rest of a streamed source into a complete tree and dispose the
     /// reader in any case.
@@ -490,6 +486,20 @@ internal sealed class XsltTransformer
     /// </summary>
     private XsltTransformResult RunImpl(ResultTarget? target)
     {
+        try
+        {
+            return RunCore(target);
+        }
+        finally
+        {
+            this.openReader?.Dispose();
+            this.openReader = null;
+        }
+    }
+
+    /// <summary>The run of <see cref="RunImpl"/>, which closes the stream of the principal source it may leave open.</summary>
+    private XsltTransformResult RunCore(ResultTarget? target)
+    {
         Engine engine = new Engine(this.sheet, this.request);
         this.engine = engine;
         Dictionary<IXdmNode, IXdmNode> strippedRoots = new();
@@ -498,7 +508,8 @@ internal sealed class XsltTransformer
         bool initialMode = this.request.InitialFunction == null && this.request.InitialTemplate == null;
         var verdicts = this.sheet.StreamVerdicts;
         Mode? streamableMode = null;
-        if (streamedUri != null && initialMode && verdicts != null)
+        // Only when the source is the initial match selection: a supplied selection is applied as it is
+        if (streamedUri != null && initialMode && verdicts != null && this.request.InitialMatchSelection == null)
         {
             Mode candidate = ResolveInitialMode();
             if (verdicts.IsModeStreamable(candidate.Name) && AccumulatorExtension.IsStreamable(this.sheet, candidate))
@@ -531,14 +542,9 @@ internal sealed class XsltTransformer
                 streamedSource = ReadSource(engine, streamedUri!);
             else
             {
-                try
-                {
-                    streamedRun = PlanStreamedRun(engine, streamableMode, reader);
-                }
-                catch (Exception) when (DisposeOnFailure(reader))
-                {
-                    throw;
-                }
+                // Disposed at the end of the run, also when it fails before the source is read
+                this.openReader = reader;
+                streamedRun = PlanStreamedRun(engine, streamableMode, reader);
                 streamedSource = streamedRun != null ? reader.Document : ReadAll(reader);
             }
         }
@@ -555,7 +561,11 @@ internal sealed class XsltTransformer
             matchSelection = @new.Build();
         }
         if (matchSelection == null && streamedSource != null)
+        {
             matchSelection = XdmSequence.Of(streamedSource);
+            // The initial match tree, also when it is no global context item
+            engine.SetStreamedPrincipalSource(streamedSource);
+        }
 
         XsltContext ctx = engine.CreateRootContext();
         if (globalItem != null)

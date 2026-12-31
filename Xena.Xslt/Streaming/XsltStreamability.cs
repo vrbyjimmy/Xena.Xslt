@@ -2021,16 +2021,45 @@ internal sealed class XsltStreamability
                 foreach (var source in el.GetXslChildren("merge-source"))
                     if (XsltNames.IsXsltTrue(source.GetAttr("streamable")))
                         streamable = true;
-                bool usesLast = false;
+                var usesLast = false;
+                HashSet<XslElement> visited = new(ReferenceEqualityComparer.Instance);
                 foreach (var action in el.GetXslChildren("merge-action"))
-                    foreach (var cur in GetSubtree(action))
-                        foreach (var expr in this.index.GetAllExpressions(cur))
-                            if (XPathStreamability.UsesFunction(expr, "last"))
-                                usesLast = true;
+                    if (UsesLastWithFocus(action, visited))
+                        usesLast = true;
                 if (streamable && !usesLast)
                     verdicts.AddStreamedMerge(el);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether fn:last can be called on the focus of a sequence constructor: in its own expressions, or in a named template it
+    /// calls (xsl:call-template keeps the focus), followed transitively. xsl:next-match and xsl:apply-imports keep the focus too,
+    /// and the rule they invoke is not known statically, so they count as a use. A streamed merge cannot tell the number of its
+    /// groups in advance.
+    /// </summary>
+    private bool UsesLastWithFocus(XslElement root, HashSet<XslElement> visited)
+    {
+        if (!visited.Add(root))
+            return false;
+        foreach (var cur in GetSubtree(root))
+        {
+            foreach (var expr in this.index.GetAllExpressions(cur))
+                if (XPathStreamability.UsesFunction(expr, "last"))
+                    return true;
+            if (cur.IsXsl("next-match") || cur.IsXsl("apply-imports"))
+                return true;
+            if (cur.IsXsl("call-template"))
+            {
+                var nameText = cur.GetAttr("name");
+                var name = nameText == null ? null : cur.ResolveQName(nameText.Trim(), false);
+                var template = name == null ? null : this.sheet.GetNamedTemplate(this.compiler.MapOriginalName(cur, name));
+                if (template == null || UsesLastWithFocus(template.Element, visited))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

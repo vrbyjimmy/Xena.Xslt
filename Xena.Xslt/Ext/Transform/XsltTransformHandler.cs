@@ -421,6 +421,9 @@ internal sealed class XsltTransformHandler : ITransformHandler
             ret.SetLoadExternalEntities(host.CallerOptions.IsLoadExternalEntities);
             ret.SetReadLocalSchemaFiles(host.CallerOptions.IsReadLocalSchemaFiles);
             ret.SetBackwardsCompatibleClaim(host.CallerOptions.IsBackwardsCompatibleClaim);
+            // The same processor runs the nested stylesheet: it claims streaming as the caller does
+            ret.SetStreamingClaim(host.CallerOptions.IsStreamingClaim);
+            ret.SetEnforceStreamability(host.CallerOptions.IsEnforceStreamability);
             ret.SetSecondaryResultsAllowed(host.CallerOptions.IsSecondaryResultsAllowed);
             ret.Packages().AddAll(host.CallerOptions.Packages());
             ret.FunctionContributors().AddAll(host.CallerOptions.FunctionContributors());

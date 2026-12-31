@@ -272,6 +272,19 @@ internal sealed class Engine
     /// <summary>Get the global context item.</summary>
     public IXdmItem? GlobalContextItem => this.globalContextItem;
 
+    /// <summary>
+    /// Gets the principal source document given by its URI (<c>XsltTransformRequest.SetStreamedSourceUri</c>) when it is the
+    /// initial match selection, streamed or read in full, or <c>null</c>.
+    /// </summary>
+    public IXdmNode? StreamedPrincipalSource { get; private set; }
+
+    /// <summary>Set the principal source document given by its URI, see <see cref="StreamedPrincipalSource"/>.</summary>
+    /// <param name="source">The document node.</param>
+    public void SetStreamedPrincipalSource(IXdmNode source)
+    {
+        this.StreamedPrincipalSource = source;
+    }
+
     /// <summary>Set the global context item.</summary>
     public void SetGlobalContextItem(IXdmItem? item)
     {

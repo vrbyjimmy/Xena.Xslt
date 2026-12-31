@@ -893,6 +893,8 @@ internal sealed class AccumulatorExtension : IXsltExtension
                     return true;
             return false;
         }
+        if (engine.StreamedPrincipalSource is { } source && source.Root == root)
+            return true;
         return engine.GlobalContextItem is IXdmNode global && global.Root == root;
     }
 
