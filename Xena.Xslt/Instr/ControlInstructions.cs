@@ -24,7 +24,7 @@ namespace Xena.Xslt.Instr;
 /// </summary>
 public sealed class ControlInstructions
 {
-    private static readonly XdmQName Xtmm9000 = new XdmQName(XPathException.ErrNamespace, "XTMM9000", "err");
+    private static readonly XdmQName Xtmm9000 = new XdmQName(XPathException.ErrorNamespace, "XTMM9000", "err");
 
     private static readonly ControlInstructions Instance = new ControlInstructions();
 
@@ -95,7 +95,7 @@ public sealed class ControlInstructions
     /// output. Its own class, so that xsl:for-each can recognise a body that adds its items as they
     /// are (see ._isContextItemSequence(SequenceConstructor)).
     /// </summary>
-    private sealed class ContextItemSequenceBody : IInstructionBody
+    private sealed class ContextItemSequenceBody
     {
         private readonly XPathExpr select;
 
@@ -114,7 +114,7 @@ public sealed class ControlInstructions
     {
         return body.Count == 1 &&
             body.Get(0) is CompiledInstruction instr &&
-            instr.Body is ContextItemSequenceBody;
+            instr.Body.Target is ContextItemSequenceBody;
     }
 
     /// <summary>
@@ -164,7 +164,7 @@ public sealed class ControlInstructions
             name = StylesheetCompiler.GetDefaultMode(el);
         else
         {
-            string s = mode.Trim();
+            string s = mode.JavaTrim();
             if ("#current".Equals(s))
                 return null;
             if ("#default".Equals(s))
@@ -281,11 +281,11 @@ public sealed class ControlInstructions
         if (select != null)
         {
             if (select.Expression is IExpr.ContextItemExpr)
-                return new CompiledInstruction(el, new ContextItemSequenceBody(select));
+                return new CompiledInstruction(el, new ContextItemSequenceBody(select).Execute);
             return new CompiledInstruction(el, (rtCtx, rtOut) => rtOut.AppendAll(select.Evaluate(rtCtx)));
         }
         SequenceConstructor body = ctx.CompileContent(el);
-        return new CompiledInstruction(el, body.execute);
+        return new CompiledInstruction(el, body.Execute);
     }
 
     /// <summary>
@@ -348,24 +348,21 @@ public sealed class ControlInstructions
             int groupCount = compiled.GroupCount;
             while (matcher.Find(from))
             {
-                if (matcher.Start > last)
+                int start = matcher.Start();
+                if (start > last)
                 {
-                    texts.Add(inputText[last..matcher.Start]);
+                    texts.Add(inputText[last..start]);
                     groups.Add(null);
                 }
                 string[] matchGroups = new string[groupCount + 1];
-                matchGroups[0] = matcher.Group;
+                matchGroups[0] = matcher.Group();
                 for (int g = 1; g <= groupCount; ++g)
-                {
-                    int java = compiled.GetJavaGroup(g);
-                    string group = java >= 0 ? matcher.Group(java) : null;
-                    matchGroups[g] = group == null ? "" : group;
-                }
-                texts.Add(matcher.Group);
+                    matchGroups[g] = matcher.Group(compiled.GetNetGroup(g)) ?? "";
+                texts.Add(matchGroups[0]);
                 groups.Add(matchGroups);
-                last = matcher.End;
-                rtCtx.DynamicContext .CheckInterrupt();
-                if (matcher.Start < last)
+                last = matcher.End();
+                rtCtx.DynamicContext.CheckInterrupt();
+                if (start < last)
                     from = last;
                 else
                 {
@@ -499,7 +496,7 @@ public sealed class ControlInstructions
             try
             {
                 if (select != null)
-                    content.AppendAll(select.Evaluate(rtCtx));
+                    ((IXsltOutput)content).AppendAll(select.Evaluate(rtCtx));
                 body.Execute(rtCtx, content);
                 value = content.Sequence;
                 message = MessageText(value);
@@ -534,12 +531,12 @@ public sealed class ControlInstructions
                     }
                 }
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 // The message is still output, then the error of terminate or
                 // error-code ends the transformation
                 rtCtx.Engine .AddMessage(XsltMessageKind.Message, message, value, null, el);
-                throw ex;
+                throw;
             }
             rtCtx.Engine .AddMessage(XsltMessageKind.Message, message, value, code, el);
             if (terminateFlag)

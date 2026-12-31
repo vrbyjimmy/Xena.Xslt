@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Xml;
 using Xena.XPath;
 using Xena.XPath.Xdm;
 using Xena.Xslt.Compile;
@@ -28,13 +29,9 @@ public sealed class XsltCompiler
         IXdmNode doc;
         try
         {
-            // StringReader reads from the string itself, NonBlockingStringReader would copy it
-            InputSource source = new InputSource(new StringReader(stylesheet));
-            if (options.BaseUri != null)
-                source.SetSystemId(options.BaseUri);
-            doc = new XdmParser().SetRecordLocations(true).SetLoadExternalEntities(options.IsLoadExternalEntities).Parse(source);
+            doc = XmlParsing.Parse(stylesheet, options.BaseUri, options.IsLoadExternalEntities);
         }
-        catch (XdmParseException ex)
+        catch (XmlException ex)
         {
             throw new XsltException("XTSE0010", "The stylesheet is not well-formed: " + ex.Message, options.BaseUri, 0, 0);
         }

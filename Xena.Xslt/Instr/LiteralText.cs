@@ -42,7 +42,7 @@ public sealed class LiteralText : IInstruction
     {
         IXdmNode text = IXdmNode.CreateText(this.text);
         if (this.disableOutputEscaping)
-            text.SetDisableOutputEscaping(true);
+            text.DisableOutputEscaping = true;
         @out.AppendNew(text);
     }
 

@@ -211,7 +211,7 @@ public sealed class CompileContext
     /// error function. When the compiler collects a StreamabilityIndex,
     /// the parsed expression is recorded in it.
     /// </summary>
-    private XPathExpr CompileExpressionImpl(XslElement el, XdmQName? attrName, string expr, bool textValueTemplate)
+    private XPathExpr CompileExpressionImpl(XslElement el, XdmQName? attrName, string exprText, bool textValueTemplate)
     {
         try
         {
@@ -313,7 +313,7 @@ public sealed class CompileContext
     /// collects a StreamabilityIndex, the parsed pattern is recorded in
     /// it.
     /// </summary>
-    public CompiledPattern CompilePattern(XslElement el, string pattern)
+    public CompiledPattern CompilePattern(XslElement el, string patternText)
     {
         try
         {
@@ -356,7 +356,7 @@ public sealed class CompileContext
     /// </summary>
     public XdmQName ResolveQName(XslElement el, string lexical, bool useDefaultNamespace)
     {
-        string s = lexical.Trim();
+        string s = lexical.JavaTrim();
         if (!XsltNames.IsEQName(s))
             throw XsltException.At(el, "XTSE0020", "'" + lexical + "' is not a valid QName");
         XdmQName ret = el.ResolveQName(s, useDefaultNamespace);

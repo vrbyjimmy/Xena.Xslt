@@ -52,7 +52,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
             {
                 // The error of a lazily evaluated variable keeps the scope of its declaration
                 this.failure = ex;
-                throw ex;
+                throw;
             }
             catch (XPathException ex)
             {
@@ -62,7 +62,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
             catch (Exception ex)
             {
                 this.failure = ex;
-                throw ex;
+                throw;
             }
             finally
             {
@@ -80,7 +80,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
 
     public XdmSequence Value()
     {
-        return Lazy != null ? Lazy() : SuppliedValue;
+        return Lazy != null ? Lazy.Get() : SuppliedValue;
     }
 
     /// <summary>

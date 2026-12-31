@@ -11,21 +11,21 @@ namespace Xena.Xslt.Instr;
 /// </summary>
 public sealed class CompiledInstruction : AbstractInstruction
 {
-    private readonly IInstructionBody body;
+    private readonly InstructionBody body;
 
     /// <summary>Create an instruction that runs the given body.</summary>
-    public CompiledInstruction(XslElement element, IInstructionBody body)
+    public CompiledInstruction(XslElement element, InstructionBody body)
         : base(element)
     {
         this.body = body;
     }
 
 
-    public IInstructionBody Body => this.body;
+    public InstructionBody Body => this.body;
 
     public override void Execute(XsltContext ctx, IXsltOutput @out)
     {
-        this.body.Execute(ctx, @out);
+        this.body(ctx, @out);
     }
 
     public override string ToString()

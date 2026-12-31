@@ -21,7 +21,7 @@ namespace Xena.Xslt.Ext.TryCatch;
 public sealed class TryCatchExtension : IXsltExtension
 {
     /// <summary>The namespace of the err:* variables.</summary>
-    public static readonly string NsErr = XPathException.ErrNamespace;
+    public static readonly string NsErr = XPathException.ErrorNamespace;
 
     private static readonly XdmQName VarCode = new XdmQName(NsErr, "code", "err");
     private static readonly XdmQName VarDescription = new XdmQName(NsErr, "description", "err");
@@ -100,7 +100,7 @@ public sealed class TryCatchExtension : IXsltExtension
             if (end < 0)
                 throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid name test");
             string uri = token[2..end];
-            string local = token[end + 1..];
+            string local = token[(end + 1)..];
             if ("*".Equals(local))
                 return new NameTest(uri, null);
             if (!XsltNames.IsNCName(local))
@@ -109,7 +109,7 @@ public sealed class TryCatchExtension : IXsltExtension
         }
         if (token.EndsWith(":*", StringComparison.Ordinal))
         {
-            string prefix = token[0..token.Length - 2];
+            string prefix = token[0..(token.Length - 2)];
             if (!XsltNames.IsNCName(prefix))
                 throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid name test");
             string uri = el.LookupNamespaceUri(prefix);
@@ -278,7 +278,7 @@ public sealed class TryCatchExtension : IXsltExtension
             try
             {
                 if (select != null)
-                    buffer.AppendAll(select.Evaluate(bodyCtx));
+                    ((IXsltOutput)buffer).AppendAll(select.Evaluate(bodyCtx));
                 else
                     body.Execute(bodyCtx, buffer);
             }
@@ -286,7 +286,7 @@ public sealed class TryCatchExtension : IXsltExtension
             {
                 // Errors of variables declared outside are not caught (section 8.3)
                 if (IsGlobalVariableError(rtCtx, ex) || TryScope.IsDeclaredOutside(bodyCtx, ex))
-                    throw ex;
+                    throw;
                 if (!rollbackFlag && buffer.Count > 0)
                     throw new XPathException("XTDE3530", "xsl:try with rollback-output='no' cannot recover after output was written: " + ex.Message, ex);
                 foreach (var @catch in catches)
@@ -299,14 +299,14 @@ public sealed class TryCatchExtension : IXsltExtension
                             @catch.Body .Execute(catchCtx, rtOut);
                         return;
                     }
-                throw ex;
+                throw;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // A non-local exit (xsl:break, xsl:next-iteration) is no error: keep
                 // what was produced up to that point
                 buffer.ReplayAll(rtOut);
-                throw ex;
+                throw;
             }
             buffer.ReplayAll(rtOut);
         });

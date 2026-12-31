@@ -37,14 +37,14 @@ public sealed class PackageVersionRanges
             if (Any)
                 return true;
             if (Prefix != null)
-                return version.StartsWith(Prefix, StringComparison.Ordinal);
+                return version.StartsWith(Prefix);
             if (Exact != null)
                 return version.CompareTo(Exact) == 0;
             if (Lo != null && version.CompareTo(Lo) < 0)
                 return false;
             if (Hi == null)
                 return true;
-            if (HiIsPrefix && version.StartsWith(Hi.Parts, StringComparison.Ordinal))
+            if (HiIsPrefix && version.StartsWith(Hi.Parts))
                 return true;
             return version.CompareTo(Hi) <= 0;
         }
@@ -87,7 +87,7 @@ public sealed class PackageVersionRanges
                 }
                 string hiText = fields[i + 1];
                 bool hiIsPrefix = hiText.EndsWith(".*", StringComparison.Ordinal);
-                PackageVersion hi = PackageVersion.Parse(hiIsPrefix ? hiText[0..hiText.Length - 2] : hiText);
+                PackageVersion hi = PackageVersion.Parse(hiIsPrefix ? hiText[0..(hiText.Length - 2)] : hiText);
                 if (hi == null || (hiIsPrefix && hi.HasSuffix))
                     return null;
                 return new Range(false, null, null, lo, hi, hiIsPrefix);
@@ -97,12 +97,12 @@ public sealed class PackageVersionRanges
         string s = fields[0];
         if (s.EndsWith("+", StringComparison.Ordinal))
         {
-            PackageVersion lo = PackageVersion.Parse(s[0..s.Length - 1]);
+            PackageVersion lo = PackageVersion.Parse(s[0..(s.Length - 1)]);
             return lo == null ? null : new Range(false, null, null, lo, null, false);
         }
         if (s.EndsWith(".*", StringComparison.Ordinal))
         {
-            PackageVersion head = PackageVersion.Parse(s[0..s.Length - 2]);
+            PackageVersion head = PackageVersion.Parse(s[0..(s.Length - 2)]);
             return head == null || head.HasSuffix ? null : new Range(false, head.Parts, null, null, null, false);
         }
         PackageVersion exact = PackageVersion.Parse(s);
@@ -115,13 +115,13 @@ public sealed class PackageVersionRanges
     /// </summary>
     public static PackageVersionRanges? Parse(string s)
     {
-        string trimmed = s.Trim();
+        string trimmed = s.JavaTrim();
         if (trimmed.IsEmpty)
             return null;
         List<Range> ranges = new();
-        foreach (var token in trimmed.Split(",", -1))
+        foreach (var token in trimmed.Split(','))
         {
-            Range range = ParseRange(token.Trim());
+            Range range = ParseRange(token.JavaTrim());
             if (range == null)
                 return null;
             ranges.Add(range);

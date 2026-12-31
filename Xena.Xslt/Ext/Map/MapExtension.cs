@@ -132,7 +132,7 @@ public sealed class MapExtension : IXsltExtension
             XdmSequence value = select != null ? select.Evaluate(rtCtx) : EvaluateContent(body, rtCtx);
             XdmAtomic keyAtom = (XdmAtomic)keys.Get(0);
             if (keyAtom.Type == AtomicType.UntypedAtomic)
-                keyAtom = XdmAtomic.String(keyAtom.String);
+                keyAtom = XdmAtomic.String(keyAtom.StringValue);
             if (rtOut is MapContentOutput mapOut)
                 mapOut.PutEntry(keyAtom, value);
             else

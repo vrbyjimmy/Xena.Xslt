@@ -81,10 +81,13 @@ public sealed class ForEachGroupInstruction
     {
         if (!(pattern is CompiledXsltPattern cp))
             return;
-        string[] [] forbidden = { { "current-group", "XTSE1060" },
-                                                                            { "current-grouping-key", "XTSE1070" },
-                                                                            { "current-merge-group", "XTSE3470" },
-                                                                            { "current-merge-key", "XTSE3500" } };
+        string[][] forbidden =
+        [
+            ["current-group", "XTSE1060"],
+            ["current-grouping-key", "XTSE1070"],
+            ["current-merge-group", "XTSE3470"],
+            ["current-merge-key", "XTSE3500"],
+        ];
         foreach (var entry in forbidden)
         {
             Predicate<XdmQName> filter = n => XdmConstants.NsFn.Equals(n.NamespaceUri) && entry[0].Equals(n.LocalName);
@@ -102,7 +105,7 @@ public sealed class ForEachGroupInstruction
     {
         string uri = this.defaultCollation;
         if (this.collation != null)
-            uri = CollationRegistry.ResolveUri(this.collation.Evaluate(ctx).Trim(), this.element.StaticBaseUri);
+            uri = CollationRegistry.ResolveUri(this.collation.Evaluate(ctx).JavaTrim(), this.element.StaticBaseUri);
         if (CollationRegistry.CodepointUri.Equals(uri))
             return null;
         ICollation ret = CollationRegistry.GetCollation(uri);
@@ -173,7 +176,7 @@ public sealed class ForEachGroupInstruction
                 if (ret[i] == null)
                     return null;
             }
-            return Arith.ListOf(ret);
+            return new ArrayKey(ret);
         }
 
         /// <summary>
@@ -386,7 +389,7 @@ public sealed class ForEachGroupInstruction
 
     private XdmSequence? KeyValue(Group group)
     {
-        return group.key == null ? null : XdmSequence.Of(group.key);
+        return group.key == null ? null : XdmSequence.Of((IXdmItem[])group.key);
     }
 
     /// <summary>
@@ -423,7 +426,7 @@ public sealed class ForEachGroupInstruction
         List<int> order = new(size);
         for (int i = 0; i < size; ++i)
             order.Add((i));
-        order.Sort((x, y) => keys.Compare(values[x], values[y]));
+        Arith.StableSort(order, (x, y) => keys.Compare(values[x], values[y]));
         List<Group> ret = new(size);
         foreach (var idx in order)
             ret.Add(groups.Get(idx));
@@ -464,7 +467,7 @@ public sealed class ForEachGroupInstruction
     public static IInstruction Compile(CompileContext ctx, XslElement el)
     {
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
-        Mode mode = null;
+        Mode? mode = null;
         XPathExpr keyExpr = null;
         XsltPattern pattern = null;
         StaticContext patternSC = null;
@@ -506,7 +509,7 @@ public sealed class ForEachGroupInstruction
             throw XsltException.At(el, "XTSE1090", "The composite attribute requires group-by or group-adjacent");
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
         SequenceConstructor body = ctx.CompileContent(el);
-        ForEachGroupInstruction instr = new ForEachGroupInstruction(el, select, mode, keyExpr, pattern, patternSC, compositeFlag, collation, StaticContexts.GetDefaultCollation(el), sorts, body);
+        ForEachGroupInstruction instr = new ForEachGroupInstruction(el, select, mode.Value, keyExpr, pattern, patternSC, compositeFlag, collation, StaticContexts.GetDefaultCollation(el), sorts, body);
         return new CompiledInstruction(el, instr.ExecuteImpl);
     }
 }

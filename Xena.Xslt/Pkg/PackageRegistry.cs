@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Xml;
 using System.Text;
 using Xena.XPath.Context;
 using Xena.XPath.Xdm;
@@ -88,17 +89,11 @@ public sealed class PackageRegistry
         {
             if (source.Text != null)
             {
-                // StringReader reads from the string itself, NonBlockingStringReader would copy it
-                InputSource @is = new InputSource(new StringReader(source.Text));
-                if (source.BaseUri != null)
-                    @is.SetSystemId(source.BaseUri);
-                IXdmNode doc = new XdmParser().SetRecordLocations(true).SetLoadExternalEntities(this.options.IsLoadExternalEntities).Parse(@is);
-                if (source.BaseUri != null && doc.DocumentUri == null)
-                    doc.DocumentUri = source.BaseUri;
+                IXdmNode doc = XmlParsing.Parse(source.Text, source.BaseUri, this.options.IsLoadExternalEntities);
                 return GetDocumentElement(doc);
             }
         }
-        catch (XdmParseException ex)
+        catch (XmlException ex)
         {
             entry.readError = ex.Message;
             return null;
@@ -143,16 +138,16 @@ public sealed class PackageRegistry
             entry.root = root;
             IXdmNode name = root.GetAttribute("", "name");
             IXdmNode version = root.GetAttribute("", "package-version");
-            entry.name = name == null ? null : name.Value .Trim();
-            entry.version = version == null ? null : version.Value .Trim();
+            entry.name = name == null ? null : name.Value .JavaTrim();
+            entry.version = version == null ? null : version.Value .JavaTrim();
         }
         else
             if (root != null)
                 entry.notPackage = true;
         if (entry.source.Name != null)
-            entry.name = entry.source.Name .Trim();
+            entry.name = entry.source.Name .JavaTrim();
         if (entry.source.Version != null && !entry.source.Version .IsBlank)
-            entry.version = entry.source.Version .Trim();
+            entry.version = entry.source.Version .JavaTrim();
     }
 
     /// <summary>Find a package by name and package-version ranges.</summary>
@@ -187,8 +182,8 @@ public sealed class PackageRegistry
     {
         if (use.GetAttr("name") == null)
             throw XsltException.At(use, "XTSE0010", "xsl:use-package requires a name attribute");
-        string name = use.GetAttr("name").Trim();
-        string rangesText = use.GetAttr("package-version") == null ? "*" : use.GetAttr("package-version").Trim();
+        string name = use.GetAttr("name").JavaTrim();
+        string rangesText = use.GetAttr("package-version") == null ? "*" : use.GetAttr("package-version").JavaTrim();
         PackageVersionRanges ranges = PackageVersionRanges.Parse(rangesText);
         if (ranges == null)
             throw XsltException.At(use, "XTSE0020", "'" + rangesText + "' is not a valid package-version range");
@@ -204,8 +199,8 @@ public sealed class PackageRegistry
             // name given, or the name looked for
             StringBuilder reasons = new StringBuilder();
             foreach (var entry in this.entries)
-                if (entry.readError != null && (entry.source.Name == null || name.Equals(entry.source.Name .Trim())))
-                    reasons.Append(reasons.IsEmpty ? "; package sources that could not be read: " : "; ").Append(entry.readError);
+                if (entry.readError != null && (entry.source.Name == null || name.Equals(entry.source.Name .JavaTrim())))
+                    reasons.Append(reasons.Length == 0 ? "; package sources that could not be read: " : "; ").Append(entry.readError);
             throw XsltException.At(use, "XTSE3000", "No package named '" + name + "' with a version matching '" + rangesText + "' is available" + reasons);
         }
         return ret;

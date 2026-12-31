@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Numerics;
 using Xena.XPath;
 using Xena.XPath.Context;
 using Xena.XPath.Eval;
@@ -53,8 +54,8 @@ public sealed class XsltFunctions
         {
             if (!XsltNames.IsEQName(s))
                 return null;
-            int n = s.IndexOf('}');
-            return new XdmQName(s[2..n], s[n + 1..]);
+            int close = s.IndexOf('}');
+            return new XdmQName(s[2..close], s[(close + 1)..]);
         }
         if (!XsltNames.IsLexicalQName(s))
             return null;
@@ -65,13 +66,13 @@ public sealed class XsltFunctions
         string uri = "xml".Equals(prefix) ? XdmConstants.NsXml : sc.GetNamespaceUri(prefix);
         if (uri == null)
             return null;
-        return new XdmQName(uri, s[n + 1..], prefix);
+        return new XdmQName(uri, s[(n + 1)..], prefix);
     }
 
 
     private static string GetString(XdmSequence seq)
     {
-        return seq.IsEmpty ? "" : ((XdmAtomic)seq.Get(0)).String;
+        return seq.IsEmpty ? "" : ((XdmAtomic)seq.Get(0)).StringValue;
     }
 
     /// <summary>
@@ -92,7 +93,7 @@ public sealed class XsltFunctions
                 : "no",
                 "supports-serialization" or "supports-namespace-axis" or "supports-higher-order-functions" => "yes",
                 "xpath-version" => "3.1",
-                "xsd-version" => StaticContext.DefaultXsdVersion.ID,
+                "xsd-version" => XsdVersionId(StaticContext.DefaultXsdVersion),
                 _ => "",
         };
     }
@@ -124,7 +125,7 @@ public sealed class XsltFunctions
         // The XSD version of the built-in datatypes is the one of the static
         // context (schemas compiled by the schema provider may use another one)
         if (XsltNames.NsXsl.Equals(name.NamespaceUri) && "xsd-version".Equals(name.LocalName))
-            value = ctx.StaticContext .XsdVersion .ID;
+            value = XsdVersionId(ctx.StaticContext.XsdVersion);
         // So is the backwards compatibility claim
         // (XsltCompileOptions.setBackwardsCompatibleClaim)
         if (backwardsCompatibleClaim &&
@@ -152,7 +153,7 @@ public sealed class XsltFunctions
         bool ret;
         if (args.Count > 1)
         {
-            long arity = ((XdmAtomic)args.Get(1).Get(0)).BigInteger .Value;
+            long arity = ClampToLong(((XdmAtomic)args.Get(1).Get(0)).BigIntegerValue);
             ret = arity >= 0 && arity < 10_000 && lib.GetFunction(name, (int)arity) != null;
         }
         else
@@ -212,7 +213,7 @@ public sealed class XsltFunctions
                     ret = true;
                     break;
                 default:
-                    AtomicType type = AtomicType.GetFromLocalName(name.LocalName);
+                    AtomicType? type = AtomicType.GetFromLocalName(name.LocalName);
                     ret = type != null && type != AtomicType.Numeric && type != AtomicType.Error;
                     break;
             }
@@ -341,7 +342,7 @@ public sealed class XsltFunctions
             }
             foreach (var @ref in refs)
             {
-                string trimmed = FnUri.IriToUri(@ref.Trim());
+                string trimmed = FnUri.IriToUri(@ref.JavaTrim());
                 if (@base == null && FnUri.IsValidUriReference(trimmed) && !FnUri.IsAbsoluteUri(trimmed))
                     throw new XPathException("XTDE1162", "The relative URI reference '" + trimmed + "' in document() has no base URI");
                 string uri;
@@ -349,7 +350,7 @@ public sealed class XsltFunctions
                 {
                     uri = @base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(trimmed, @base) : trimmed;
                 }
-                catch (XPathException ex)
+                catch (XPathException)
                 {
                     throw new XPathException("FODC0005", "Invalid URI '" + trimmed + "' in document()");
                 }
@@ -369,7 +370,7 @@ public sealed class XsltFunctions
     {
         XsltContext xCtx = XsltContext.Of(ctx);
         string[] groups = xCtx == null ? null : xCtx.State .RegexGroups;
-        long n = ((XdmAtomic)args.Get(0).Get(0)).BigInteger .Value;
+        long n = ClampToLong(((XdmAtomic)args.Get(0).Get(0)).BigIntegerValue);
         if (groups == null || n < 0 || n >= groups.Length || groups[(int)n] == null)
             return XdmSequence.Of(XdmAtomic.String(""));
         return XdmSequence.Of(XdmAtomic.String(groups[(int)n]));
@@ -478,7 +479,7 @@ public sealed class XsltFunctions
             return ret;
         }
         for (IXdmNode cur = start.Parent; cur != null; cur = cur.Parent)
-            ancestors.Add(0, cur);
+            ancestors.Insert(0, cur);
         IXdmNode parentCopy = null;
         IXdmNode root = null;
         foreach (var anc in ancestors)
@@ -590,23 +591,23 @@ public sealed class XsltFunctions
                 i++;
             if (i >= s.Length || s[i] != '<')
                 return false;
-            if (s.StartsWith("<?", i))
+            if (s.StartsWithAt("<?", i))
             {
-                int j = s.IndexOf("?>", i);
+                int j = s.IndexOf("?>", i, StringComparison.Ordinal);
                 if (j < 0)
                     return false;
                 i = j + 2;
             }
             else
-                if (s.StartsWith("<!--", i))
+                if (s.StartsWithAt("<!--", i))
                 {
-                    int j = s.IndexOf("-->", i + 4);
+                    int j = s.IndexOf("-->", i + 4, StringComparison.Ordinal);
                     if (j < 0)
                         return false;
                     i = j + 3;
                 }
                 else
-                    if (s.StartsWith("<!DOCTYPE", i))
+                    if (s.StartsWithAt("<!DOCTYPE", i))
                     {
                         i = SkipDoctype(s, i);
                         if (i < 0)
@@ -651,7 +652,7 @@ public sealed class XsltFunctions
             text = ctx.ResourceResolver
                 .ResolveText(ResourceUri.Of(uri, href, ctx.StaticContext .BaseUri), null);
         }
-        catch (XPathException ex)
+        catch (XPathException)
         {
             text = null;
         }
@@ -696,4 +697,10 @@ public sealed class XsltFunctions
         lib.Register(Ns, "snapshot", "(item()*) as item()*", XsltFunctions.Snapshot);
         lib.Register(Ns, "stream-available", "(xs:string?) as xs:boolean", XsltFunctions.StreamAvailable);
     }
+
+    /// <summary>The version of XML Schema as system-property('xsl:xsd-version') reports it.</summary>
+    private static string XsdVersionId(XsdVersion version) => version == XsdVersion.V11 ? "1.1" : "1.0";
+
+    /// <summary>A whole number limited to the range of long.</summary>
+    private static long ClampToLong(BigInteger value) => (long)BigInteger.Clamp(value, long.MinValue, long.MaxValue);
 }

@@ -57,7 +57,7 @@ public sealed class XslText : AbstractXslNode
             {
                 string s = cur.GetAttribute(XdmConstants.NsXml, "space");
                 if (s != null)
-                    return "preserve".Equals(s.Trim());
+                    return "preserve".Equals(s.JavaTrim());
             }
             return false;
         }

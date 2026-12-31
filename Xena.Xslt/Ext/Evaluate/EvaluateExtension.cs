@@ -68,7 +68,7 @@ public sealed class EvaluateExtension : IXsltExtension
                 continue;
             if (XdmConstants.NsFn.Equals(name.NamespaceUri) && ExcludedFunctions.Contains(name.LocalName))
                 continue;
-            if (def.Impl is UserFunction func && !IsPublic(func))
+            if (def.Impl.Target is UserFunction func && !IsPublic(func))
                 continue;
             ret.RegisterParsed(name, def.ParamTypes, def.ReturnType, def.Impl, def.IsFocusDependent);
         }
@@ -169,10 +169,10 @@ public sealed class EvaluateExtension : IXsltExtension
                     throw new XPathException("XTTE3165", "The with-params attribute of xsl:evaluate must be a map");
                 foreach (var entry in map.Entries())
                 {
-                    XdmAtomic key = entry.Key();
+                    XdmAtomic key = entry.Key;
                     if (key.Type != AtomicType.QName)
                         throw new XPathException("XTTE3165", "The keys of the with-params map of xsl:evaluate must be xs:QName values");
-                    vars.Put((XdmQName)key.Value, entry.Value());
+                    vars.Put((XdmQName)key.Value, entry.Value);
                 }
             }
             // The namespace context

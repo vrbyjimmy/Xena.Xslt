@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Xml;
 using Xena.XPath;
 using Xena.XPath.Ast;
 using Xena.XPath.Context;
@@ -54,7 +55,8 @@ public sealed class XsltTransformHandler : ITransformHandler
         "package-location",
         "package-node",
         "package-text" };
-    private static readonly ThreadLocal<int> Nesting = ThreadLocal.WithInitial(() =>(0));
+    [ThreadStatic]
+    private static int nestingDepth;
 
     /// <summary>
     /// The declared option types, built on first use. Not in a static initialiser
@@ -259,7 +261,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         {
             return FnUri.ResolveUri(uri, @base);
         }
-        catch (XPathException ex)
+        catch (XPathException)
         {
             return null;
         }
@@ -277,7 +279,7 @@ public sealed class XsltTransformHandler : ITransformHandler
             return null;
         if (atomic.Type == AtomicType.Boolean)
             return (atomic.BooleanValue);
-        string s = atomic.StringValue .Trim();
+        string s = atomic.StringValue .JavaTrim();
         if (!XsltNames.IsXsltTrue(s) && !"no".Equals(s) && !"false".Equals(s) && !"0".Equals(s))
             return null;
         return (XsltNames.IsXsltTrue(s));
@@ -351,16 +353,9 @@ public sealed class XsltTransformHandler : ITransformHandler
     {
         try
         {
-            // StringReader reads from the string itself, NonBlockingStringReader would copy it
-            InputSource source = new InputSource(new StringReader(text));
-            if (baseUri != null)
-                source.SetSystemId(baseUri);
-            IXdmNode ret = new XdmParser().SetRecordLocations(true).SetLoadExternalEntities(external).Parse(source);
-            if (baseUri != null && ret.DocumentUri == null)
-                ret.DocumentUri = baseUri;
-            return ret;
+            return XmlParsing.Parse(text, baseUri, external);
         }
-        catch (XdmParseException ex)
+        catch (XmlException ex)
         {
             throw Invalid("the stylesheet is not well-formed: " + ex.Message);
         }
@@ -388,7 +383,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         catch (XPathException ex)
         {
             if (ex.Code .StartsWith("FOXT", StringComparison.Ordinal))
-                throw ex;
+                throw;
             // A resolver that fails (e.g. a JAXP URIResolver that refuses the URI):
             // not retrievable either, with its reason
             throw Invalid("the stylesheet '" + location + "' cannot be retrieved: " + ex.Message);
@@ -398,7 +393,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// <summary>The package named by package-name and package-version.</summary>
     private static IXdmNode FindPackage(string name, string versionRanges, Host host)
     {
-        PackageVersionRanges ranges = PackageVersionRanges.Parse(versionRanges.Trim());
+        PackageVersionRanges ranges = PackageVersionRanges.Parse(versionRanges.JavaTrim());
         if (ranges == null)
             throw Invalid("'" + versionRanges + "' is not a valid package-version range");
         PackageRegistry.ResolvedPackage package = host.CallerOptions == null ? null
@@ -481,7 +476,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         if (opts.Has("package-name"))
         {
             string version = opts.Has("package-version") ? opts.GetString("package-version") : "*";
-            IXdmNode package = FindPackage(opts.GetString("package-name").Trim(), version, host);
+            IXdmNode package = FindPackage(opts.GetString("package-name").JavaTrim(), version, host);
             return XsltCompiler.Compile(package, CreateCompileOptions(opts, host, FnAccessor.GetBaseUri(package)));
         }
         throw Invalid("no stylesheet is supplied");
@@ -577,7 +572,7 @@ public sealed class XsltTransformHandler : ITransformHandler
             OutputDefinition def = sheet.Output;
             @params = def.CreateSerializationParams(effectiveMethod);
             foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
-                customizer.Customize(sheet, def, @params);
+                customizer(sheet, def, @params);
         }
         else
             @params = new SerializationParams().SetMethod(effectiveMethod);
@@ -585,13 +580,13 @@ public sealed class XsltTransformHandler : ITransformHandler
         {
             if (!key.IsStringLike)
                 continue;
-            switch (key.String)
+            switch (key.StringValue)
             {
                 case "allow-duplicate-names" : @params.SetAllowDuplicateNames(given.IsAllowDuplicateNames);
 break;
                 case "byte-order-mark" : @params.SetByteOrderMark(given.IsByteOrderMark);
 break;
-                case "cdata-section-elements" : given.AllCdataSectionElements .ForEach(@params.addCdataSectionElement);
+                case "cdata-section-elements" : foreach (var name in given.AllCdataSectionElements) @params.AddCdataSectionElement(name);
 break;
                 case "doctype-public" : @params.SetDoctypePublic(given.DoctypePublic);
 break;
@@ -619,12 +614,11 @@ break;
 break;
                 case "standalone" : @params.SetStandalone(given.Standalone);
 break;
-                case "suppress-indentation" : given.AllSuppressIndentation .ForEach(@params.addSuppressIndentation);
+                case "suppress-indentation" : foreach (var name in given.AllSuppressIndentation) @params.AddSuppressIndentation(name);
 break;
                 case "undeclare-prefixes" : @params.SetUndeclarePrefixes(given.IsUndeclarePrefixes);
 break;
-                case "use-character-maps" : given.CharacterMap
-                                                                                      .ForEach((cp, repl) => @params.AddCharacterMapping(cp.Value, repl));
+                case "use-character-maps" : foreach (var mapping in given.CharacterMap) @params.AddCharacterMapping(mapping.Key, mapping.Value);
 break;
                 case "version" : @params.SetVersion(given.Version);
 break;
@@ -700,7 +694,7 @@ break;
             throw Invalid("initial-template and initial-mode are mutually exclusive");
         if (opts.Has("source-node") && opts.Has("initial-match-selection"))
             throw Invalid("source-node and initial-match-selection are mutually exclusive");
-        string format = opts.Has("delivery-format") ? opts.GetString("delivery-format").Trim() : "document";
+        string format = opts.Has("delivery-format") ? opts.GetString("delivery-format").JavaTrim() : "document";
         if (!"document".Equals(format) && !"serialized".Equals(format) && !"raw".Equals(format))
             throw Invalid("invalid delivery-format '" + format + "'");
         CheckRequestedProperties(opts);
@@ -758,17 +752,17 @@ break;
     /// </summary>
     public XdmMap Transform(DynamicContext ctx, XdmMap options)
     {
-        int nesting = Nesting.Get().Value;
+        int nesting = nestingDepth;
         if (nesting >= MaxNesting)
             throw new XPathException("XPDY0130", "fn:transform calls are nested more than " + MaxNesting + " levels deep");
-        Nesting.Set((nesting + 1));
+        nestingDepth = nesting + 1;
         try
         {
             return Run(ctx, options);
         }
         finally
         {
-            Nesting.Set((nesting));
+            nestingDepth = nesting;
         }
     }
 }

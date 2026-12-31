@@ -59,7 +59,7 @@ public sealed class MergeInstruction
         {
             if ("XTTE1020".Equals(ex.Code))
                 throw new XPathException("XTTE2230", "A merge key evaluates to more than one item");
-            throw ex;
+            throw;
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class MergeInstruction
         {
             if ("XTDE1030".Equals(ex.Code))
                 throw new XPathException("XTTE2230", "Merge key values are not comparable: " + ex.Description);
-            throw ex;
+            throw;
         }
     }
 
@@ -97,12 +97,12 @@ public sealed class MergeInstruction
                     @ref = atomic.StringValue;
                 else
                     throw new XPathException("XPTY0004", "The for-each-source attribute of xsl:merge-source must deliver strings");
-            string trimmed = FnUri.IriToUri(@ref.Trim());
+            string trimmed = FnUri.IriToUri(@ref.JavaTrim());
             try
             {
                 ret.Add(ResourceUri.Of(@base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(trimmed, @base) : trimmed, trimmed, @base));
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 throw new XPathException("FODC0005", "Invalid URI '" + trimmed + "' in xsl:merge-source");
             }
@@ -208,7 +208,7 @@ public sealed class MergeInstruction
             ret.Add(new KeyValuePair(item, sourceCount, ComputeKeysImpl(keys, anchor.WithFocus(item, 1, 1))));
         }
         if (source.SortBeforeMerge)
-            ret.Sort((a, b) => CompareImpl(keys, a.Keys, b.Keys));
+            Arith.StableSort(ret, (a, b) => CompareImpl(keys, a.Keys, b.Keys));
         else
             for (int i = 1; i < ret.Count; ++i)
                 if (CompareImpl(keys, ret.Get(i - 1).Keys, ret.Get(i).Keys) > 0)
@@ -234,12 +234,12 @@ public sealed class MergeInstruction
             if (this.sources.Get(s).Name != null)
                 bySource.Put(this.sources.Get(s).Name, perSource.Get(s).Build());
         XdmSequence.Builder keyValues = new XdmSequence.Builder();
-        foreach (var key in group.FirstOrNull .Keys())
+        foreach (var key in group[0].Keys)
             if (key != null)
                 keyValues.Add(key);
         XsltContext groupCtx = @base.With(MergeExtension.CurrentMergeGroup, new MergeGroup(items.Build(), bySource))
                                                                               .With(MergeExtension.CurrentMergeKey, keyValues.Build())
-                                                                              .WithFocus(group.FirstOrNull .Item(), position, size);
+                                                                              .WithFocus(group[0].Item, position, size);
         this.action.Execute(groupCtx, @out);
     }
 
@@ -269,13 +269,13 @@ public sealed class MergeInstruction
 
         // Stable: items with equal keys stay in merge source and input order
         SortKeyDef.Evaluated keys = evaluated[0];
-        all.Sort((a, b) => CompareImpl(keys, a.Keys, b.Keys));
+        Arith.StableSort(all, (a, b) => CompareImpl(keys, a.Keys, b.Keys));
 
         List<List<KeyValuePair>> groups = new();
         List<KeyValuePair> cur = null;
         foreach (var entry in all)
         {
-            if (cur == null || CompareImpl(keys, cur.FirstOrNull .Keys(), entry.Keys) != 0)
+            if (cur == null || CompareImpl(keys, cur[0].Keys, entry.Keys) != 0)
             {
                 cur = new();
                 groups.Add(cur);
@@ -301,7 +301,7 @@ public sealed class MergeInstruction
         if (el.HasAttr("for-each-item") && el.HasAttr("for-each-source"))
             throw XsltException.At(el, "XTSE3195", "xsl:merge-source must not have both for-each-item and for-each-source");
         string name = el.GetAttr("name");
-        if (name != null && !XsltNames.IsNCName(name.Trim()))
+        if (name != null && !XsltNames.IsNCName(name.JavaTrim()))
             throw XsltException.At(el, "XTSE0020", "The name '" + name + "' of xsl:merge-source is not an NCName");
         foreach (var attr in new string[] { "sort-before-merge", "streamable" })
         {
@@ -313,7 +313,7 @@ public sealed class MergeInstruction
         bool schemaAware = ctx.Stylesheet .IsSchemaAware;
         if (validationText != null)
         {
-            string s = validationText.Trim();
+            string s = validationText.JavaTrim();
             if (("strict".Equals(s) || "lax".Equals(s)) && !schemaAware)
                 throw XsltException.At(el, "XTSE1660", "validation='" + s + "' requires a schema-aware processor");
             if (!"preserve".Equals(s) && !"strip".Equals(s) && !"strict".Equals(s) && !"lax".Equals(s))
@@ -335,7 +335,7 @@ public sealed class MergeInstruction
         bool sortBeforeFlag = sortBeforeText != null && XsltNames.IsXsltTrue(sortBeforeText);
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         XPathExpr forEachSource = ctx.CompileOptionalExpression(el, "for-each-source");
-        return new Source(el, name == null ? null : name.Trim(), select, ctx.CompileOptionalExpression(el, "for-each-item"), forEachSource, sortBeforeFlag, validation, keys, AccumulatorExtension.RegisterUseAccumulators(ctx, el), false);
+        return new Source(el, name == null ? null : name.JavaTrim(), select, ctx.CompileOptionalExpression(el, "for-each-item"), forEachSource, sortBeforeFlag, validation, keys, AccumulatorExtension.RegisterUseAccumulators(ctx, el), false);
     }
 
     /// <summary>
@@ -355,8 +355,8 @@ public sealed class MergeInstruction
                 throw XsltException.At(other, "XTDE2210", "Corresponding xsl:merge-key elements differ in the presence of " + attr);
             if (s1.IndexOf('{') >= 0 || s2.IndexOf('{') >= 0)
                 continue;
-            s1 = s1.Trim();
-            s2 = s2.Trim();
+            s1 = s1.JavaTrim();
+            s2 = s2.JavaTrim();
             if ("collation".Equals(attr))
             {
                 s1 = CollationRegistry.ResolveUri(s1, first.StaticBaseUri);
@@ -382,7 +382,7 @@ public sealed class MergeInstruction
                 Source source = CompileSource(ctx, child);
                 if (source.Name != null && !names.Add(source.Name))
                     throw XsltException.At(child, "XTSE3190", "Duplicate xsl:merge-source name '" + source.Name + "'");
-                if (sources.IsNotEmpty && sources.FirstOrNull .Keys().Count != source.Keys.Count)
+                if (sources.IsNotEmpty && sources[0].Keys.Count != source.Keys.Count)
                     throw XsltException.At(child, "XTSE2200", "All xsl:merge-source elements must have the same number of xsl:merge-key children");
                 sources.Add(source);
             }
@@ -408,7 +408,7 @@ public sealed class MergeInstruction
             throw XsltException.At(el, "XTSE0010", "xsl:merge requires an xsl:merge-action");
         for (int s = 1; s < sources.Count; ++s)
             for (int k = 0; k < sources.Get(s).Keys.Count; ++k)
-                CheckCorrespondingKeys(sources.FirstOrNull .Keys().Get(k).Element, sources.Get(s).Keys.Get(k).Element);
+                CheckCorrespondingKeys(sources[0].Keys.Get(k).Element, sources.Get(s).Keys.Get(k).Element);
         MergeInstruction instr = new MergeInstruction(el, sources, action);
         return new CompiledInstruction(el, instr.ExecuteImpl);
     }

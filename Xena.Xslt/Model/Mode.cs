@@ -205,7 +205,7 @@ public sealed class Mode
         Dictionary<XdmQName, int[]> elementRules = new();
         Dictionary<XdmQName, int[]> attributeRules = new();
         int[] unnamedRules = NoRules;
-        XdmNodeKind[] allKinds = XdmNodeKind.Values;
+        XdmNodeKind[] allKinds = Enum.GetValues<XdmNodeKind>();
         int[] [] unnamedRulesByKind = new int[allKinds.Length] [];
         Array.Fill(unnamedRulesByKind, NoRules);
         for (int i = 0; i < this.rules.Count; ++i)
@@ -247,8 +247,8 @@ public sealed class Mode
         this.unnamedRulesByKind = unnamedRulesByKind;
         this.parentRules = parentRules;
         // Optimisation: the candidates of a name are merged once here instead of per rule search
-        this.elementCandidates = GetCandidates(elementRules, unnamedRulesByKind[XdmNodeKind.Element.Ordinal()]);
-        this.attributeCandidates = GetCandidates(attributeRules, unnamedRulesByKind[XdmNodeKind.Attribute.Ordinal()]);
+        this.elementCandidates = GetCandidates(elementRules, unnamedRulesByKind[(int)XdmNodeKind.Element]);
+        this.attributeCandidates = GetCandidates(attributeRules, unnamedRulesByKind[(int)XdmNodeKind.Attribute]);
     }
 
     /// <summary>
@@ -270,10 +270,16 @@ public sealed class Mode
     /// </summary>
     public void SortRules()
     {
-        this.rules.Sort(Comparison.ComparingInt(TemplateRule.getPrecedence)
-                                                          .ThenComparingDouble(TemplateRule.getPriority)
-                                                          .ThenComparingInt(TemplateRule.getOrder)
-                                                          .Reversed());
+        // Highest precedence first, then highest priority, then the last declared
+        Arith.StableSort(this.rules, static (a, b) =>
+        {
+            int ret = b.Precedence.CompareTo(a.Precedence);
+            if (ret == 0)
+                ret = b.Priority.CompareTo(a.Priority);
+            if (ret == 0)
+                ret = b.Order.CompareTo(a.Order);
+            return ret;
+        });
         BuildRuleIndex();
     }
 
@@ -338,7 +344,7 @@ public sealed class Mode
         if (this.unnamedRules == null)
             return null;
         if (item is IXdmNode node)
-            return this.unnamedRulesByKind[node.Kind .Ordinal()];
+            return this.unnamedRulesByKind[(int)node.Kind];
         return this.unnamedRules;
     }
 
@@ -378,9 +384,12 @@ public sealed class Mode
         return this.matchedKindMasks == null ? 0 : this.matchedKindMasks[rule];
     }
 
+    /// <summary>The name of a node kind in an explanation, e.g. <c>processing_instruction</c>.</summary>
+    private static string KindName(XdmNodeKind kind) => kind == XdmNodeKind.ProcessingInstruction ? "processing_instruction" : kind.ToString().ToLowerInvariant();
+
     private static bool ContainsImpl(int[]? array, int value)
     {
-        return array != null && Arrays.BinarySearch(array, value) >= 0;
+        return array != null && Array.BinarySearch(array, value) >= 0;
     }
 
 
@@ -391,7 +400,7 @@ public sealed class Mode
             if (ContainsImpl(entry.Value, rule))
                 names.Add(entry.Key .EQName);
         // The index is a hash map: sort for a stable explanation
-        names.Sort(Comparison.NaturalOrder());
+        names.Sort(string.CompareOrdinal);
         return string.Join(" ", names);
     }
 
@@ -421,10 +430,10 @@ public sealed class Mode
             return;
         }
         List<string> kinds = new();
-        XdmNodeKind[] allKinds = XdmNodeKind.Values;
+        XdmNodeKind[] allKinds = Enum.GetValues<XdmNodeKind>();
         foreach (var kind in allKinds)
             if (ContainsImpl(this.unnamedRulesByKind[(int)kind], rule))
-                kinds.Add(kind.Name .ToLowerInvariant(CultureInfo.Root));
+                kinds.Add(KindName(kind));
         node.SetAttribute("index", kinds.Count == allKinds.Length ? "every node" : "by node kind");
         if (kinds.Count < allKinds.Length)
             node.SetAttribute("index-kinds", string.Join(" ", kinds));
@@ -441,14 +450,14 @@ public sealed class Mode
         ExplainNode ret = parent.AddChild("mode");
         ret.SetAttribute("name", ToString());
         ret.SetAttribute("on-no-match", this.onNoMatch.ID);
-        ret.SetAttribute("rules", Convert.ToString(rules.Count));
+        ret.SetAttribute("rules", rules.Count.ToString(CultureInfo.InvariantCulture));
         ret.SetAttribute("rule-index", this.unnamedRules != null ? "yes" : "no (fewer than " + MinIndexedRules + " rules)");
         for (int i = 0; i < this.rules.Count; ++i)
         {
             TemplateRule rule = this.rules.Get(i);
             ExplainNode ruleNode = ret.AddChild("rule");
-            ruleNode.SetAttribute("priority", double.ToString(rule.Priority));
-            ruleNode.SetAttribute("precedence", Convert.ToString(rule.Precedence));
+            ruleNode.SetAttribute("priority", JavaNumberText.DoubleToString(rule.Priority));
+            ruleNode.SetAttribute("precedence", rule.Precedence.ToString(CultureInfo.InvariantCulture));
             ExplainIndex(i, ruleNode);
             rule.Pattern .Pattern .Explain(ruleNode);
             templateExplainer(rule.Template, ruleNode);

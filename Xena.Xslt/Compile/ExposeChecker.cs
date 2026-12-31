@@ -29,7 +29,7 @@ public sealed class ExposeChecker
     private static string? Vis(XslElement el)
     {
         string s = el.GetAttr("visibility");
-        return s == null ? null : s.Trim();
+        return s == null ? null : s.JavaTrim();
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public sealed class ExposeChecker
         foreach (var func in sheet.Functions())
             ret.Add(new Component("function", func.Name, func.Arity, func.Visibility));
         foreach (var set in sheet.AttributeSets().Values)
-            ret.Add(new Component("attribute-set", set.Name, -1, Vis(set.Decls().First .Element())));
+            ret.Add(new Component("attribute-set", set.Name, -1, Vis(set.Decls()[0].Element)));
         foreach (var var in sheet.Globals().Values)
             ret.Add(new Component("variable", var.Name, -1, Vis(var.Element)));
         foreach (var mode in sheet.Modes().Values)
@@ -82,8 +82,8 @@ public sealed class ExposeChecker
         List<Component> components = GetComponents(sheet);
         foreach (var el in exposes)
         {
-            string component = el.GetAttr("component").Trim();
-            string visibility = el.GetAttr("visibility").Trim();
+            string component = el.GetAttr("component").JavaTrim();
+            string visibility = el.GetAttr("visibility").JavaTrim();
             switch (component)
             {
                 case "template" or "function" or "attribute-set" or "variable" or "mode" or "*":
@@ -107,9 +107,9 @@ public sealed class ExposeChecker
                 {
                     try
                     {
-                        arity = int.Parse(name[hash + 1..]);
+                        arity = int.Parse(name[(hash + 1)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
                     }
-                    catch (FormatException ex)
+                    catch (Exception ex) when (ex is FormatException or OverflowException)
                     {
                         throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid component name");
                     }
@@ -132,7 +132,7 @@ public sealed class ExposeChecker
                         if (name.EndsWith(":*", StringComparison.Ordinal) && !name.StartsWith("Q{", StringComparison.Ordinal))
                         {
                             wildcard = true;
-                            wildUri = el.LookupNamespaceUri(name[0..name.Length - 2]);
+                            wildUri = el.LookupNamespaceUri(name[0..(name.Length - 2)]);
                             if (wildUri == null)
                                 throw XsltException.At(el, "XTSE0020", "The prefix of '" + token + "' is not bound");
                         }
@@ -140,7 +140,7 @@ public sealed class ExposeChecker
                             if (name.StartsWith("Q{", StringComparison.Ordinal) && name.EndsWith("}*", StringComparison.Ordinal))
                             {
                                 wildcard = true;
-                                wildUri = name[2..name.Length - 2];
+                                wildUri = name[2..(name.Length - 2)];
                             }
                             else
                             {

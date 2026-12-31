@@ -51,7 +51,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
         bool schemaAware = ctx.Stylesheet .IsSchemaAware;
         if (validationText != null)
         {
-            string s = validationText.Trim();
+            string s = validationText.JavaTrim();
             if (("strict".Equals(s) || "lax".Equals(s)) && !schemaAware)
                 throw XsltException.At(el, "XTSE1660", "validation='" + s + "' requires a schema-aware processor");
             if (!"preserve".Equals(s) && !"strip".Equals(s) && !"strict".Equals(s) && !"lax".Equals(s))
@@ -66,13 +66,13 @@ public sealed class SourceDocumentExtension : IXsltExtension
         SequenceConstructor body = ctx.CompileContent(el);
         string @base = el.StaticBaseUri;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
-            string hrefText = FnUri.IriToUri(href.Evaluate(rtCtx).Trim());
+            string hrefText = FnUri.IriToUri(href.Evaluate(rtCtx).JavaTrim());
             string uriText;
             try
             {
                 uriText = @base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(hrefText, @base) : hrefText;
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 throw new XPathException("FODC0005", "Invalid URI '" + hrefText + "' in xsl:source-document");
             }
@@ -84,7 +84,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
             if (validation != null && !validation.IsPreserve)
             {
                 IXdmNode copy = NodeCopier.CopyDeep(node.Root, true, !validation.IsStrip);
-                copy.SetDocumentUri(node.Root .DocumentUri);
+                copy.DocumentUri = node.Root .DocumentUri;
                 validation.Apply(copy);
                 node = copy;
             }

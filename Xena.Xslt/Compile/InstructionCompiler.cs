@@ -5,8 +5,4 @@ using Xena.Xslt.Tree;
 namespace Xena.Xslt.Compile;
 
 /// <summary>Compiles one XSLT instruction element of a sequence constructor.</summary>
-public interface IInstructionCompiler
-{
-    /// <summary>Compile an instruction.</summary>
-    IInstruction? Compile(CompileContext ctx, XslElement element);
-}
+public delegate IInstruction? InstructionCompiler(CompileContext ctx, XslElement element);

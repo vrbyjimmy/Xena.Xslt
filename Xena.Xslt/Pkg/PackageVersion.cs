@@ -50,27 +50,27 @@ public sealed class PackageVersion : IComparable<PackageVersion>
         if (dash >= 0)
         {
             num = s[0..dash];
-            suffix = s[dash + 1..];
+            suffix = s[(dash + 1)..];
         }
         if (num.IsEmpty)
             return null;
-        string[] tokens = num.Split("\\.", -1);
+        string[] tokens = num.Split('.');
         long[] parts = new long[tokens.Length];
         for (int i = 0; i < tokens.Length; ++i)
         {
             if (!IsDigits(tokens[i]) || tokens[i].Length > 18)
                 return null;
-            parts[i] = long.Parse(tokens[i]);
+            parts[i] = long.Parse(tokens[i], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
         }
         if (dash >= 0)
-            foreach (var piece in suffix.Split("-", -1))
+            foreach (var piece in suffix.Split('-'))
                 if (!XsltNames.IsNCName(piece))
                     return null;
         return new PackageVersion(parts, suffix);
     }
 
     /// <summary>Get the decimal parts of this version.</summary>
-    public long[] Parts => this.parts.Clone();
+    public long[] Parts => (long[])this.parts.Clone();
 
     /// <summary>Check whether the version has a name-part suffix.</summary>
     public bool HasSuffix => !this.suffix.IsEmpty;
@@ -107,7 +107,7 @@ public sealed class PackageVersion : IComparable<PackageVersion>
             return 1;
         if (other.suffix.IsEmpty)
             return -1;
-        return this.suffix.CompareTo(other.suffix) < 0 ? -1 : 1;
+        return string.CompareOrdinal(this.suffix, other.suffix) < 0 ? -1 : 1;
     }
 
     /// <summary>
@@ -129,9 +129,9 @@ public sealed class PackageVersion : IComparable<PackageVersion>
         int n = this.parts.Length;
         while (n > 0 && this.parts[n - 1] == 0)
             n--;
-        int ret = this.suffix.GetHashCode();
+        int ret = this.suffix.GetHashCode(StringComparison.Ordinal);
         for (int i = 0; i < n; ++i)
-            ret = ret * 31 + long.GetHashCode(this.parts[i]);
+            ret = ret * 31 + this.parts[i].GetHashCode();
         return ret;
     }
 

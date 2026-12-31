@@ -23,9 +23,9 @@ public sealed class SpaceRules
         /// <summary>Get the default priority of the name test.</summary>
         public double Priority()
         {
-            if (anyNamespace && anyLocalName)
+            if (AnyNamespace && AnyLocalName)
                 return -0.5;
-            if (anyNamespace || anyLocalName)
+            if (AnyNamespace || AnyLocalName)
                 return -0.25;
             return 0;
         }
@@ -33,8 +33,8 @@ public sealed class SpaceRules
         /// <summary>Check whether the name test matches an element name.</summary>
         public bool Matches(XdmQName name)
         {
-            return (anyNamespace || namespaceUri.Equals(name.NamespaceUri)) &&
-                (anyLocalName || localName.Equals(name.LocalName));
+            return (AnyNamespace || NamespaceUri.Equals(name.NamespaceUri, StringComparison.Ordinal)) &&
+                (AnyLocalName || LocalName.Equals(name.LocalName, StringComparison.Ordinal));
         }
     }
 

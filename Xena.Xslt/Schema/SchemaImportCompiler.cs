@@ -1,4 +1,5 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Xml;
 using Xena.XPath;
 using Xena.XPath.Context;
 using Xena.XPath.Serialize;
@@ -61,17 +62,17 @@ public sealed class SchemaImportCompiler
     {
         try
         {
-            IXdmNode doc = source.Text != null ? new XdmParser().SetRecordLocations(true).Parse(source.Text)
-                                                                                                      : new XdmParser().SetRecordLocations(true).Parse(Path.Of(new Uri(source.SystemId)));
+            IXdmNode doc = source.Text != null ? XdmParser.Parse(source.Text, true)
+                : XmlParsing.ParseFile(source.SystemId);
             foreach (var child in doc.GetAllChildren())
                 if (child.IsElement)
                 {
                     IXdmNode tns = child.GetAttribute("", "targetNamespace");
-                    return tns == null ? "" : tns.Value .Trim();
+                    return tns == null ? "" : tns.Value .JavaTrim();
                 }
             return null;
         }
-        catch (Exception ex) when (ex is XdmParseException || ex is UriFormatException || ex is ArgumentException)
+        catch (Exception ex) when (ex is XmlException or UriFormatException or ArgumentException or IOException or UnauthorizedAccessException)
         {
             return null;
         }
@@ -100,12 +101,12 @@ public sealed class SchemaImportCompiler
     {
         string ns = el.GetAttr("namespace");
         if (ns != null)
-            return ns.Trim();
+            return ns.JavaTrim();
         if (inline != null)
         {
             string tns = inline.GetAttr("targetNamespace");
             if (tns != null)
-                return tns.Trim();
+                return tns.JavaTrim();
         }
         return "";
     }
@@ -149,7 +150,7 @@ public sealed class SchemaImportCompiler
                 @params.SetOmitXmlDeclaration(true);
                 return new XdmSchemaSource(uriText, XdmSerializer.Serialize(XdmSequence.Of(doc), @params));
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 // A resolver that refuses: unavailable, like a missing file
                 return null;
@@ -160,7 +161,7 @@ public sealed class SchemaImportCompiler
         try
         {
             // No network access: only local files are read
-            return uriText.StartsWith("file:", StringComparison.Ordinal) && Files.IsRegularFile(Path.Of(new Uri(uriText))) ? new XdmSchemaSource(uriText, null)
+            return uriText.StartsWith("file:", StringComparison.Ordinal) && File.Exists(new Uri(uriText).LocalPath) ? new XdmSchemaSource(uriText, null)
                                                                                                                                                                                     : null;
         }
         catch (Exception ex) when (ex is UriFormatException || ex is ArgumentException)
@@ -188,7 +189,7 @@ public sealed class SchemaImportCompiler
     private static XdmSchemaSource? GetSource(XslElement el, XsltCompileOptions options)
     {
         string ns = el.GetAttr("namespace");
-        if (ns != null && ns.Trim().IsEmpty)
+        if (ns != null && ns.JavaTrim().IsEmpty)
             throw XsltException.At(el, "XTSE0020", "The namespace attribute of xsl:import-schema must not be a zero-length string");
         XslElement inline = null;
         foreach (var child in el.Children)
@@ -204,8 +205,8 @@ public sealed class SchemaImportCompiler
         {
             if (location != null)
                 throw XsltException.At(el, "XTSE0215", "xsl:import-schema with an inline xs:schema must not have a schema-location");
-            string tns = inline.GetAttr("targetNamespace");
-            if (ns != null && (tns == null || !tns.Trim().Equals(ns.Trim())))
+            string inlineTns = inline.GetAttr("targetNamespace");
+            if (ns != null && (inlineTns == null || !inlineTns.JavaTrim().Equals(ns.JavaTrim(), StringComparison.Ordinal)))
                 throw XsltException.At(el, "XTSE0215", "The namespace attribute conflicts with the target namespace of the inline schema");
             return new XdmSchemaSource(el.StaticBaseUri, SerializeInline(inline));
         }
@@ -220,18 +221,18 @@ public sealed class SchemaImportCompiler
             // error in itself
             return null;
         }
-        string uri = location.Trim();
+        string uri = location.JavaTrim();
         string @base = el.StaticBaseUri;
         try
         {
             if (@base != null)
-                uri = new Uri(@base).Resolve(new Uri(uri)).ToString();
+                uri = new Uri(new Uri(@base), uri).ToString();
         }
         catch (Exception ex) when (ex is UriFormatException || ex is ArgumentException)
         {
             // keep it as written
         }
-        XdmSchemaSource source = ReadLocation(ResourceUri.Of(uri, location.Trim(), @base), options);
+        XdmSchemaSource source = ReadLocation(ResourceUri.Of(uri, location.JavaTrim(), @base), options);
         string tns = source != null ? GetTargetNamespace(source) : null;
         if (tns == null)
         {
@@ -264,10 +265,10 @@ public sealed class SchemaImportCompiler
     }
 
 
-    private static string GetFormDefault(IXdmNode root, string attr)
+    private static string GetFormDefault(IXdmNode root, string attrText)
     {
         IXdmNode attr = root.GetAttribute("", attrText);
-        return attr == null ? "unqualified" : attr.Value .Trim();
+        return attr == null ? "unqualified" : attr.Value .JavaTrim();
     }
 
     /// <summary>
@@ -372,7 +373,7 @@ public sealed class SchemaImportCompiler
                     foreach (var source in group)
                     {
                         IXdmNode root = null;
-                        foreach (var child in new XdmParser().SetRecordLocations(true).Parse(source.Text).AllChildren)
+                        foreach (var child in XdmParser.Parse(source.Text, true).GetAllChildren())
                             if (child.IsElement)
                                 root = child;
                         if (root == null)
@@ -386,7 +387,7 @@ public sealed class SchemaImportCompiler
                         }
                         else
                             foreach (var ns in root.GetInScopeNamespaces() .EntrySet())
-                                if (merged.DeclaredNamespaces .Get(ns.Key) == null && !"xml".Equals(ns.Key))
+                                if (!merged.DeclaredNamespaces.ContainsKey(ns.Key) && !"xml".Equals(ns.Key))
                                     merged.DeclareNamespace(ns.Key, ns.Value);
                         foreach (var child in root.GetAllChildren())
                             if (child.IsElement)
@@ -398,12 +399,12 @@ public sealed class SchemaImportCompiler
                         merged.AppendChild(child);
                     SerializationParams @params = new SerializationParams();
                     @params.SetOmitXmlDeclaration(true);
-                    XdmSchemaSource @new = new XdmSchemaSource(group.FirstOrNull .SystemId, XdmSerializer.Serialize(XdmSequence.Of(merged), @params));
-                    int index = sources.IndexOf(group.FirstOrNull, StringComparison.Ordinal);
-                    sources.RemoveAll(group);
-                    sources.Add(Math.Min(index, sources.Count), @new);
+                    XdmSchemaSource @new = new XdmSchemaSource(group[0].SystemId, XdmSerializer.Serialize(XdmSequence.Of(merged), @params));
+                    int index = sources.IndexOf(group[0]);
+                    sources.RemoveAll(group.Contains);
+                    sources.Insert(Math.Min(index, sources.Count), @new);
                 }
-                catch (XdmParseException ex)
+                catch (XmlException)
                 {
                     // Leave it to the schema processor to report
                 }
@@ -463,7 +464,7 @@ public sealed class SchemaImportCompiler
             }
         }
         if (sources.IsEmpty)
-            return XdmSchemaSupport.BuiltinSchemaSet;
+            return XdmSchemaSupport.GetBuiltinSchemaSet();
         MergeInlineSchemas(sources);
         try
         {

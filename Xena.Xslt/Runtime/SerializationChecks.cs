@@ -25,17 +25,17 @@ public sealed class SerializationChecks
     /// </summary>
     private static bool IsHtml5(SerializationParams @params)
     {
-        BigDecimal version = @params.HtmlVersion;
+        BigDecimal? version = @params.HtmlVersion;
         if (version == null && @params.Version != null)
             try
             {
-                version = BigDecimal.Parse(@params.Version .Trim());
+                version = BigDecimal.Parse(@params.Version .JavaTrim());
             }
-            catch (FormatException ex)
+            catch (Exception ex) when (ex is FormatException or OverflowException)
             {
                 return false;
             }
-        return version == null || version.CompareTo(BigDecimal.ValueOf(5)) >= 0;
+        return version == null || version.Value.CompareTo(BigDecimal.ValueOf(5)) >= 0;
     }
 
     private static bool HasC1(string s)
@@ -110,9 +110,9 @@ public sealed class SerializationChecks
             bool ok;
             try
             {
-                ok = BigDecimal.Parse(@params.Version .Trim()).CompareTo(BigDecimal.One) >= 0;
+                ok = BigDecimal.Parse(@params.Version .JavaTrim()).CompareTo(BigDecimal.One) >= 0;
             }
-            catch (FormatException ex)
+            catch (Exception ex) when (ex is FormatException or OverflowException)
             {
                 ok = false;
             }

@@ -488,7 +488,7 @@ public sealed class CompiledStylesheet : XsltExecutable
             return;
         }
         ExplainNode body = parent.AddChild("body");
-        body.SetAttribute("expressions", Convert.ToString(exprs.Count));
+        body.SetAttribute("expressions", exprs.Count.ToString(CultureInfo.InvariantCulture));
         XslElement lastElement = null;
         ExplainNode instruction = null;
         foreach (var expr in exprs)
@@ -499,7 +499,7 @@ public sealed class CompiledStylesheet : XsltExecutable
                 instruction = body.AddChild("instruction");
                 instruction.SetAttribute("name", lastElement.Name .LexicalName);
                 if (lastElement.Line > 0)
-                    instruction.SetAttribute("line", Convert.ToString(lastElement.Line));
+                    instruction.SetAttribute("line", lastElement.Line.ToString(CultureInfo.InvariantCulture));
             }
             expr.Explain(instruction);
         }
@@ -510,9 +510,9 @@ public sealed class CompiledStylesheet : XsltExecutable
     {
         XslElement element = template.Element;
         if (element.Line > 0)
-            node.SetAttribute("line", Convert.ToString(element.Line));
+            node.SetAttribute("line", element.Line.ToString(CultureInfo.InvariantCulture));
         if (template.Params .IsNotEmpty)
-            node.SetAttribute("params", Convert.ToString(template.Params .Count));
+            node.SetAttribute("params", template.Params .Count.ToString(CultureInfo.InvariantCulture));
         ExplainBody(element, node);
     }
 
@@ -540,7 +540,7 @@ public sealed class CompiledStylesheet : XsltExecutable
             mode.Explain(ret, this.ExplainTemplate);
         // The named templates are kept in a hash map: sorted by name for a stable explanation
         List<XdmQName> templateNames = new(this.namedTemplates.KeySet());
-        templateNames.Sort(Comparison.Comparing(XdmQName.getEQName));
+        templateNames.Sort(static (a, b) => string.CompareOrdinal(a.EQName, b.EQName));
         foreach (var templateName in templateNames)
         {
             Template template = this.namedTemplates.Get(templateName);
@@ -552,8 +552,8 @@ public sealed class CompiledStylesheet : XsltExecutable
         {
             ExplainNode node = ret.AddChild("function");
             node.SetAttribute("name", function.Name .EQName);
-            node.SetAttribute("arity", Convert.ToString(function.Arity));
-            node.SetAttribute("pure", bool.ToString(function.IsDeterministic));
+            node.SetAttribute("arity", function.Arity.ToString(CultureInfo.InvariantCulture));
+            node.SetAttribute("pure", function.IsDeterministic ? "true" : "false");
             node.SetAttribute("run-independent", function.IsRunIndependentFunction ? "true" : "false");
             List<XPathExpr> bodyExprs = function.BodyExpressions;
             if (bodyExprs == null)
@@ -581,7 +581,7 @@ public sealed class CompiledStylesheet : XsltExecutable
         }
         // The keys are kept in a hash map: sorted by name for a stable explanation
         List<XdmQName> keyNames = new(this.keys.KeySet());
-        keyNames.Sort(Comparison.Comparing(XdmQName.getEQName));
+        keyNames.Sort(static (a, b) => string.CompareOrdinal(a.EQName, b.EQName));
         foreach (var keyName in keyNames)
             ExplainKey(keyName, this.keys.Get(keyName), ret);
         return ret;

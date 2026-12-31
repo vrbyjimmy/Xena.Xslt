@@ -33,10 +33,7 @@ public sealed class BufferedOutput : IXsltOutput
     }
 
     /// <summary>Get the number of recorded items.</summary>
-    public int Size()
-    {
-        return this.items.Count;
-    }
+    public int Count => this.items.Count;
 
     /// <summary>Get a recorded item.</summary>
     public IXdmItem Get(int index)

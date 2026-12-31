@@ -50,8 +50,8 @@ public sealed class PackageChecks
     public static string GetDeclaredVisibility(XslElement el)
     {
         string s = el.GetAttr("visibility");
-        if (s != null && !s.Trim().IsEmpty)
-            return s.Trim();
+        if (s != null && !s.JavaTrim().IsEmpty)
+            return s.JavaTrim();
         return "private";
     }
 
@@ -77,7 +77,7 @@ public sealed class PackageChecks
         }
         else
         {
-            name = el.ResolveQName(nameText.Trim(), false);
+            name = el.ResolveQName(nameText.JavaTrim(), false);
             if (name == null)
                 return null;
         }
@@ -113,7 +113,7 @@ public sealed class PackageChecks
         for (int i = 0; i < s.Length; ++i)
             if (s[i] < '0' || s[i] > '9')
                 return -1;
-        return int.Parse(s);
+        return int.Parse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public sealed class PackageChecks
             int hash = token.LastIndexOf('#');
             if (hash >= 0)
             {
-                int arity = ParseArity(token[hash + 1..]);
+                int arity = ParseArity(token[(hash + 1)..]);
                 if (arity >= 0)
                 {
                     if (arity != comp.Arity)
@@ -147,10 +147,10 @@ public sealed class PackageChecks
         if (name == null)
             return false;
         if (token.StartsWith("Q{", StringComparison.Ordinal) && token.EndsWith("}*", StringComparison.Ordinal))
-            return name.NamespaceUri .Equals(token[2..token.Length - 2].Trim());
+            return name.NamespaceUri .Equals(token[2..(token.Length - 2)].JavaTrim());
         if (token.EndsWith(":*", StringComparison.Ordinal))
         {
-            string uri = el.LookupNamespaceUri(token[0..token.Length - 2]);
+            string uri = el.LookupNamespaceUri(token[0..(token.Length - 2)]);
             return uri != null && name.NamespaceUri .Equals(uri);
         }
         if (token.StartsWith("*:", StringComparison.Ordinal))
@@ -161,7 +161,7 @@ public sealed class PackageChecks
 
     private static bool KindMatches(XslElement accept, PackageComponent comp)
     {
-        string kinds = AttrImpl(accept, "component", "").Trim();
+        string kinds = AttrImpl(accept, "component", "").JavaTrim();
         if ("*".Equals(kinds))
             return true;
         foreach (var kind in XsltNames.Tokenize(kinds))
@@ -195,7 +195,7 @@ public sealed class PackageChecks
         string all = "";
         foreach (var accept in use.GetXslChildren("accept"))
         {
-            string vis = AttrImpl(accept, "visibility", "").Trim();
+            string vis = AttrImpl(accept, "visibility", "").JavaTrim();
             if (!AcceptMatches(accept, comp))
                 continue;
             int @class = 2;
@@ -331,8 +331,8 @@ public sealed class PackageChecks
         List<ExposeRule> rules = new();
         foreach (var ex in exposes)
         {
-            string kind = AttrImpl(ex, "component", "").Trim();
-            string vis = AttrImpl(ex, "visibility", "").Trim();
+            string kind = AttrImpl(ex, "component", "").JavaTrim();
+            string vis = AttrImpl(ex, "visibility", "").JavaTrim();
             switch (kind)
             {
                 case "template" or "function" or "attribute-set" or "variable" or "mode" or "*":
@@ -401,7 +401,7 @@ public sealed class PackageChecks
                             @explicit = rule.Visibility;
                 }
             XslElement decl = comp.Element;
-            string declared = decl == null || decl.GetAttr("visibility") == null ? "" : decl.GetAttr("visibility").Trim();
+            string declared = decl == null || decl.GetAttr("visibility") == null ? "" : decl.GetAttr("visibility").JavaTrim();
             if (!@explicit.IsEmpty && !declared.IsEmpty && !IsExposePermitted(@explicit, declared))
                 throw XsltException.At(decl, "XTSE3010", "xsl:expose makes the " + comp.Label + " " + @explicit + ", which is inconsistent with its declared visibility '" + declared + "'");
             string vis = "private";
@@ -549,7 +549,7 @@ public sealed class PackageChecks
         XslElement top = start;
         while (top.Parent != null)
             top = top.Parent;
-        List<XslElement> stack = new(top);
+        List<XslElement> stack = [top];
         while (stack.IsNotEmpty)
         {
             XslElement cur = stack.RemoveLast();
@@ -576,7 +576,7 @@ public sealed class PackageChecks
         if (depth > 8)
             return null;
         int colon = name.IndexOf(':');
-        XslElement decl = FindSimpleType(el, colon >= 0 ? name[colon + 1..] : name);
+        XslElement decl = FindSimpleType(el, colon >= 0 ? name[(colon + 1)..] : name);
         if (decl == null)
             return null;
         foreach (var child in decl.ElementChildren)
@@ -608,12 +608,12 @@ public sealed class PackageChecks
     /// </summary>
     private static string? ResolveTypeSet(XslElement el, string typeIn)
     {
-        string type = typeIn.Trim();
+        string type = typeIn.JavaTrim();
         string occ = "";
         if (!type.IsEmpty && "?*+".IndexOf(type[type.Length - 1], StringComparison.Ordinal) >= 0)
         {
-            occ = type[type.Length - 1..];
-            type = type[0..type.Length - 1].Trim();
+            occ = type[(type.Length - 1)..];
+            type = type[0..(type.Length - 1)].JavaTrim();
         }
         if (type.StartsWith("xs:", StringComparison.Ordinal))
             return type + occ;
@@ -623,7 +623,7 @@ public sealed class PackageChecks
         List<string> members = InlineUnionMembers(el, type, 0);
         if (members == null)
             return null;
-        members.Sort(string.compareTo);
+        members.Sort(string.CompareOrdinal);
         return "union(" + string.Join(",", members) + ")" + occ;
     }
 
@@ -662,7 +662,7 @@ public sealed class PackageChecks
 
     private static string NewEachTime(XslElement el)
     {
-        return (AttrImpl(el, "new-each-time", "maybe").Trim()) switch
+        return (AttrImpl(el, "new-each-time", "maybe").JavaTrim()) switch
         {
             "yes" or "true" or "1" => "yes",
                 "no" or "false" or "0" => "no",
@@ -673,7 +673,7 @@ public sealed class PackageChecks
     private static bool Flag(XslElement el, string attr)
     {
         string s = el.GetAttr(attr);
-        return s != null && XsltNames.IsXsltTrue(s.Trim());
+        return s != null && XsltNames.IsXsltTrue(s.JavaTrim());
     }
 
 
@@ -704,7 +704,7 @@ public sealed class PackageChecks
         foreach (var ci in template.GetXslChildren("context-item"))
         {
             if (ci.GetAttr("use") != null)
-                use = ci.GetAttr("use").Trim();
+                use = ci.GetAttr("use").JavaTrim();
             if (ci.GetAttr("as") != null)
                 @as = NormType(ci.GetAttr("as"));
         }
@@ -809,8 +809,8 @@ public sealed class PackageChecks
                     if (token.StartsWith("#", StringComparison.Ordinal))
                         continue;
                     XdmQName mode = decl.ResolveQName(token, false);
-                    PackageComponent target = byName.Get(PackageComponent.GetSymbolicName("mode", mode, 0));
-                    if (target == null || (!"public".Equals(target.Visibility) && !"abstract".Equals(target.Visibility)))
+                    PackageComponent modeTarget = byName.Get(PackageComponent.GetSymbolicName("mode", mode, 0));
+                    if (modeTarget == null || (!"public".Equals(modeTarget.Visibility) && !"abstract".Equals(modeTarget.Visibility)))
                         throw XsltException.At(decl, "XTSE3060", "The mode '" + token + "' cannot be overridden: it is not public or abstract in the used package");
                 }
             CheckNoApplyImports(decl);
@@ -852,7 +852,7 @@ public sealed class PackageChecks
 
         foreach (var accept in use.GetXslChildren("accept"))
         {
-            string vis = AttrImpl(accept, "visibility", "").Trim();
+            string vis = AttrImpl(accept, "visibility", "").JavaTrim();
             bool allWild = true;
             bool matchedAny = false;
             foreach (var token in XsltNames.Tokenize(AttrImpl(accept, "names", "")))
@@ -909,7 +909,7 @@ public sealed class PackageChecks
                 if (comp != null && !child.IsXsl("param"))
                 {
                     string vis = child.GetAttr("visibility");
-                    if (vis != null && "abstract".Equals(vis.Trim()))
+                    if (vis != null && "abstract".Equals(vis.JavaTrim()))
                         throw XsltException.At(child, "XTSE3080", "A top-level package cannot declare the abstract " + comp.Label);
                 }
             }

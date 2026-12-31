@@ -134,7 +134,7 @@ public sealed class ContentOutput : IXsltOutput
     private void RenameElementPrefix()
     {
         XdmQName old = this.parent.Name;
-        Dictionary<string, string> declared = this.parent.DeclaredNamespaces;
+        var declared = this.parent.GetDeclaredNamespaces();
         string @base = old.Prefix .IsEmpty ? "ns" : old.Prefix;
         int n = 0;
         string newText;
@@ -143,7 +143,7 @@ public sealed class ContentOutput : IXsltOutput
             newText = @base + "_" + n++;
         } while (declared.ContainsKey(newText));
         IXdmNode @new = IXdmNode.CreateElement(new XdmQName(old.NamespaceUri, old.LocalName, newText));
-        foreach (var entry in declared.EntrySet())
+        foreach (var entry in declared)
             if (!entry.Key .Equals(old.Prefix))
                 @new.DeclareNamespace(entry.Key, entry.Value);
         @new.DeclareNamespace(newText, old.NamespaceUri);
@@ -197,7 +197,7 @@ public sealed class ContentOutput : IXsltOutput
     {
         switch (node.Kind)
         {
-            case Document:
+            case XdmNodeKind.Document:
             {
                 NodeCopier.CopyUnparsedEntities(node, this.parent);
                 int children = node.ChildCount;
@@ -205,20 +205,20 @@ public sealed class ContentOutput : IXsltOutput
                     AppendNode(node.GetChildAtIndex(i), false);
                 break;
             }
-            case Attribute:
+            case XdmNodeKind.Attribute:
                 AddAttributeImpl(node, @new);
                 break;
-            case Namespace:
+            case XdmNodeKind.Namespace:
                 AddNamespace(node);
                 break;
-            case Text:
-                if (node.IsDisableOutputEscaping)
+            case XdmNodeKind.Text:
+                if (node.DisableOutputEscaping)
                 {
                     // Kept as a node of its own, so that the flag is not merged away
                     if (!node.Value .IsEmpty)
                     {
                         IXdmNode text = IXdmNode.CreateText(node.Value);
-                        text.SetDisableOutputEscaping(true);
+                        text.DisableOutputEscaping = true;
                         this.parent.AppendChild(text);
                         this.lastText = null;
                         this.hasChildren = true;
@@ -402,7 +402,13 @@ public sealed class ContentOutput : IXsltOutput
     /// </summary>
     private sealed class DocumentContent : IXsltOutput
     {
+        private readonly ContentOutput outer;
         private bool atomic;
+
+        internal DocumentContent(ContentOutput outer)
+        {
+            this.outer = outer;
+        }
 
         internal ContentOutput Outer => this.outer;
 
@@ -417,10 +423,10 @@ public sealed class ContentOutput : IXsltOutput
         {
             if (item is IXdmNode node && (node.IsAttribute || node.Kind == XdmNodeKind.Namespace))
                 throw new XPathException("XTDE0420", "An attribute or namespace node cannot be added to a document node");
-            this.lastAtomic = this.atomic;
+            this.outer.lastAtomic = this.atomic;
             this.outer.Append(item);
-            this.atomic = this.lastAtomic;
-            this.lastAtomic = false;
+            this.atomic = this.outer.lastAtomic;
+            this.outer.lastAtomic = false;
         }
 
         public void AppendNew(IXdmNode node)
@@ -451,7 +457,7 @@ public sealed class ContentOutput : IXsltOutput
         {
             // The content of the document node replaces it
             this.lastAtomic = false;
-            return new DocumentContent();
+            return new DocumentContent(this);
         }
     }
 

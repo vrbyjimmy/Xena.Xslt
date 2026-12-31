@@ -43,10 +43,7 @@ public sealed class SequenceOutput : IXsltOutput
     }
 
     /// <summary>Get the number of items collected so far.</summary>
-    public int Size()
-    {
-        return this.items.Count;
-    }
+    public int Count => this.items.Count;
 
     /// <summary>Build the sequence of the collected items.</summary>
     public XdmSequence Sequence => this.items.Build();

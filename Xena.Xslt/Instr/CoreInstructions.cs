@@ -49,7 +49,7 @@ public sealed class CoreInstructions
                     break;
             }
         List<AbstractXslNode> siblings = parent.Children;
-        int index = siblings.IndexOf(text, StringComparison.Ordinal);
+        int index = siblings.IndexOf(text);
         if (index + 1 < siblings.Count && siblings.Get(index + 1) is XslElement next && next.IsInXslNamespace)
         {
             string s = next.LocalName;
@@ -308,7 +308,7 @@ public sealed class CoreInstructions
             if (declared.IsNotEmpty)
                 element.DeclareSharedNamespaces(declared);
             if (@base != null)
-                element.SetBaseUri(@base);
+                element.BaseUri = @base;
             ContentOutput content = ContentOutput.CreateFor(element, rtOut, !noInherit && validation == null);
             if (sets.IsNotEmpty)
                 rtCtx.Engine .ApplyAttributeSets(sets, rtCtx, content);
@@ -354,9 +354,9 @@ public sealed class CoreInstructions
         if (el.IsInXslNamespace)
         {
             string local = el.LocalName;
-            IInstructionCompiler compiler = ctx.Compiler .Registry .GetInstructionCompiler(local);
+            InstructionCompiler compiler = ctx.Compiler .Registry .GetInstructionCompiler(local);
             if (compiler != null)
-                return compiler.Compile(ctx, el);
+                return compiler(ctx, el);
             // XSLT 3.0 section 3.10: without xsl:fallback children an unknown
             // instruction is a static error even in forwards compatible mode
             if (!XsltElementSpecs.IsKnown(local) && el.IsForwardsCompatible && !el.GetXslChildren("fallback").IsEmpty)

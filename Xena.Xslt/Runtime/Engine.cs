@@ -141,9 +141,9 @@ public sealed class Engine
         DynamicContext dyn = new DynamicContext(sc);
         dyn.SetHost(this);
         if (request.CurrentDateTime != null)
-            dyn.SetCurrentDateTime(request.CurrentDateTime);
+            dyn.SetCurrentDateTime(request.CurrentDateTime.Value);
         dyn.SetInterrupt(request.Interrupt);
-        dyn.SetResourceResolver(new StrippingResolver(request.Resolver));
+        dyn.SetResourceResolver(new StrippingResolver(this, request.Resolver));
         dyn.SetParseXmlEntityResolver(request.ParseXmlEntityResolver);
         dyn.SetContextGlobalVariableResolver(this.ResolveGlobal);
         string outputUri = request.BaseOutputUri;
@@ -160,17 +160,19 @@ public sealed class Engine
     /// </summary>
     private sealed class StrippingResolver : IResourceResolver
     {
+        private readonly Engine engine;
         private readonly IResourceResolver @delegate;
 
-        internal StrippingResolver(IResourceResolver? @delegate)
+        internal StrippingResolver(Engine engine, IResourceResolver? @delegate)
         {
+            this.engine = engine;
             this.@delegate = @delegate;
         }
 
         public IXdmNode? ResolveDocument(ResourceUri uri)
         {
             IXdmNode doc = this.@delegate == null ? null : this.@delegate.ResolveDocument(uri);
-            return doc == null ? null : StripWhitespace(doc);
+            return doc == null ? null : this.engine.StripWhitespace(doc);
         }
 
         /// <summary>
@@ -188,13 +190,13 @@ public sealed class Engine
         }
 
 
-        public List < IXdmItem>? ResolveCollection(ResourceUri uri)
+        public IReadOnlyList<IXdmItem>? ResolveCollection(ResourceUri uri)
         {
             return this.@delegate == null ? null : this.@delegate.ResolveCollection(uri);
         }
 
 
-        public List<string>? ResolveUriCollection(ResourceUri uri)
+        public IReadOnlyList<string>? ResolveUriCollection(ResourceUri uri)
         {
             return this.@delegate == null ? null : this.@delegate.ResolveUriCollection(uri);
         }
@@ -307,7 +309,7 @@ public sealed class Engine
     {
         XdmQName name = def.Name;
         string visibility = def.Element .GetAttr("visibility");
-        if (visibility != null && "abstract".Equals(visibility.Trim()))
+        if (visibility != null && "abstract".Equals(visibility.JavaTrim()))
             throw XsltException.At(def.Element, "XTDE3052", "The abstract variable $" + name.EQName + " was not overridden");
         XsltContext ctx = CreateRootContext().WithState(XsltState.Empty);
         // A global of a used library package has no global context item
@@ -405,9 +407,9 @@ public sealed class Engine
             PackageUnit unit = this.sheet.Packages
                 .GetUnitForScope(dyn.StaticContext .FunctionLibrary);
             Dictionary<XdmQName, VariableDef> own = this.sheet.PackageGlobals().Get(unit);
-            VariableDef def = own == null ? null : own.Get(name);
-            if (def != null)
-                return GetOriginalValue(def);
+            VariableDef ownDef = own == null ? null : own.Get(name);
+            if (ownDef != null)
+                return GetOriginalValue(ownDef);
         }
         VariableDef def = this.sheet.Globals().Get(name);
         // A non-static declaration with higher import precedence than a static
@@ -476,7 +478,7 @@ public sealed class Engine
     {
         if (start == 0)
             return 0;
-        int pos = Arrays.BinarySearch(indexes, start);
+        int pos = Array.BinarySearch(indexes, start);
         return pos >= 0 ? pos : -pos - 1;
     }
 
@@ -524,7 +526,7 @@ public sealed class Engine
         // Optimisation: a pattern that reads only the node kind (@*|node(), *, text()) is not matched;
         // the cancellation check of _findRule stands for its own
         if (kindMask != 0 && this.expressionTraceListener == null)
-            return item is IXdmNode node && (kindMask & (1 << NodeTestMatcher.GetKind(node).Ordinal())) != 0;
+            return item is IXdmNode node && (kindMask & (1 << (int)NodeTestMatcher.GetKind(node))) != 0;
         return IsPatternMatch(rule, mode, item, ctx);
     }
 
@@ -581,7 +583,7 @@ public sealed class Engine
         int start = 0;
         if (after != null)
         {
-            start = rules.IndexOf(after, StringComparison.Ordinal) + 1;
+            start = rules.IndexOf(after) + 1;
             if (start == 0)
                 return null;
         }
@@ -662,7 +664,7 @@ public sealed class Engine
 
         protected override XdmSequence Compute(VariableFrame holder)
         {
-            XdmSequence supplied = this.source;
+            XdmSequence supplied = this.source.Get();
             XsltContext ctx = this.ctx.WithFrame(holder);
             try
             {
@@ -714,7 +716,7 @@ public sealed class Engine
         // Optimisation: the context of the body is created once, with the frame of the parameters
         // (they share the layout of the body), so binding them changes the frame in place
         VariableFrameLayout layout = declared.IsEmpty ? null
-            : declared.FirstOrNull .SlotOrThrow .Layout;
+            : declared[0].SlotOrThrow .Layout;
         XsltContext ctx = absentFocus ? caller.ForCall(null, 0, 0, state, layout)
                                                                         : caller.ForCall(item, position, size, state, layout);
         foreach (var param in template.Params)
@@ -821,7 +823,7 @@ public sealed class Engine
     /// </summary>
     private void ApplyToChildren(IXdmNode node, bool attributes, Mode mode, XsltContext ctx, List<ParamValue> @params, IXsltOutput @out)
     {
-        int attributesCount = attributesFlag ? node.AttributeCount : 0;
+        int attributesCount = attributes ? node.AttributeCount : 0;
         int children = node.ChildCount;
         // Optimisation: sized exactly, so the buffer neither grows nor is copied when the sequence is
         // built (the walk of the built-in rules runs this for every element)
@@ -1122,7 +1124,7 @@ public sealed class Engine
     public void CallTemplate(XsltContext caller, Template template, List<ParamValue> @params, IXsltOutput @out)
     {
         string visibility = template.Element .GetAttr("visibility");
-        if (visibility != null && "abstract".Equals(visibility.Trim()))
+        if (visibility != null && "abstract".Equals(visibility.JavaTrim()))
             throw new XPathException("XTDE3052", "The abstract template " + template.Name .EQName + " was not overridden");
         XsltState state = caller.State .ForTemplateCall();
         IXsltTraceListener trace = this.traceListener;
@@ -1166,7 +1168,7 @@ public sealed class Engine
         foreach (var decl in set.Decls())
         {
             string visibility = decl.Element.GetAttr("visibility");
-            if (visibility != null && "abstract".Equals(visibility.Trim()))
+            if (visibility != null && "abstract".Equals(visibility.JavaTrim()))
                 throw new XPathException("XTDE3052", "The abstract attribute set " + name.EQName + " was not overridden");
             foreach (var use in decl.Uses)
                 ApplyAttributeSet(use, ctx, @out, active);
@@ -1215,13 +1217,13 @@ public sealed class Engine
     private static void AddToIndex(Dictionary<object, List<IXdmNode>> index, object key, IXdmNode node)
     {
         List<IXdmNode> list = index.ComputeIfAbsent(key, k => new());
-        if (list.IsEmpty || list.Last != node)
+        if (list.IsEmpty || list[^1] != node)
             list.Add(node);
     }
 
     private static bool IsBackwardsCompatibleKey(List<KeyDefinition> defs)
     {
-        return !defs.First .IsComposite && defs.ContainsAny(KeyDefinition.isXslt10);
+        return !defs[0].IsComposite && defs.ContainsAny(d => d.IsXslt10);
     }
 
 
@@ -1277,7 +1279,7 @@ public sealed class Engine
     /// </summary>
     private static List<IXdmNode>? GetKeyCandidatesFromNames(List<KeyDefinition> defs, IXdmNode root)
     {
-        if (!(root is XdmDocumentNode doc) || doc.IsStreamed)
+        if (root is not XdmDocumentNode doc)
             return null;
         List<XdmQName> elementNames = new();
         List<XdmQName> attributeNames = new();
@@ -1294,10 +1296,10 @@ public sealed class Engine
                     attributeNames.Add(name);
         }
         // Distinct names give disjoint lists, each in document order
-        List<List<IXdmNode>> lists = new();
+        List<IReadOnlyList<IXdmNode>> lists = new();
         foreach (var name in elementNames)
         {
-            List<IXdmNode> nodes = doc.GetElementsByName(name);
+            var nodes = doc.GetElementsByName(name);
             if (nodes == null)
                 return null;
             if (!nodes.IsEmpty)
@@ -1305,7 +1307,7 @@ public sealed class Engine
         }
         foreach (var name in attributeNames)
         {
-            List<IXdmNode> nodes = doc.GetAttributesByName(name);
+            var nodes = doc.GetAttributesByName(name);
             if (nodes == null)
                 return null;
             if (!nodes.IsEmpty)
@@ -1314,11 +1316,11 @@ public sealed class Engine
         if (lists.IsEmpty)
             return [];
         if (lists.Count == 1)
-            return lists.First;
+            return [.. lists[0]];
         List<IXdmNode> ret = new();
         foreach (var nodes in lists)
             ret.AddAll(nodes);
-        ret.Sort(Comparison.Comparing(IXdmNode.getOrder));
+        ret.Sort(static (a, b) => a.Order.CompareTo(b.Order));
         return ret;
     }
 
@@ -1376,10 +1378,10 @@ public sealed class Engine
     private Dictionary<object, XdmSequence> BuildKeyIndex(List<KeyDefinition> defs, IXdmNode root, XsltContext ctx)
     {
         Dictionary<object, List<IXdmNode>> ret = new();
-        string collationText = defs.First .Collation;
+        string collationText = defs[0].Collation;
         ICollation collation = CollationRegistry.CodepointUri.Equals(collationText) ? null
             : CollationRegistry.GetCollationOrThrow(collationText);
-        bool composite = defs.First .IsComposite;
+        bool composite = defs[0].IsComposite;
         bool asStrings = IsBackwardsCompatibleKey(defs);
         XsltContext useCtx = CreateRootContext().WithState(XsltState.Empty);
         // Optimisation: candidates from the document's name index where every match pattern ends in an
@@ -1448,12 +1450,6 @@ public sealed class Engine
         }
         if (defs == null)
             throw new XPathException("XTDE1260", "There is no key named " + name.EQName);
-        // Building the index would read the whole document, of which a streamed
-        // one holds only a part (go-xslt raises the same run-time error)
-        if (root is XdmDocumentNode doc && doc.IsStreamed)
-            throw new XPathException("XTSE3430", "The key " +
-                name.EQName +
-                " cannot be used over a document that is read as a stream");
         KeyIndexId id = new KeyIndexId(name, root, unit);
         Dictionary<object, XdmSequence> index = this.keyIndexes.Get(id);
         if (index == null)
@@ -1470,10 +1466,10 @@ public sealed class Engine
             }
             this.keyIndexes.Put(id, index);
         }
-        string collationText = defs.First .Collation;
+        string collationText = defs[0].Collation;
         ICollation collation = CollationRegistry.CodepointUri.Equals(collationText) ? null
             : CollationRegistry.GetCollationOrThrow(collationText);
-        return new KeyLookup(name, root, callerSC, index, collation, defs.First .IsComposite, IsBackwardsCompatibleKey(defs));
+        return new KeyLookup(name, root, callerSC, index, collation, defs[0].IsComposite, IsBackwardsCompatibleKey(defs));
     }
 
     /// <summary>
@@ -1572,7 +1568,7 @@ public sealed class Engine
         if (hash >= 0)
         {
             docUri = uriText[0..hash];
-            fragment = uriText[hash + 1..];
+            fragment = uriText[(hash + 1)..];
         }
         IXdmNode doc;
         string key = "fn:doc#" + docUri;
@@ -1611,12 +1607,12 @@ public sealed class Engine
             if (cur.IsElement)
             {
                 IXdmNode xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
-                if (xmlId != null && fragment.Equals(xmlId.Value .Trim()))
+                if (xmlId != null && fragment.Equals(xmlId.Value .JavaTrim()))
                     return cur;
                 for (int i = 0; i < cur.AttributeCount; ++i)
                 {
                     IXdmNode attr = cur.GetAttributeAtIndex(i);
-                    if (attr.IdKind != XdmIdKind.None && fragment.Equals(attr.Value .Trim()))
+                    if (attr.IdKind != XdmIdKind.None && fragment.Equals(attr.Value .JavaTrim()))
                         return cur;
                 }
             }
@@ -1657,7 +1653,7 @@ public sealed class Engine
     public List<XsltMessage> Messages => this.messages.Clone;
 
     /// <summary>Get the texts of the recorded messages.</summary>
-    public List<string> MessageTexts => this.messages.GetAllMapped(XsltMessage.text);
+    public List<string> MessageTexts => this.messages.GetAllMapped(m => m.Text);
 
     /// <summary>Record a secondary result.</summary>
     public void AddSecondaryResult(XsltTransformResult. SecondaryResult result)

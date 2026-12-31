@@ -178,7 +178,7 @@ public sealed class FunctionPurity
                                                                                                       FunctionDef def = x.Site
                                                                                                           .GetFunction(lib, x.Name, x.Args .Count);
                                                                                                       return def != null &&
-                                                                                                          def.Impl is UserFunction called &&
+                                                                                                          def.Impl.Target is UserFunction called &&
                                                                                                           runIndependentFunction(called);
                                                                                                   });
     }
@@ -206,9 +206,9 @@ public sealed class FunctionPurity
                 if (def == null)
                     return false;
                 XPathFunction impl = def.Impl;
-                if (impl is UserFunction called)
+                if (impl.Target is UserFunction called)
                     return IsPureRecursive(called, decided, depth + 1);
-                return impl.IsDeterministic;
+                return XPathFunctionTraits.IsDeterministic(impl);
             });
             if (!pure)
                 break;
@@ -249,7 +249,7 @@ public sealed class FunctionPurity
                 FunctionLibrary lib = @static.FunctionLibrary;
                 if (!ExprWalker.IsFocusIndependent(expr.Expression, x => IsBuiltIn(x, lib), x => {
                     FunctionDef def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
-                    return def != null && def.Impl .IsDeterministic;
+                    return def != null && XPathFunctionTraits.IsDeterministic(def.Impl);
                 }))
                 {
                     invariant = false;
@@ -279,7 +279,7 @@ public sealed class FunctionPurity
                 // conditions on variables and calls
                 bool runIndependent = true;
                 foreach (var expr in exprs)
-                    if (!IsRunIndependentExpr(expr, UserFunction.isRunIndependent))
+                    if (!IsRunIndependentExpr(expr, f => f.IsRunIndependentFunction))
                     {
                         runIndependent = false;
                         break;

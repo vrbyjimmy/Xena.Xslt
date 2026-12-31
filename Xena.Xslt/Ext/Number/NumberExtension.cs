@@ -13,6 +13,6 @@ public sealed class NumberExtension : IXsltExtension
     /// <summary>Register the compiler of the xsl:number instruction.</summary>
     public void Register(XsltExtensionRegistry registry)
     {
-        registry.RegisterInstruction("number", NumberInstruction.compile);
+        registry.RegisterInstruction("number", NumberInstruction.Compile);
     }
 }

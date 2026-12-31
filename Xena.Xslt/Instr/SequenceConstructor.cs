@@ -22,7 +22,7 @@ public sealed class SequenceConstructor : IInstruction
 
     /// <summary>Create a sequence constructor from its instructions.</summary>
     public SequenceConstructor(AbstractXslNode? location, List<IInstruction> instructions)
-        : this(location, instructions.ToArray(new IInstruction[0]))
+        : this(location, instructions.ToArray())
     {
     }
 
@@ -38,10 +38,7 @@ public sealed class SequenceConstructor : IInstruction
     public bool IsEmpty => this.instructions.Length == 0;
 
     /// <summary>Get the number of instructions.</summary>
-    public int Size()
-    {
-        return this.instructions.Length;
-    }
+    public int Count => this.instructions.Length;
 
     /// <summary>Get the instruction at an index.</summary>
     public IInstruction Get(int index)

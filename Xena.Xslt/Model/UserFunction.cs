@@ -38,7 +38,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     private bool deterministic;
     // The values of the calls of a run-independent function by the memo key of their arguments,
     // shared by all runs of the stylesheet; null unless the function is run-independent
-    private Dictionary<List<object>, RunIndependentValue> runIndependentValues;
+    private System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue> runIndependentValues;
     private SequenceConstructor body = SequenceConstructor.Empty;
     private bool memoize;
 
@@ -153,7 +153,7 @@ public sealed class UserFunction : IXPathFunctionTraits
 
         public override int GetHashCode()
         {
-            return RuntimeHelpers.GetHashCode(node);
+            return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(node);
         }
     }
 
@@ -163,7 +163,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     /// types never share an entry) and for each node its identity. Two calls
     /// with equal keys get the cached result.
     /// </summary>
-    private static List<object>? GetMemoKey(List<XdmSequence> args, bool atomicOnly)
+    private static ArrayKey? GetMemoKey(List<XdmSequence> args, bool atomicOnly)
     {
         List<object> ret = new();
         foreach (var arg in args)
@@ -175,16 +175,16 @@ public sealed class UserFunction : IXPathFunctionTraits
                     // A value of a schema type is not told apart from its primitive type by the key
                     if (atomicOnly && atomic.SchemaType != null)
                         return null;
-                    items.Add(atomic.Type .QualifiedName + " " + AtomicComparator.GetMapKey(atomic));
+                    items.Add(new ArrayKey([atomic.Type.QualifiedName, AtomicComparator.GetMapKey(atomic)]));
                 }
                 else
                     if (!atomicOnly && item is IXdmNode node)
                         items.Add(new NodeKey(node));
                     else
                         return null;
-            ret.Add(items);
+            ret.Add(new ArrayKey(items.ToArray()));
         }
-        return ret;
+        return new ArrayKey(ret.ToArray());
     }
 
     /// <summary>
@@ -208,7 +208,7 @@ public sealed class UserFunction : IXPathFunctionTraits
 
     private XsltException.FunctionFrameInfo GetFunctionFrame()
     {
-        return new FunctionFrame(this.name, Arity, this.element.Module .Uri, this.element.Line, this.element.Column);
+        return new XsltException.FunctionFrameInfo(this.name, Arity, this.element.Module .Uri, this.element.Line, this.element.Column);
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         // Optimisation: the context of the body is created once, with the frame of the parameters
         // (they share the layout of the body), so binding them changes the frame in place
-        XsltContext ctx = caller.ForCall(null, 0, 0, caller.State .ForFunctionCall(), this.@params.IsEmpty ? null : this.@params.FirstOrNull .SlotOrThrow .Layout);
+        XsltContext ctx = caller.ForCall(null, 0, 0, caller.State .ForFunctionCall(), this.@params.IsEmpty ? null : this.@params[0].SlotOrThrow .Layout);
         for (int i = 0; i < this.@params.Count; ++i)
             ctx = ctx.WithSlotValue(this.@params.Get(i).SlotOrThrow, args.Get(i));
         SequenceOutput @out = new SequenceOutput();
@@ -264,11 +264,11 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         if (this.memoize)
         {
-            List<object> key = GetMemoKey(args, false);
+            ArrayKey key = GetMemoKey(args, false);
             if (key != null)
             {
-                Dictionary<List<object>, XdmSequence> memo = caller.Engine
-                    .GetRunData(this, () => new Dictionary<object, object>());
+                Dictionary<ArrayKey, XdmSequence> memo = caller.Engine
+                    .GetRunData(this, () => new Dictionary<ArrayKey, XdmSequence>());
                 XdmSequence cached = memo.Get(key);
                 if (cached != null)
                     return cached;
@@ -293,7 +293,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         if ("abstract".Equals(this.visibility))
             throw new XPathException("XTDE3052", "The abstract function " + this.name.EQName + "#" + Arity + " was not overridden");
-        Dictionary<List<object>, RunIndependentValue> keptValues = this.runIndependentValues;
+        System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue> keptValues = this.runIndependentValues;
         // A run with a trace listener reports every call it makes, independent of earlier runs
         if (keptValues != null && caller.Engine .TraceListener == null)
         {
@@ -301,7 +301,7 @@ public sealed class UserFunction : IXPathFunctionTraits
             // value in every run of the stylesheet with the same implicit timezone and default language
             // (SchXslt2 calls schxslt:numeric-severity ('info') at hundreds of call sites, each reached
             // about once per transformation); an error is not kept
-            List<object> key = GetMemoKey(args, true);
+            ArrayKey key = GetMemoKey(args, true);
             if (key != null)
             {
                 // The run-wide settings, from the pattern context, which is never created anew

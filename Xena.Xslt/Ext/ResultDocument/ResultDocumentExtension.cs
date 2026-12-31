@@ -87,7 +87,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
             XslElement el = Element;
             if (this.format != null)
             {
-                string format = this.format.Evaluate(ctx).Trim();
+                string format = this.format.Evaluate(ctx).JavaTrim();
                 if (!format.IsEmpty)
                 {
                     XdmQName name = el.ResolveQName(format, false);
@@ -122,7 +122,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
         {
             if (this.parameterDocument == null)
                 return;
-            string href = this.parameterDocument.Evaluate(ctx).Trim();
+            string href = this.parameterDocument.Evaluate(ctx).JavaTrim();
             if (href.IsEmpty)
                 return;
             XslElement el = Element;
@@ -185,7 +185,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
             {
                 string param = entry.Key;
                 string value = entry.Value .Evaluate(ctx);
-                string trimmed = value.Trim();
+                string trimmed = value.JavaTrim();
                 if (BooleanParams.Contains(param) && !XsltNames.IsXsltBooleanLexical(trimmed))
                     throw new XPathException("SEPM0016", "Invalid value '" + value + "' for the serialization parameter " + param);
                 if ("standalone".Equals(param) && !"omit".Equals(trimmed) && !XsltNames.IsXsltBooleanLexical(trimmed))
@@ -227,7 +227,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
                     if (child.IsElement)
                     {
                         XdmQName name = child.Name;
-                        if (!name.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant(CultureInfo.Root)))
+                        if (!name.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant()))
                             return SerializationParams.MethodHtml;
                         if (NsXhtml.Equals(name.NamespaceUri) && "html".Equals(name.LocalName))
                             return SerializationParams.MethodXhtml;
@@ -296,7 +296,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
             }
             else
                 this.body.Execute(ctx.With(SecondaryOutput, null), target);
-            engine.SealPrincipalOutput(target is BufferedOutput buffer ? buffer.Count : 0);
+            engine.SealPrincipalOutput(target is BufferedOutput targetBuffer ? targetBuffer.Count : 0);
         }
 
         /// <summary>
@@ -311,7 +311,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
         {
             SerializationParams @params = def.CreateSerializationParams(method);
             foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
-                customizer.Customize(sheet, def, @params);
+                customizer(sheet, def, @params);
             SerializationChecks.Check(@params, tree);
             string separator = def.GetValue("item-separator");
             bool serializeRaw = tree == null || (separator != null && !"#absent".Equals(separator));
@@ -345,7 +345,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
                 throw new XPathException("XTDE1480", "xsl:result-document is not allowed in temporary output state");
             Engine engine = ctx.Engine;
             OutputDefinition def = GetEffectiveDefinition(ctx);
-            string href = this.href == null ? "" : this.href.Evaluate(ctx).Trim();
+            string href = this.href == null ? "" : this.href.Evaluate(ctx).JavaTrim();
             if (href.IsEmpty)
             {
                 WritePrincipal(ctx, @out, def);
@@ -452,7 +452,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
             Avt avt = entry.Value;
             if (avt.IsConstant && (BooleanParams.Contains(entry.Key) || "html-version".Equals(entry.Key)))
             {
-                string value = avt.ConstantValue .Trim();
+                string value = avt.ConstantValue .JavaTrim();
                 if (BooleanParams.Contains(entry.Key) ? !XsltNames.IsXsltBooleanLexical(value)
                                                                                                               : !ResultDocumentInstruction.IsDecimal(value))
                     throw XsltException.At(el, "XTSE0020", "Invalid value '" + avt.ConstantValue + "' for the attribute " + entry.Key);

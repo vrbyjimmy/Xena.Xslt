@@ -7,5 +7,5 @@ namespace Xena.Xslt.Ext.Merge;
 /// The current merge group (XSLT 3.0 section 15.6): all items of the group and
 /// the items per named merge source.
 /// </summary>
-public sealed record MergeGroup(XdmSequence Items, Dictionary<string, XdmSequence> BySource)
+public sealed record MergeGroup(XdmSequence Items, IReadOnlyDictionary<string, XdmSequence> BySource)
 {}

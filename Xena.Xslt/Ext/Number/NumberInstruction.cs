@@ -54,7 +54,7 @@ public sealed class NumberInstruction : AbstractInstruction
     private sealed class CountMemo
     {
         internal Dictionary<IXdmNode, int[]> siblingPrefix = new();
-        internal Dictionary<IXdmNode, Dictionary<List<IXdmNode>, int[]>> listPrefix = new();
+        internal Dictionary<IXdmNode, Dictionary<IReadOnlyList<IXdmNode>, int[]>> listPrefix = new();
     }
 
     /// <summary>
@@ -87,10 +87,13 @@ public sealed class NumberInstruction : AbstractInstruction
         }
     }
 
-    private static readonly string[] [] ForbiddenPatternFunctions = { { "current-group", "XTSE1060" },
-                                                                                                                                      { "current-grouping-key", "XTSE1070" },
-                                                                                                                                      { "current-merge-group", "XTSE3470" },
-                                                                                                                                      { "current-merge-key", "XTSE3500" } };
+    private static readonly string[][] ForbiddenPatternFunctions =
+    [
+        ["current-group", "XTSE1060"],
+        ["current-grouping-key", "XTSE1070"],
+        ["current-merge-group", "XTSE3470"],
+        ["current-merge-key", "XTSE3500"],
+    ];
 
     /// <summary>The start-at syntax of XSLT 3.0 section 12.1 (XML whitespace).</summary>
     private static readonly Regex StartAt = new("^-?[0-9]+([ \\t\\n\\r]+-?[0-9]+)*\\z", RegexOptions.CultureInvariant);
@@ -159,10 +162,10 @@ public sealed class NumberInstruction : AbstractInstruction
             return false;
         switch (node.Kind)
         {
-            case Element:
-            case Attribute:
-            case ProcessingInstruction:
-            case Namespace:
+            case XdmNodeKind.Element:
+            case XdmNodeKind.Attribute:
+            case XdmNodeKind.ProcessingInstruction:
+            case XdmNodeKind.Namespace:
                 return node.Name .Equals(target.Name);
             default:
                 return true;
@@ -239,12 +242,12 @@ public sealed class NumberInstruction : AbstractInstruction
     }
 
     /// <summary>The elements of some names from the name index of a document.</summary>
-    private static List<List<IXdmNode>>? GetElementLists(XdmDocumentNode doc, List<XdmQName> names)
+    private static List<IReadOnlyList<IXdmNode>>? GetElementLists(XdmDocumentNode doc, List<XdmQName> names)
     {
-        List<List<IXdmNode>> ret = new();
+        List<IReadOnlyList<IXdmNode>> ret = new();
         foreach (var name in names)
         {
-            List<IXdmNode> nodes = doc.GetElementsByName(name);
+            var nodes = doc.GetElementsByName(name);
             if (nodes == null)
                 return null;
             ret.Add(nodes);
@@ -312,9 +315,9 @@ public sealed class NumberInstruction : AbstractInstruction
     /// <code>i</code> elements of the list that match count. The list belongs to
     /// the current numbering of the document, so it is kept by identity.
     /// </summary>
-    private int[] GetListPrefix(Counting c, List<IXdmNode> nodes)
+    private int[] GetListPrefix(Counting c, IReadOnlyList<IXdmNode> nodes)
     {
-        Dictionary<List<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.ComputeIfAbsent(c.doc, k => new());
+        Dictionary<IReadOnlyList<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.ComputeIfAbsent(c.doc, k => new(ReferenceEqualityComparer.Instance));
         int[] ret = lists.Get(nodes);
         if (ret == null)
         {
@@ -344,10 +347,10 @@ public sealed class NumberInstruction : AbstractInstruction
         if (names == null)
             return -1;
         IXdmNode parent = node.Parent;
-        List<List<IXdmNode>> lists = new();
+        List<IReadOnlyList<IXdmNode>> lists = new();
         foreach (var name in names)
         {
-            List<IXdmNode> siblings = c.doc.GetChildElementsByName(parent, name);
+            var siblings = c.doc.GetChildElementsByName(parent, name);
             if (siblings == null)
                 return -1;
             lists.Add(siblings);
@@ -439,7 +442,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// matching count, up to and including the innermost node matching from (or
     /// the root), each numbered by its sibling index, outermost first.
     /// </summary>
-    private List<BigInteger> CountMultiple(Counting c)
+    private List<BigInteger?> CountMultiple(Counting c)
     {
         List<IXdmNode> chain = new();
         for (IXdmNode cur = c.target; cur != null; cur = cur.Parent)
@@ -449,7 +452,7 @@ public sealed class NumberInstruction : AbstractInstruction
             if (MatchesFrom(c, cur))
                 break;
         }
-        List<BigInteger> ret = new();
+        List<BigInteger?> ret = new();
         for (int i = chain.Count - 1; i >= 0; --i)
             ret.Add(new BigInteger(SiblingIndex(c, chain.Get(i))));
         return ret;
@@ -472,7 +475,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// matching one is the result. With exact names the first candidate is the
     /// result without testing it.
     /// </summary>
-    private IXdmNode? FindLastFrom(Counting c, List<List<IXdmNode>> lists, int before)
+    private IXdmNode? FindLastFrom(Counting c, List<IReadOnlyList<IXdmNode>> lists, int before)
     {
         int listsCount = lists.Count;
         int[] pos = new int[listsCount];
@@ -522,10 +525,10 @@ public sealed class NumberInstruction : AbstractInstruction
         List<XdmQName> countNames = GetCountNames(c);
         if (countNames == null || (this.from != null && this.from.ElementNames == null))
             return false;
-        List<List<IXdmNode>> countLists = GetElementLists(c.doc, countNames);
+        List<IReadOnlyList<IXdmNode>> countLists = GetElementLists(c.doc, countNames);
         if (countLists == null)
             return false;
-        List<List<IXdmNode>> fromLists = null;
+        List<IReadOnlyList<IXdmNode>> fromLists = null;
         if (this.from != null)
         {
             fromLists = GetElementLists(c.doc, this.from.ElementNames);
@@ -674,10 +677,10 @@ public sealed class NumberInstruction : AbstractInstruction
     /// <code>null</code> entry, which is formatted as the string NaN instead of
     /// raising XTDE0980; a negative integer is still XTDE0980.
     /// </summary>
-    private List<BigInteger> ComputeValue(XsltContext ctx)
+    private List<BigInteger?> ComputeValue(XsltContext ctx)
     {
         XdmSequence atomized = Atomizer.Atomize(this.value.Evaluate(ctx));
-        List<BigInteger> ret = new();
+        List<BigInteger?> ret = new();
         if (this.xslt10)
             atomized = atomized.IsEmpty ? XdmSequence.Of(XdmAtomic.Double(double.NaN)) : XdmSequence.Of(atomized.First);
         foreach (var item in atomized)
@@ -695,21 +698,21 @@ public sealed class NumberInstruction : AbstractInstruction
             if (type.IsDerivedFrom(AtomicType.Decimal))
             {
                 BigDecimal dec = atomic.BigDecimalValue;
-                BigInteger rounded = Round(dec);
-                if (rounded.Signum < 0)
+                BigInteger decRounded = Round(dec);
+                if (decRounded.Signum < 0)
                     throw new XPathException("XTDE0980", "The value " + dec.ToPlainString() + " of xsl:number is negative");
-                ret.Add(rounded);
+                ret.Add(decRounded);
                 continue;
             }
             double d = AtomicComparator.ToNumber(atomic);
-            if ((double.IsNaN(d) || double.IsInfinite(d)) && this.xslt10)
+            if ((double.IsNaN(d) || double.IsInfinity(d)) && this.xslt10)
             {
                 ret.Add(null);
                 continue;
             }
-            if (double.IsNaN(d) || double.IsInfinite(d))
+            if (double.IsNaN(d) || double.IsInfinity(d))
                 throw new XPathException("XTDE0980", "The value '" + atomic.Lexical + "' of xsl:number is not convertible to an integer");
-            BigInteger rounded = Round(new BigDecimal(d));
+            BigInteger rounded = Round(BigDecimal.FromDouble(d));
             if (rounded.Signum < 0)
                 throw new XPathException("XTDE0980", "The value " + atomic.Lexical + " of xsl:number is negative");
             ret.Add(rounded);
@@ -718,7 +721,7 @@ public sealed class NumberInstruction : AbstractInstruction
     }
 
     /// <summary>The numbers to format: from the value attribute or by counting nodes.</summary>
-    private List<BigInteger> Compute(XsltContext ctx)
+    private List<BigInteger?> Compute(XsltContext ctx)
     {
         if (this.value != null)
             return ComputeValue(ctx);
@@ -741,7 +744,7 @@ public sealed class NumberInstruction : AbstractInstruction
         }
 
         Counting c = new Counting(ctx, target, this.count, this.from);
-        List<BigInteger> ret = new();
+        List<BigInteger?> ret = new();
         switch (this.level)
         {
             case Level.Multiple:
@@ -769,7 +772,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private static bool IsLanguageTag(string s)
     {
-        string[] parts = s.Split("-", -1);
+        string[] parts = s.Split('-');
         for (int i = 0; i < parts.Length; ++i)
         {
             string part = parts[i];
@@ -799,7 +802,7 @@ public sealed class NumberInstruction : AbstractInstruction
         if (!StartAt.IsMatch(trimmed))
             return null;
         List<BigInteger> ret = new();
-        foreach (var part in trimmed.Split("[ \\t\\n\\r]+"))
+        foreach (var part in trimmed.Split(XsltNames.XmlWhitespaceChars, StringSplitOptions.RemoveEmptyEntries))
             ret.Add(BigInteger.Parse(part, CultureInfo.InvariantCulture));
         return ret;
     }
@@ -818,7 +821,7 @@ public sealed class NumberInstruction : AbstractInstruction
         BigInteger size = BigInteger.Parse(trimmed, CultureInfo.InvariantCulture);
         if (size.Signum <= 0)
             return 0;
-        return size.GetBitLength() < int.Size ? size.IntValue() : int.MaxValue;
+        return size.GetBitLength() < 32 ? size.IntValue() : int.MaxValue;
     }
 
     /// <summary>Get the number of counts made from the name index of the document.</summary>
@@ -834,7 +837,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     public override void Execute(XsltContext ctx, IXsltOutput @out)
     {
-        List<BigInteger> nums = Compute(ctx);
+        List<BigInteger?> nums = Compute(ctx);
         if (nums.IsNotEmpty)
         {
             // Each number is shifted by its start-at value minus one; the last
@@ -852,12 +855,12 @@ public sealed class NumberInstruction : AbstractInstruction
                 BigInteger delta = starts.Get(Math.Min(i, starts.Count - 1)).Subtract(BigInteger.One);
                 // NaN of XSLT 1.0 behaviour stays NaN
                 if (delta.Signum != 0 && nums.Get(i) != null)
-                    nums.Set(i, nums.Get(i).Add(delta));
+                    nums.Set(i, nums.Get(i).Value.Add(delta));
             }
         }
         Picture picture = this.constPicture != null ? constPicture
             : NumberFormatter.ParsePicture(this.format.Evaluate(ctx));
-        string groupSep = this.groupSep != null ? groupSep.Evaluate(ctx) : "";
+        string groupSep = this.groupSep != null ? this.groupSep.Evaluate(ctx) : "";
         int groupSizeCount = 0;
         if (this.groupSize != null)
         {
@@ -873,7 +876,7 @@ public sealed class NumberInstruction : AbstractInstruction
             if (!lang.IsEmpty && !IsLanguageTag(lang))
                 throw new XPathException("XTDE0030", "The lang value '" + lang + "' of xsl:number is not a valid language code");
         }
-        string ordinal = this.ordinal != null ? ordinal.Evaluate(ctx) : "";
+        string ordinal = this.ordinal != null ? this.ordinal.Evaluate(ctx) : "";
         string text = NumberFormatter.Format(nums, picture, groupSep, groupSizeCount, lang, ordinal);
         if (!text.IsEmpty)
             @out.AppendNew(IXdmNode.CreateText(text));
@@ -896,7 +899,7 @@ public sealed class NumberInstruction : AbstractInstruction
                 path.Absolute ||
                 path.Steps.Count != 1)
                 return null;
-            IExpr.StepExpr step = path.Steps.First;
+            IExpr.StepExpr step = path.Steps[0];
             if (step.Axis != Axis.Child ||
                 step.Postfix != null ||
                 step.Fused != null ||
@@ -964,7 +967,7 @@ public sealed class NumberInstruction : AbstractInstruction
         Level levelType = Level.Single;
         string levelText = el.GetAttr("level");
         if (levelText != null)
-            switch (levelText.Strip())
+            switch (JavaText.Strip(levelText))
             {
                 case "single" : levelType = Level.Single;
 break;

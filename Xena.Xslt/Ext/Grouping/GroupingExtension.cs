@@ -69,7 +69,7 @@ public sealed class GroupingExtension : IXsltExtension
     /// </summary>
     public void Register(XsltExtensionRegistry registry)
     {
-        registry.RegisterInstruction("for-each-group", ForEachGroupInstruction.compile);
+        registry.RegisterInstruction("for-each-group", ForEachGroupInstruction.Compile);
         registry.RegisterFunctions(lib => {
             // A dynamic call (current-group#0) never sees a current group
             lib.Register(XdmConstants.NsFn, "current-group", "() as item()*", GroupingExtension.CurrentGroupImpl, false, (ctx, args) => {

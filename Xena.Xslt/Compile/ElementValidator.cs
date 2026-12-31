@@ -152,7 +152,7 @@ public sealed class ElementValidator
     /// </summary>
     private static void CheckPrefixBound(XslElement el, string qName)
     {
-        string s = qName.Trim();
+        string s = qName.JavaTrim();
         int n = s.IndexOf(':');
         if (n <= 0 || s.StartsWith("Q{", StringComparison.Ordinal))
             return;
@@ -333,7 +333,7 @@ public sealed class ElementValidator
     {
         if (validation != null)
         {
-            string s = validation.Trim();
+            string s = validation.JavaTrim();
             if (!IsValidationOk(s) && !"strict".Equals(s))
                 throw XsltException.At(el, "XTSE0020", "validation='" + validation + "' is not a valid value");
             if (hasType)
@@ -341,7 +341,7 @@ public sealed class ElementValidator
         }
         if (defVal != null)
         {
-            string s = defVal.Trim();
+            string s = defVal.JavaTrim();
             if (!"strip".Equals(s) && !"preserve".Equals(s))
                 throw XsltException.At(el, "XTSE0020", "default-validation='" + defVal + "' is not permitted; the only values are preserve and strip");
         }
@@ -370,16 +370,16 @@ public sealed class ElementValidator
             if (el.GetAttribute(XsltNames.NsXsl, "type") != null)
                 throw XsltException.At(el, "XTSE1660", "xsl:type requires a schema-aware processor");
             string validation = el.GetAttribute(XsltNames.NsXsl, "validation");
-            if (validation != null && !IsValidationOk(validation.Trim()))
+            if (validation != null && !IsValidationOk(validation.JavaTrim()))
                 throw XsltException.At(el, "XTSE1660", "xsl:validation='" + validation + "' requires a schema-aware processor");
             string defVal = el.GetAttribute(XsltNames.NsXsl, "default-validation");
-            if (defVal != null && !IsValidationOk(defVal.Trim()))
+            if (defVal != null && !IsValidationOk(defVal.JavaTrim()))
                 throw XsltException.At(el, "XTSE1660", "xsl:default-validation='" + defVal + "' requires a schema-aware processor");
         }
         string version = el.GetAttribute(XsltNames.NsXsl, "version");
         if (version != null)
         {
-            string s = version.Trim();
+            string s = version.JavaTrim();
             if (!XsltNames.IsDecimalLexical(s))
                 throw XsltException.At(el, "XTSE0110", "xsl:version='" + version + "' is not a valid number");
         }
@@ -447,7 +447,7 @@ public sealed class ElementValidator
         string v = el.GetAttr(attr);
         if (v == null)
             return;
-        string s = v.Trim();
+        string s = v.JavaTrim();
         foreach (var a in allowed)
             if (a.Equals(s))
                 return;
@@ -506,7 +506,7 @@ public sealed class ElementValidator
     {
         string local = el.LocalName;
         string version = el.GetAttr("version");
-        if (version != null && !XsltNames.IsDecimalLexical(version.Trim()))
+        if (version != null && !XsltNames.IsDecimalLexical(version.JavaTrim()))
             throw XsltException.At(el, "XTSE0110", "version='" + version + "' is not a valid number");
         string defVal = el.GetAttr("default-validation");
         string expand = el.GetAttr("expand-text");
@@ -517,9 +517,9 @@ public sealed class ElementValidator
             CheckSchemaAwareValidation(el, validation, defVal, el.HasAttr("type") && !"function".Equals(local));
         else
         {
-            if (defVal != null && !IsValidationOk(defVal.Trim()))
+            if (defVal != null && !IsValidationOk(defVal.JavaTrim()))
                 throw XsltException.At(el, "XTSE1660", "default-validation='" + defVal + "' requires a schema-aware processor");
-            if (validation != null && "strict".Equals(validation.Trim()))
+            if (validation != null && "strict".Equals(validation.JavaTrim()))
                 throw XsltException.At(el, "XTSE1660", "validation='strict' requires a schema-aware processor");
             if (el.HasAttr("type") && !"function".Equals(local))
                 throw XsltException.At(el, "XTSE1660", "The type attribute requires a schema-aware processor");
@@ -592,7 +592,7 @@ public sealed class ElementValidator
                 string v = el.GetAttr(attr);
                 if (v != null)
                 {
-                    if (!XsltNames.IsEQName(v.Trim()))
+                    if (!XsltNames.IsEQName(v.JavaTrim()))
                         throw XsltException.At(el, "XTSE0020", attr + "='" + v + "' is not a valid QName");
                     CheckPrefixBound(el, v);
                 }
@@ -642,26 +642,26 @@ public sealed class ElementValidator
         if ("global-context-item".Equals(local) || "context-item".Equals(local))
         {
             string @as = el.GetAttr("as");
-            if (@as != null && !@as.Trim().IsEmpty && "?*+".IndexOf(@as.Trim() [@as.Trim().Length - 1], StringComparison.Ordinal) >= 0)
+            if (@as != null && !@as.JavaTrim().IsEmpty && "?*+".IndexOf(@as.JavaTrim() [@as.JavaTrim().Length - 1], StringComparison.Ordinal) >= 0)
                 throw XsltException.At(el, "XTSE0020", "as='" + @as + "' must be an item type without occurrence indicator");
             string use = el.GetAttr("use");
-            if (use != null && !"required".Equals(use.Trim()) && !"optional".Equals(use.Trim()) && !"absent".Equals(use.Trim()))
+            if (use != null && !"required".Equals(use.JavaTrim()) && !"optional".Equals(use.JavaTrim()) && !"absent".Equals(use.JavaTrim()))
                 throw XsltException.At(el, "XTSE0020", "use='" + use + "' is not allowed on xsl:global-context-item");
-            if (el.HasAttr("as") && use != null && "absent".Equals(use.Trim()))
+            if (el.HasAttr("as") && use != null && "absent".Equals(use.JavaTrim()))
                 throw XsltException.At(el, "context-item".Equals(local) ? "XTSE3088" : "XTSE3089", "use='absent' cannot be combined with an as attribute");
         }
         if ("output".Equals(local))
         {
             string standalone = el.GetAttr("standalone");
-            if (standalone != null && !XsltNames.IsXsltBooleanLexical(standalone) && !"omit".Equals(standalone.Trim()))
+            if (standalone != null && !XsltNames.IsXsltBooleanLexical(standalone) && !"omit".Equals(standalone.JavaTrim()))
                 throw XsltException.At(el, "XTSE0020", "standalone='" + standalone + "' is not allowed");
             string htmlVersion = el.GetAttr("html-version");
-            if (htmlVersion != null && !XsltNames.IsDecimalLexical(htmlVersion.Trim()))
+            if (htmlVersion != null && !XsltNames.IsDecimalLexical(htmlVersion.JavaTrim()))
                 throw XsltException.At(el, "XTSE0020", "html-version='" + htmlVersion + "' is not a number");
             string method = el.GetAttr("method");
             if (method != null)
             {
-                string s = method.Trim();
+                string s = method.JavaTrim();
                 if (!XsltNames.IsEQName(s))
                     throw XsltException.At(el, "XTSE1570", "method='" + method + "' is not a valid QName");
                 if (s.IndexOf(':') < 0 && !s.StartsWith("Q{", StringComparison.Ordinal))
@@ -680,12 +680,12 @@ public sealed class ElementValidator
             CheckVocabulary(el, "on-multiple-match", "use-last", "fail");
             CheckVocabulary(el, "typed", "yes", "no", "true", "false", "1", "0", "lax", "strict", "unspecified");
             CheckVocabulary(el, "visibility", "public", "private", "final", "abstract");
-            if (!el.HasAttr("name") && el.HasAttr("visibility") && !"private".Equals(el.GetAttr("visibility").Trim()))
+            if (!el.HasAttr("name") && el.HasAttr("visibility") && !"private".Equals(el.GetAttr("visibility").JavaTrim()))
                 throw XsltException.At(el, "XTSE0020", "The unnamed mode can only be private");
         }
         if ("apply-templates".Equals(local) && el.HasAttr("mode"))
         {
-            string m = el.GetAttr("mode").Trim();
+            string m = el.GetAttr("mode").JavaTrim();
             if (!"#current".Equals(m) && !"#default".Equals(m) && !"#unnamed".Equals(m))
             {
                 if (!XsltNames.IsEQName(m))
@@ -765,7 +765,7 @@ public sealed class ElementValidator
                 if (!top)
                     throw XsltException.At(el, "XTSE0090", "static='yes' is only allowed on a top-level xsl:" + local);
                 string vis = el.GetAttr("visibility");
-                if (vis != null && !"private".Equals(vis.Trim()))
+                if (vis != null && !"private".Equals(vis.JavaTrim()))
                     throw XsltException.At(el, "XTSE0020", "A static variable must be private");
             }
         }

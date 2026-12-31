@@ -61,7 +61,7 @@ public sealed class StaticContexts
                     ret.DeclareNamespace(entry.Key, entry.Value);
         string xpathDefault = el.GetInheritedStandardAttr("xpath-default-namespace");
         if (xpathDefault != null)
-            ret.SetDefaultElementNamespace(xpathDefault.Trim());
+            ret.SetDefaultElementNamespace(xpathDefault.JavaTrim());
         ret.SetBaseUri(el.StaticBaseUri);
         // The processor supports XML 1.1, so its characters are allowed (only
         // fn:codepoints-to-string asks; xml-to-json-D015/017/018), as in go-xslt

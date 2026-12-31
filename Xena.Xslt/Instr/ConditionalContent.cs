@@ -27,7 +27,7 @@ public sealed class ConditionalContent : IInstruction
     public ConditionalContent(AbstractXslNode? location, List<IInstruction> parts)
     {
         this.location = location;
-        this.parts = parts.ToArray(new IInstruction[0]);
+        this.parts = parts.ToArray();
     }
 
     /// <summary>Check whether an item is vacuous.</summary>

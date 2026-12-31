@@ -49,9 +49,8 @@ public class XsltException : XPathException
     /// XsltException.
     /// </summary>
     public XsltException(XPathException cause, string? moduleUri, int line, int column)
-        : base(cause.CodeName, cause.Description, cause.ErrorObject)
+        : base(cause.CodeName, cause.Description, cause.ErrorObject, cause)
     {
-        InitCause(cause);
         this.moduleUri = moduleUri;
         this.line = line;
         this.column = column;
@@ -60,6 +59,23 @@ public class XsltException : XPathException
             this.collectedMessages.AddAll(xCause.collectedMessages);
             this.functionFrame = xCause.functionFrame;
         }
+    }
+
+    /// <summary>Create an error with an explicit location and a cause.</summary>
+    public XsltException(string code, string message, string? moduleUri, int line, int column, Exception? cause)
+        : base(code, message, cause)
+    {
+        this.moduleUri = moduleUri;
+        this.line = line;
+        this.column = column;
+    }
+
+    /// <summary>Create an error located at a stylesheet node, caused by another error.</summary>
+    public static XsltException At(AbstractXslNode? node, string code, string message, Exception? cause)
+    {
+        if (node == null)
+            return new XsltException(code, message, null, 0, 0, cause);
+        return new XsltException(code, message, node.Module.Uri, node.Line, node.Column, cause);
     }
 
     /// <summary>Create an error located at a stylesheet node.</summary>
@@ -124,6 +140,6 @@ public class XsltException : XPathException
     /// </summary>
     public void InternalAddOuterMessages(List<XsltMessage> messages)
     {
-        this.collectedMessages.AddAll(0, messages);
+        this.collectedMessages.InsertRange(0, messages);
     }
 }

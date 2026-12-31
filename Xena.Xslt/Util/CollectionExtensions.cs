@@ -1,5 +1,6 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
 using System.Diagnostics.CodeAnalysis;
+using Xena.XPath.Numerics;
 
 namespace Xena.Xslt.Util;
 
@@ -26,19 +27,8 @@ internal static class CollectionExtensions
         /// <summary>A shallow copy of the list.</summary>
         public List<T> Clone => new(list);
 
-        /// <summary>The element at an index.</summary>
-        public T Get(int index) => list[index];
-
         /// <summary>Append all elements.</summary>
         public void AddAll(IEnumerable<T> items) => list.AddRange(items);
-
-        /// <summary>Remove and return the last element.</summary>
-        public T RemoveLast()
-        {
-            var ret = list[^1];
-            list.RemoveAt(list.Count - 1);
-            return ret;
-        }
 
         /// <summary>A copy of the elements from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive).</summary>
         public List<T> SubList(int from, int to) => list.GetRange(from, to - from);
@@ -50,12 +40,10 @@ internal static class CollectionExtensions
         public bool ContainsNone(Predicate<T> filter) => !list.Exists(filter);
 
         /// <summary>The first element, or the default if the list is empty.</summary>
-        [return: MaybeNull]
-        public T FirstOrNull() => list.Count == 0 ? default : list[0];
+        public T? FirstOrNull => list.Count == 0 ? default : list[0];
 
         /// <summary>The last element, or the default if the list is empty.</summary>
-        [return: MaybeNull]
-        public T LastOrNull() => list.Count == 0 ? default : list[^1];
+        public T? LastOrNull => list.Count == 0 ? default : list[^1];
 
         /// <summary>Remove and return the last element, or the default if the list is empty.</summary>
         [return: MaybeNull]
@@ -74,6 +62,12 @@ internal static class CollectionExtensions
             list[index] = value;
             return ret;
         }
+    }
+
+    extension<T>(IReadOnlyList<T> list)
+    {
+        /// <summary>The item at the index.</summary>
+        public T Get(int index) => list[index];
     }
 
     extension<T>(HashSet<T> set)
@@ -107,12 +101,6 @@ internal static class CollectionExtensions
     extension<TKey, TValue>(IDictionary<TKey, TValue> map)
         where TKey : notnull
     {
-        /// <summary>Whether the map has no entry.</summary>
-        public bool IsEmpty => map.Count == 0;
-
-        /// <summary>Whether the map has an entry.</summary>
-        public bool IsNotEmpty => map.Count > 0;
-
         /// <summary>The value of a key, or the default if there is none.</summary>
         [return: MaybeNull]
         public TValue Get(TKey key) => map.TryGetValue(key, out var ret) ? ret : default;
@@ -168,8 +156,7 @@ internal static class CollectionExtensions
         public OrderedDictionary<TKey, TValue> Clone => new(map);
 
         /// <summary>The value of the first entry, or the default if the map is empty.</summary>
-        [return: MaybeNull]
-        public TValue FirstValue() => map.Count == 0 ? default : map.GetAt(0).Value;
+        public TValue? FirstValue => map.Count == 0 ? default : map.GetAt(0).Value;
     }
 
     extension(string text)
@@ -179,5 +166,23 @@ internal static class CollectionExtensions
 
         /// <summary>Whether the string is not empty.</summary>
         public bool IsNotEmpty => text.Length > 0;
+
+        /// <summary>The text without the characters up to U+0020 at both ends (String.trim of Java).</summary>
+        public string JavaTrim() => JavaText.TrimControl(text);
+
+        /// <summary>Whether the text is empty or white space only (String.isBlank of Java).</summary>
+        public bool IsBlank => JavaText.Strip(text).Length == 0;
+
+        /// <summary>Whether the whole text matches a regular expression (String.matches of Java).</summary>
+        public bool Matches(string regex) => System.Text.RegularExpressions.Regex.IsMatch(text, "^(?:" + regex + ")\\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>Replace every match of a regular expression (String.replaceAll of Java).</summary>
+        public string ReplaceAll(string regex, string replacement) => System.Text.RegularExpressions.Regex.Replace(text, regex, replacement, System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+        /// <summary>Whether the text has the prefix at the offset (ordinal); false for an offset outside the text.</summary>
+        public bool StartsWithAt(string prefix, int offset) => offset >= 0 && offset <= text.Length && text.AsSpan(offset).StartsWith(prefix, StringComparison.Ordinal);
+
+        /// <summary>The number of code points between two UTF-16 indexes.</summary>
+        public int CodePointCount(int from, int to) => Arith.CodePointCount(text[from..to]);
     }
 }

@@ -1,4 +1,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using Xena.XPath.Numerics;
+using System.Globalization;
+using System.Text;
 using Xena.XPath;
 using Xena.XPath.Ast;
 using Xena.XPath.Collation;
@@ -140,7 +143,7 @@ public sealed class StylesheetCompiler
     // The run-time identities of the static contexts of this compilation (StaticContext.internRunTimeIdentity)
     private Dictionary<object, object> runTimeIdentities = new();
     // The namespace declarations of the literal result elements, one map per content in declaration order
-    private Dictionary<List<KeyValuePair<string, string>>, OrderedDictionary<string, string>> literalNamespaces = new();
+    private Dictionary<string, OrderedDictionary<string, string>> literalNamespaces = new();
     private Dictionary<PackageUnit, FunctionLibrary> unitLibraries = new();
     private Dictionary<XslElement, FunctionLibrary> declLibraries = new();
     private Dictionary<XslElement, XdmQName> originalNames = new();
@@ -197,10 +200,10 @@ public sealed class StylesheetCompiler
     public OrderedDictionary<string, string> GetSharedLiteralNamespaces(OrderedDictionary<string, string> declarations)
     {
         // The key keeps the order: equal maps in another order declare the namespaces in another order
-        List<Dictionary.Entry<string, string>> key = new(declarations.Count);
-        foreach (var entry in declarations.EntrySet())
-            key.Add(Dictionary.Entry(entry.Key, entry.Value));
-        return this.literalNamespaces.ComputeIfAbsent(key, k => declarations);
+        var key = new StringBuilder();
+        foreach (var entry in declarations)
+            key.Append(entry.Key).Append('\u0001').Append(entry.Value).Append('\u0002');
+        return this.literalNamespaces.ComputeIfAbsent(key.ToString(), k => declarations);
     }
 
     /// <summary>
@@ -253,7 +256,7 @@ public sealed class StylesheetCompiler
             HashSet<XdmQName> ret = this.globalNameSnapshot;
             if (ret == null)
             {
-                ret = Collections.UnmodifiableSet(new(this.globalNames));
+                ret = new HashSet<XdmQName>(this.globalNames);
                 this.globalNameSnapshot = ret;
             }
             return ret;
@@ -446,7 +449,7 @@ public sealed class StylesheetCompiler
                 if (own != func)
                 {
                     FunctionSignature sig = this.functionSignatures.Get(own);
-                    lib.RegisterForLookup(own.Name, sig.ParamTypes, sig.ReturnType, own, true);
+                    lib.RegisterForLookup(own.Name, sig.ParamTypes, sig.ReturnType, own.Call, true);
                 }
         }
     }
@@ -484,7 +487,7 @@ public sealed class StylesheetCompiler
                     if (this.packages.GetUnit(func.Element) == unit)
                     {
                         FunctionSignature sig = this.functionSignatures.Get(func);
-                        lib.RegisterParsed(func.Name, sig.ParamTypes, sig.ReturnType, func, true);
+                        lib.RegisterParsed(func.Name, sig.ParamTypes, sig.ReturnType, func.Call, true);
                     }
                 if (unit != this.packages.Principal)
                     RestrictLookupInUsedPackage(unit, lib);
@@ -495,7 +498,7 @@ public sealed class StylesheetCompiler
             FunctionLibrary @base = this.unitLibraries.Get(this.packages.GetUnit(entry.Key));
             FunctionLibrary lib = (@base != null ? @base : this.stylesheet.FunctionLibrary).CreateChild();
             FunctionSignature sig = this.functionSignatures.Get(entry.Value);
-            lib.RegisterParsed(XslOriginal, sig.ParamTypes, sig.ReturnType, entry.Value, false);
+            lib.RegisterParsed(XslOriginal, sig.ParamTypes, sig.ReturnType, entry.Value.Call, false);
             // A static call or function reference only, not fn:function-lookup
             lib.HideFromLookup(XslOriginal, sig.ParamTypes .Count);
             this.packages.RegisterScope(lib, this.packages.GetUnit(entry.Key));
@@ -546,7 +549,7 @@ public sealed class StylesheetCompiler
         XslElement owner = el.GetStandardAttrOwner("default-mode");
         if (owner == null)
             return Mode.Unnamed;
-        string s = owner.GetStandardAttr("default-mode").Trim();
+        string s = owner.GetStandardAttr("default-mode").JavaTrim();
         if (s.IsEmpty || "#unnamed".Equals(s))
             return Mode.Unnamed;
         XdmQName ret = owner.ResolveQName(s, false);
@@ -575,10 +578,8 @@ public sealed class StylesheetCompiler
     {
         if (!(pattern is CompiledXsltPattern cp))
             return;
-        string[] [] forbidden = { { "current-group", "XTSE1060" },
-                                                                            { "current-grouping-key", "XTSE1070" },
-                                                                            { "current-merge-group", "XTSE3470" },
-                                                                            { "current-merge-key", "XTSE3500" } };
+        string[][] forbidden = [["current-group", "XTSE1060"],
+                                                                            ["current-grouping-key", "XTSE1070"], ["current-merge-group", "XTSE3470"], ["current-merge-key", "XTSE3500"]];
         foreach (var entry in forbidden)
         {
             Predicate<XdmQName> filter = n => XdmConstants.NsFn.Equals(n.NamespaceUri) &&
@@ -612,8 +613,8 @@ public sealed class StylesheetCompiler
     /// </summary>
     private void PrepareNamespaceAlias(XslElement el)
     {
-        string styPrefix = el.GetAttr("stylesheet-prefix").Trim();
-        string resPrefix = el.GetAttr("result-prefix").Trim();
+        string styPrefix = el.GetAttr("stylesheet-prefix").JavaTrim();
+        string resPrefix = el.GetAttr("result-prefix").JavaTrim();
         string styUri = el.LookupNamespaceUri("#default".Equals(styPrefix) ? "" : styPrefix);
         string resUri = el.LookupNamespaceUri("#default".Equals(resPrefix) ? "" : resPrefix);
         if ((!"#default".Equals(styPrefix) && styUri == null) || (!"#default".Equals(resPrefix) && resUri == null))
@@ -632,7 +633,7 @@ public sealed class StylesheetCompiler
 
     private static int FirstCodePoint(string s)
     {
-        return s.IsEmpty ? 0 : s.CodePointAt(0);
+        return s.IsEmpty ? 0 : Arith.CodePointAt(s, 0);
     }
 
     /// <summary>
@@ -669,8 +670,8 @@ public sealed class StylesheetCompiler
             "exponent-separator" };
         foreach (var entry in byName.EntrySet())
         {
-            FormatDecimalFormat.Builder builder = FormatDecimalFormat.Builder;
-            XslElement errEl = entry.Value .First;
+            FormatDecimalFormat.Builder builder = FormatDecimalFormat.NewBuilder();
+            XslElement errEl = entry.Value[0];
             foreach (var attrText in attrs)
             {
                 int max = int.MinValue;
@@ -704,7 +705,7 @@ break;
                     case "zero-digit" :
                     {
                         int c = FirstCodePoint(valueText);
-                        if (!char.IsDigit(c) || char.GetNumericValue(c) != 0)
+                        if (!JavaCharacter.IsDigit(c) || JavaCharacter.Digit(c, 10) != 0)
                             throw XsltException.At(errEl, "XTSE1295", "zero-digit must be a digit with value zero");
                         builder.ZeroDigit(c);
                     }
@@ -774,15 +775,15 @@ break;
         foreach (var paramEl in el.GetXslChildren("param"))
         {
             XdmQName paramName = ctx.ResolveQName(paramEl, paramEl.GetAttr("name"), false);
-            string asText = paramEl.GetAttr("as");
-            SeqType type = asText == null ? null : ctx.CompileSequenceType(paramEl, asText);
+            string paramAsText = paramEl.GetAttr("as");
+            SeqType type = paramAsText == null ? null : ctx.CompileSequenceType(paramEl, paramAsText);
             @params.Add(new VariableDef(paramEl, VariableKind.FunctionParam, paramName, null, null, type, false, true));
             paramTypes.Add(type != null ? type : ctx.CompileSequenceType(paramEl, "item()*"));
         }
         string asText = el.GetAttr("as");
         SeqType @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
         string visibility = el.GetAttr("visibility");
-        UserFunction func = new UserFunction(el, name, @params, @as, visibility == null ? null : visibility.Trim());
+        UserFunction func = new UserFunction(el, name, @params, @as, visibility == null ? null : visibility.JavaTrim());
         // A constructor function of an imported simple type has the same name
         if (@params.Count == 1 &&
             this.stylesheet.IsSchemaAware &&
@@ -816,7 +817,7 @@ break;
             // Registered as context dependent, so that a function item (f#1)
             // captures the transformation it was created in: it may be called after
             // that transformation ended (fn:transform returning a function item)
-            this.stylesheet.FunctionLibrary .RegisterParsed(name, paramTypes, returnType, func, true);
+            this.stylesheet.FunctionLibrary .RegisterParsed(name, paramTypes, returnType, func.Call, true);
         }
     }
 
@@ -864,7 +865,7 @@ break;
             string v = el.GetAttr(attrText);
             if (v == null)
                 continue;
-            string valueText = v.Trim();
+            string valueText = v.JavaTrim();
             if ("streamable".Equals(attrText) || attrText.StartsWith("warning-", StringComparison.Ordinal))
                 valueText = XsltNames.IsXsltTrue(valueText) ? "yes" : "no";
             else
@@ -873,7 +874,7 @@ break;
                     List<string> names = new();
                     foreach (var token in XsltNames.Tokenize(valueText))
                         names.Add(token.StartsWith("#", StringComparison.Ordinal) ? token : CreateGlobalContext().ResolveQName(el, token, false).EQName);
-                    names.Sort(string.compareTo);
+                    names.Sort(string.CompareOrdinal);
                     valueText = string.Join(" ", names);
                 }
             object[] prev = attrs.Get(attrText);
@@ -892,7 +893,7 @@ break;
             attrs.Put(attrText, new object[] { valueText, (el.Precedence), null });
             switch (attrText)
             {
-                case "on-no-match" : mode.SetOnNoMatch(OnNoMatch.GetFromIDOrNull(valueText));
+                case "on-no-match" : mode.SetOnNoMatch(OnNoMatch.GetFromIDOrNull(valueText)!.Value);
 break;
                 case "on-multiple-match" : mode.SetFailOnMultipleMatch("fail".Equals(valueText));
 break;
@@ -987,10 +988,10 @@ break;
         string priorityText = el.GetAttr("priority");
         if (priorityText != null)
         {
-            string s = priorityText.Trim();
+            string s = priorityText.JavaTrim();
             if (!XsltNames.IsDecimalLexical(s))
                 throw XsltException.At(el, "XTSE0530", "priority='" + priorityText + "' is not a valid number");
-            priority = (s);
+            priority = double.Parse(s, CultureInfo.InvariantCulture);
         }
         string asText = el.GetAttr("as");
         Template template = new Template(el, pattern, name, modes, allModes, priority, asText == null ? null : global.CompileSequenceType(el, asText));
@@ -999,7 +1000,7 @@ break;
             throw XsltException.At(contextItems.Get(1), "XTSE0010", "Only one xsl:context-item is allowed");
         if (contextItems.IsNotEmpty)
         {
-            XslElement ci = contextItems.First;
+            XslElement ci = contextItems[0];
             AbstractXslNode first = null;
             foreach (var node in el.Children)
                 if (node is XslElement || !((XslText)node).IsWhitespaceOnly)
@@ -1009,7 +1010,7 @@ break;
                 }
             if (first != ci)
                 throw XsltException.At(ci, "XTSE0010", "xsl:context-item must be the first child of xsl:template");
-            string useText = ci.GetAttr("use") == null ? "optional" : ci.GetAttr("use").Trim();
+            string useText = ci.GetAttr("use") == null ? "optional" : ci.GetAttr("use").JavaTrim();
             if (!"required".Equals(useText) && !"optional".Equals(useText) && !"absent".Equals(useText))
                 throw XsltException.At(ci, "XTSE0020", "use='" + useText + "' is not allowed on xsl:context-item");
             if ("absent".Equals(useText) && ci.HasAttr("as"))
@@ -1073,7 +1074,7 @@ break;
     {
         CompileContext global = CreateGlobalContext();
         CompiledPattern pattern = global.CompilePattern(el, "/");
-        Template template = new Template(el, pattern, null, new(Mode.Unnamed), false, null, null);
+        Template template = new Template(el, pattern, null, [Mode.Unnamed], false, null, null);
         this.stylesheet.GetOrCreateMode(Mode.Unnamed);
         IInstruction instr = global.CompileInstruction(el);
         List<IInstruction> list = new();
@@ -1091,7 +1092,7 @@ break;
     /// </summary>
     private static bool MentionsOriginal(XslElement el)
     {
-        List<XslElement> stack = new(el);
+        List<XslElement> stack = [el];
         while (stack.IsNotEmpty)
         {
             XslElement cur = stack.RemoveLast();
@@ -1252,7 +1253,7 @@ break;
         string collation;
         if (el.HasAttr("collation"))
         {
-            collation = CollationRegistry.ResolveUri(el.GetAttr("collation").Trim(), el.StaticBaseUri);
+            collation = CollationRegistry.ResolveUri(el.GetAttr("collation").JavaTrim(), el.StaticBaseUri);
             if (CollationRegistry.GetCollation(collation) == null)
                 throw XsltException.At(el, "XTSE1210", "The collation '" + collation + "' of xsl:key is not supported");
         }
@@ -1291,13 +1292,13 @@ break;
         if (href == null)
             return;
         string @base = el.StaticBaseUri;
-        string uri = href.Trim();
+        string uri = href.JavaTrim();
         try
         {
             if (@base != null && FnUri.IsAbsoluteUri(@base))
                 uri = FnUri.ResolveUri(uri, @base);
         }
-        catch (XPathException ex)
+        catch (XPathException)
         {
             throw XsltException.At(el, "XTSE0020", "Invalid parameter-document URI '" + href + "'");
         }
@@ -1306,15 +1307,13 @@ break;
         IXdmNode doc;
         try
         {
-            doc = resolver.ResolveDocument(ResourceUri.Of(uri, href.Trim(), @base));
+            doc = resolver.ResolveDocument(ResourceUri.Of(uri, href.JavaTrim(), @base));
         }
         catch (XPathException ex)
         {
-            // A resolver that fails (e.g. a JAXP URIResolver that refuses the URI):
-            // not retrievable either, with its reason
-            XsltException ex = XsltException.At(el, "XTSE0020", "The parameter document '" + uri + "' cannot be retrieved: " + ex.Message);
-            ex.InitCause(ex);
-            throw ex;
+            // A resolver that fails (e.g. one that refuses the URI): not
+            // retrievable either, with its reason
+            throw XsltException.At(el, "XTSE0020", "The parameter document '" + uri + "' cannot be retrieved: " + ex.Message, ex);
         }
         if (doc == null)
             throw XsltException.At(el, "XTSE0020", "The parameter document '" + uri + "' cannot be retrieved");
@@ -1340,10 +1339,10 @@ break;
                     IXdmNode @string = map.IsElement ? map.GetAttribute("", "map-string") : null;
                     // An invalid parameter document is a serialization error (XSLT 3.0
                     // section 26.1, Serialization 3.1 section 3.1)
-                    if (@char != null && @char.Value .CodePointCount(0, @char.Value .Length) != 1)
+                    if (@char != null && Arith.CodePointCount(@char.Value) != 1)
                         throw XsltException.At(el, "SEPM0017", "output:character-map/@character must be a single character");
                     if (@char != null && @string != null)
-                        def.AddInlineCharacterMapping(@char.Value .CodePointAt(0), @string.Value);
+                        def.AddInlineCharacterMapping(Arith.CodePointAt(@char.Value, 0), @string.Value);
                 }
                 continue;
             }
@@ -1410,19 +1409,19 @@ break;
                 else
                     if (token.EndsWith(":*", StringComparison.Ordinal) && !token.StartsWith("Q{", StringComparison.Ordinal))
                     {
-                        string uri = el.LookupNamespaceUri(token[0..token.Length - 2]);
+                        string uri = el.LookupNamespaceUri(token[..^2]);
                         if (uri == null)
                             throw XsltException.At(el, "XTSE0280", "The prefix of '" + token + "' is not bound");
                         rule = new SpaceRules.Rule(uri, "", false, true, strip, el.Precedence);
                     }
                     else
                         if (token.StartsWith("Q{", StringComparison.Ordinal) && token.EndsWith("}*", StringComparison.Ordinal))
-                            rule = new SpaceRules.Rule(token[2..token.Length - 2], "", false, true, strip, el.Precedence);
+                            rule = new SpaceRules.Rule(token[2..^2], "", false, true, strip, el.Precedence);
                         else
                         {
                             XdmQName name = CreateGlobalContext().ResolveQName(el, token, false);
                             if (!name.HasPrefix && !token.StartsWith("Q{", StringComparison.Ordinal) && xpathDefault != null)
-                                name = new XdmQName(xpathDefault.Trim(), name.LocalName);
+                                name = new XdmQName(xpathDefault.JavaTrim(), name.LocalName);
                             rule = new SpaceRules.Rule(name.NamespaceUri, name.LocalName, false, false, strip, el.Precedence);
                         }
             foreach (var other in this.stylesheet.SpaceRules .Rules())
@@ -1454,7 +1453,7 @@ break;
         {
             // An overriding attribute set replaces the overridden one, which stays
             // reachable as xsl:original
-            AttributeSet original = this.stylesheet.AttributeSets().Remove(name);
+            this.stylesheet.AttributeSets().Remove(name, out var original);
             if (original != null)
             {
                 XdmQName originalName = CreateOriginalName(el);
@@ -1486,7 +1485,7 @@ break;
     private void CompileGlobalContextItem(XslElement el)
     {
         string asText = el.GetAttr("as");
-        string useText = el.GetAttr("use") == null ? "optional" : el.GetAttr("use").Trim();
+        string useText = el.GetAttr("use") == null ? "optional" : el.GetAttr("use").JavaTrim();
         if (!this.packages.IsInPrincipal(el))
         {
             // A declaration in a library package is ignored, unless it requires a
@@ -1517,7 +1516,7 @@ break;
     /// import) are skipped; xsl:import-schema was compiled before everything else
     /// by a schema-aware processor. xsl:expose of the principal package is kept
     /// for ExposeChecker. Other names are given to a registered
-    /// IDeclarationCompiler.
+    /// DeclarationCompiler.
     /// </summary>
     private void CompileDeclaration(XslElement el)
     {
@@ -1600,9 +1599,9 @@ break;
 break;
             default :
             {
-                IDeclarationCompiler compiler = this.registry.GetDeclarationCompiler(local);
+                DeclarationCompiler compiler = this.registry.GetDeclarationCompiler(local);
                 if (compiler != null)
-                    compiler.Compile(CreateGlobalContext(), el);
+                    compiler(CreateGlobalContext(), el);
                 else
                     if (!el.IsForwardsCompatible)
                         throw XsltException.At(el, "XTSE0010", ElementValidator.TopLevelDeclarations.Contains(local) ? "xsl:" + local + " is not supported"
@@ -1621,9 +1620,9 @@ break;
     {
         if (s.IsEmpty)
             return false;
-        string[] parts = s.Split("-", -1);
-        foreach (var num in parts[0].Split("\\.", -1))
-            if (num.IsEmpty || !num.Chars().AllMatch(c => c >= '0' && c <= '9'))
+        string[] parts = s.Split('-');
+        foreach (var num in parts[0].Split('.'))
+            if (num.IsEmpty || !num.All(c => c >= '0' && c <= '9'))
                 return false;
         for (int i = 1; i < parts.Length; ++i)
             if (!XsltNames.IsNCName(parts[i]))
@@ -1753,9 +1752,9 @@ break;
         if (set == null)
             return;
         if (stack.Contains(name))
-            throw XsltException.At(set.Decls().First .Element(), "XTSE0720", "The attribute set " + name.EQName + " uses itself");
+            throw XsltException.At(set.Decls()[0].Element, "XTSE0720", "The attribute set " + name.EQName + " uses itself");
         if (stack.Count >= StylesheetLoader.MaxDepth)
-            throw XsltException.At(set.Decls().First .Element(), "XPDY0130", "The attribute sets use each other more than " + StylesheetLoader.MaxDepth + " levels deep");
+            throw XsltException.At(set.Decls()[0].Element, "XPDY0130", "The attribute sets use each other more than " + StylesheetLoader.MaxDepth + " levels deep");
         stack.Add(name);
         foreach (var decl in set.Decls())
             foreach (var use in decl.Uses)
@@ -1814,7 +1813,7 @@ break;
         // Circular attribute sets (XTSE0720)
         foreach (var set in this.stylesheet.AttributeSets().Values)
         {
-            set.Decls().Sort((a, b) => int.Compare(a.Element.Precedence, b.Element.Precedence));
+            Arith.StableSort(set.Decls(), (a, b) => a.Element.Precedence.CompareTo(b.Element.Precedence));
             List<XdmQName> stack = new();
             HashSet<XdmQName> done = new();
             CheckAttributeSetCycleRecursive(set.Name, stack, done);
@@ -1894,11 +1893,11 @@ break;
             {
                 ElementValidator.ValidateTree(module.Root, this.options.IsSchemaAware);
                 string s = module.Root .GetAttr("input-type-annotations");
-                if (s != null && module.Root .IsInXslNamespace && !"unspecified".Equals(s.Trim()))
+                if (s != null && module.Root .IsInXslNamespace && !"unspecified".Equals(s.JavaTrim()))
                 {
-                    if (inputTypeAnnotations != null && !inputTypeAnnotations.Equals(s.Trim()))
+                    if (inputTypeAnnotations != null && !inputTypeAnnotations.Equals(s.JavaTrim()))
                         throw XsltException.At(module.Root, "XTSE0265", "Conflicting input-type-annotations values");
-                    inputTypeAnnotations = s.Trim();
+                    inputTypeAnnotations = s.JavaTrim();
                 }
             }
         this.packages = loader.Packages;
@@ -1958,7 +1957,7 @@ break;
                 this.defaultDecimalFormat = null;
                 this.decimalFormats.Clear();
                 PrepareDecimalFormats(decimalFormats.GetAll(x => this.packages.GetUnit(x) == unit));
-                this.decimalFormatsByUnit.Put(unit, new object[] { this.defaultDecimalFormat, new(this.decimalFormats) });
+                this.decimalFormatsByUnit.Put(unit, new object[] { this.defaultDecimalFormat, new Dictionary<XdmQName, FormatDecimalFormat>(this.decimalFormats) });
             }
             object[] principalFormats = this.decimalFormatsByUnit.Get(this.packages.Principal);
             this.defaultDecimalFormat = (FormatDecimalFormat)principalFormats[0];
@@ -2016,7 +2015,7 @@ break;
         CheckReferences();
         CompileContext global = CreateGlobalContext();
         foreach (var finisher in this.registry.AllCompileFinishers)
-            finisher.Finish(global);
+            finisher(global);
         // Optimisation: computed once per stylesheet instead of per run; decides per run whether the
         // principal result can be drained
         this.stylesheet.SetHasResultDocument(HasResultDocument(this.stylesheet.Modules()));

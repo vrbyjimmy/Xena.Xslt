@@ -138,7 +138,7 @@ public sealed class OutputDefinition
                 continue;
             string norm = value;
             if (!"item-separator".Equals(attr) && !"doctype-public".Equals(attr) && !"doctype-system".Equals(attr))
-                norm = value.Trim();
+                norm = value.JavaTrim();
             if ("method".Equals(attr) && norm.IndexOf(':') > 0 && !norm.StartsWith("Q{", StringComparison.Ordinal))
             {
                 XdmQName method = el.ResolveQName(norm, false);
@@ -208,7 +208,7 @@ public sealed class OutputDefinition
             int end = s.IndexOf('}');
             if (end < 0 || end == s.Length - 1)
                 throw new ArgumentException("'" + token + "' is not an expanded name");
-            return new XdmQName(s[1..end], s[end + 1..]);
+            return new XdmQName(s[1..end], s[(end + 1)..]);
         }
         if (s.IndexOf(':') >= 0 || s.IsEmpty)
             throw new ArgumentException("'" + token + "' is not an expanded name or a local name");
@@ -228,12 +228,12 @@ public sealed class OutputDefinition
     /// resolve a prefix against). A method of the form <code>{uri}local</code>
     /// becomes the EQName <code>Q{uri}local</code>.
     /// </summary>
-    public OutputDefinition GetWithOverrides(Dictionary<string, string> overrides)
+    public OutputDefinition GetWithOverrides(IReadOnlyDictionary<string, string> overrides)
     {
-        if (overrides.IsEmpty)
+        if (overrides.Count == 0)
             return this;
         OutputDefinition ret = Clone;
-        foreach (var entry in overrides.EntrySet())
+        foreach (var entry in overrides)
         {
             string attr = entry.Key;
             string value = entry.Value;
@@ -257,7 +257,7 @@ public sealed class OutputDefinition
                 {
                     string norm = value;
                     if (!"item-separator".Equals(attr) && !"doctype-public".Equals(attr) && !"doctype-system".Equals(attr))
-                        norm = value.Trim();
+                        norm = value.JavaTrim();
                     if ("method".Equals(attr) && norm.StartsWith("{", StringComparison.Ordinal))
                         norm = ParseExpandedName(norm).EQName;
                     ret.values.Put(attr, norm);
@@ -334,7 +334,7 @@ break;
                     {
                         ret.SetHtmlVersion(BigDecimal.Parse(v));
                     }
-                    catch (FormatException ex)
+                    catch (Exception ex) when (ex is FormatException or OverflowException)
                     {
                         // ignore an invalid version
                     }

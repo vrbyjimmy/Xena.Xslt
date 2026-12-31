@@ -90,7 +90,7 @@ public sealed class XsltTransformer
             return false;
         string vis = template.Element .GetAttr("visibility");
         if (vis != null)
-            return "public".Equals(vis.Trim()) || "final".Equals(vis.Trim());
+            return "public".Equals(vis.JavaTrim()) || "final".Equals(vis.JavaTrim());
         return this.sheet.ExposedTemplates().Contains(null) || this.sheet.ExposedTemplates().Contains(template.Name);
     }
 
@@ -115,7 +115,7 @@ public sealed class XsltTransformer
                 if (child.IsElement)
                 {
                     XdmQName name = child.Name;
-                    if (!name.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant(CultureInfo.Root)))
+                    if (!name.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant()))
                         return SerializationParams.MethodHtml;
                     if (NsXhtml.Equals(name.NamespaceUri) && "html".Equals(name.LocalName) && xhtmlAllowed)
                         return SerializationParams.MethodXhtml;
@@ -191,7 +191,7 @@ public sealed class XsltTransformer
         IXdmNode root = node.Root;
         if (!root.IsDocument)
             return node;
-        IXdmNode stripped = strippedRoots.ComputeIfAbsent(root, engine.stripWhitespace);
+        IXdmNode stripped = strippedRoots.ComputeIfAbsent(root, engine.StripWhitespace);
         if (stripped == root)
             return node;
         return MapToStripped(root, stripped, node);
@@ -222,8 +222,8 @@ public sealed class XsltTransformer
                 throw new XsltException("XTTE0590", "The global context item does not match the declared type", null, 0, 0);
         }
         engine.SetGlobalContextItem(globalItem);
-        if (globalItem is IXdmNode node)
-            engine.RegisterSourceDocument(node);
+        if (globalItem is IXdmNode globalNode)
+            engine.RegisterSourceDocument(globalNode);
         engine.CheckGlobalParams();
         return globalItem;
     }
@@ -319,7 +319,7 @@ public sealed class XsltTransformer
     {
         SerializationParams ret = outputDef.CreateSerializationParams(method);
         foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
-            customizer.Customize(this.sheet, outputDef, ret);
+            customizer(this.sheet, outputDef, ret);
         return ret;
     }
 
@@ -355,7 +355,7 @@ public sealed class XsltTransformer
             SerializationChecks.Check(@params, null);
             XdmIncrementalSerializer.CheckParams(@params);
         }
-        catch (XPathException ex)
+        catch (XPathException)
         {
             // Raised by the serialization after the run, as without a drain
             return null;
@@ -655,13 +655,13 @@ public sealed class XsltTransformer
                 {
                     return RunTraced(target);
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // What was written so far is the caller's to discard
                     if (this.drain != null)
                         this.drain.FlushQuietly();
                     target.FlushQuietly();
-                    throw ex;
+                    throw;
                 }
             }, "xena-xslt-transform", this.request.Threading);
         }

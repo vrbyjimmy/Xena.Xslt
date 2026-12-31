@@ -44,7 +44,7 @@ public sealed class XsltTransformRequest
     private string baseOutputUri;
     private IResourceResolver resolver;
     private System.Xml.XmlResolver parseXmlEntityResolver;
-    private DateTimeOffset currentDateTime;
+    private DateTimeOffset? currentDateTime;
     private Func<bool> interrupt;
     private IXsltMessageListener messageListener;
     private IXsltTraceListener traceListener;

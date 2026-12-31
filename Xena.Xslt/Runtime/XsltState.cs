@@ -21,7 +21,7 @@ public sealed class XsltState
     private sealed record Tunnel(XdmQName Name, XdmSequence Value, Tunnel? Next)
     {}
 
-    private sealed record Slot(XsltStateKey<object> Key, object? Value, Slot? Next)
+    private sealed record Slot(XsltStateKey Key, object? Value, Slot? Next)
     {}
 
     private readonly TemplateRule currentRule;
@@ -47,7 +47,7 @@ public sealed class XsltState
     {
         for (Slot cur = slots; cur != null; cur = cur.Next)
         {
-            XsltStateKey.Scope scope = cur.Key.Scope;
+            XsltStateScope scope = cur.Key.Scope;
             if (scope != XsltStateScope.Kept && !(templateCall && scope == XsltStateScope.ClearedInFunctions))
                 return true;
             // All slots before this one are kept, so a key among them shadows this binding
@@ -79,7 +79,7 @@ public sealed class XsltState
         bool changed = false;
         for (Slot cur = slots; cur != null; cur = cur.Next)
         {
-            XsltStateKey.Scope scope = cur.Key.Scope;
+            XsltStateScope scope = cur.Key.Scope;
             bool keep = scope == XsltStateScope.Kept ||
                 (templateCall && scope == XsltStateScope.ClearedInFunctions);
             bool duplicate = false;
@@ -164,12 +164,12 @@ public sealed class XsltState
     {
         for (Slot cur = this.slots; cur != null; cur = cur.Next)
             if (cur.Key == key)
-                return (T)cur.Value;
-        return null;
+                return (T)cur.Value!;
+        return default!;
     }
 
     /// <summary>Check whether an extension slot is bound.</summary>
-    public bool IsSet(XsltStateKey<object> key)
+    public bool IsSet(XsltStateKey key)
     {
         for (Slot cur = this.slots; cur != null; cur = cur.Next)
             if (cur.Key == key)
@@ -178,7 +178,9 @@ public sealed class XsltState
     }
 
     /// <summary>Derive a state with an extension slot bound to a value.</summary>
-    public XsltState With<T>(XsltStateKey<T> key, T? value)
+    public XsltState With<T>(XsltStateKey<T> key, T? value) => this.WithSlot(key, value);
+
+    private XsltState WithSlot(XsltStateKey key, object? value)
     {
         // Replace a binding of the same key at the head, so repeated updates do not
         // grow the list
@@ -187,11 +189,11 @@ public sealed class XsltState
     }
 
     /// <summary>Derive a state in which an extension slot is unbound.</summary>
-    public XsltState Without(XsltStateKey<object> key)
+    public XsltState Without(XsltStateKey key)
     {
         if (!IsSet(key))
             return this;
-        return With(key, null);
+        return this.WithSlot(key, null);
     }
 
     /// <summary>Get the state for the start of a template invocation.</summary>

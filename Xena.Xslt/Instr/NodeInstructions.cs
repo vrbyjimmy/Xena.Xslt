@@ -71,7 +71,7 @@ public sealed class NodeInstructions
                                                                                       : EvaluateValue(rtCtx, select, body, sep, false);
             IXdmNode text = IXdmNode.CreateText(value);
             if (doe)
-                text.SetDisableOutputEscaping(true);
+                text.DisableOutputEscaping = true;
             rtOut.AppendNew(text);
         });
     }
@@ -97,7 +97,7 @@ public sealed class NodeInstructions
                 return new CompiledInstruction(el, (rtCtx, rtOut) => {
                     IXdmNode text = IXdmNode.CreateText(avt.Evaluate(rtCtx));
                     if (doe)
-                        text.SetDisableOutputEscaping(true);
+                        text.DisableOutputEscaping = true;
                     rtOut.AppendNew(text);
                 });
             return new LiteralText(el, avt.ConstantValue, doe);
@@ -143,7 +143,7 @@ public sealed class NodeInstructions
         {
             int n = nameText.IndexOf('}');
             uri = nameText[2..n];
-            local = nameText[n + 1..];
+            local = nameText[(n + 1)..];
         }
         else
         {
@@ -151,7 +151,7 @@ public sealed class NodeInstructions
             if (n > 0)
             {
                 prefix = nameText[0..n];
-                local = nameText[n + 1..];
+                local = nameText[(n + 1)..];
             }
         }
         if (@namespace != null)
@@ -338,7 +338,7 @@ public sealed class NodeInstructions
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             IXdmNode doc = IXdmNode.CreateDocument();
             if (@base != null)
-                doc.SetBaseUri(@base);
+                doc.BaseUri = @base;
             body.Execute(rtCtx, new ContentOutput(doc));
             if (validation != null)
                 validation.Apply(doc);
@@ -404,7 +404,7 @@ public sealed class NodeInstructions
             }
             switch (node.Kind)
             {
-                case Document:
+                case XdmNodeKind.Document:
                 {
                     IXsltOutput docOut = rtOut.DocumentContentOutput;
                     if (docOut != null)
@@ -416,7 +416,7 @@ public sealed class NodeInstructions
                         // The copy keeps the base URI of the original (base-uri-053)
                         string docBase = FnAccessor.GetBaseUri(node);
                         if (docBase != null)
-                            doc.SetBaseUri(docBase);
+                            doc.BaseUri = docBase;
                         body.Execute(ctx2, new ContentOutput(doc));
                         if (validation != null)
                             validation.Apply(doc);
@@ -424,10 +424,10 @@ public sealed class NodeInstructions
                     }
                     break;
                 }
-                case Element:
+                case XdmNodeKind.Element:
                 {
                     IXdmNode copy = NodeCopier.CopyShallow(node);
-                    copy.SetBaseUri(FnAccessor.GetBaseUri(node));
+                    copy.BaseUri = FnAccessor.GetBaseUri(node);
                     if (copyNamespaces)
                         ctx2.Engine .CopyInScopeNamespaces(node, copy);
                     ContentOutput content = ContentOutput.CreateFor(copy, rtOut, !noInherit && validation == null);
@@ -486,7 +486,7 @@ public sealed class NodeInstructions
                         ValidationRequest.CheckPreserveCopy(node, copyNamespaces);
                     IXdmNode copy = NodeCopier.CopyDeep(node, copyNamespaces, keepAnnotations);
                     if (copy.IsElement && copy.BaseUri == null)
-                        copy.SetBaseUri(staticBase);
+                        copy.BaseUri = staticBase;
                     if (keepAnnotations)
                         validation.Apply(copy);
                     rtOut.AppendNew(copy);

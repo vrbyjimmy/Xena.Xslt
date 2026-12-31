@@ -47,7 +47,7 @@ public sealed class ExsltCommon
         if (allNodes)
             return arg;
         if (arg.Count == 1 && arg.First is XdmAtomic atomic)
-            return XdmSequence.Of(IXdmNode.CreateText(atomic.IsStringLike ? atomic.String : atomic.Lexical));
+            return XdmSequence.Of(IXdmNode.CreateText(atomic.IsStringLike ? atomic.StringValue : atomic.Lexical));
         throw new XPathException("XPTY0004", "exsl:node-set: the argument must be nodes or a single atomic value");
     }
 

@@ -24,8 +24,8 @@ public sealed class SimpleContent
     {
         // Fast path: a single atomic value (most attribute value templates and
         // xsl:value-of selects) is its own string value
-        if (seq.Count == 1 && seq.Get(0) is XdmAtomic atomic)
-            return Atomizer.GetStringValue(atomic);
+        if (seq.Count == 1 && seq.Get(0) is XdmAtomic single)
+            return Atomizer.GetStringValue(single);
         StringBuilder sb = new StringBuilder();
         bool first = true;
         bool lastText = false;

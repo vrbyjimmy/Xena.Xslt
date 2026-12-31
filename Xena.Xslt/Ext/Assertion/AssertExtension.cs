@@ -19,7 +19,7 @@ namespace Xena.Xslt.Ext.Assertion;
 /// </summary>
 public sealed class AssertExtension : IXsltExtension
 {
-    private static readonly XdmQName Xtmm9001 = new XdmQName(XPathException.ErrNamespace, "XTMM9001", "err");
+    private static readonly XdmQName Xtmm9001 = new XdmQName(XPathException.ErrorNamespace, "XTMM9001", "err");
 
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public AssertExtension()
@@ -96,7 +96,7 @@ public sealed class AssertExtension : IXsltExtension
             {
                 passed = test.EvaluateBoolean(rtCtx);
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 // A dynamic error in the test is an assertion failure
                 passed = false;
@@ -105,7 +105,7 @@ public sealed class AssertExtension : IXsltExtension
                 return;
             BufferedOutput content = new BufferedOutput();
             if (select != null)
-                content.AppendAll(select.Evaluate(rtCtx));
+                ((IXsltOutput)content).AppendAll(select.Evaluate(rtCtx));
             body.Execute(rtCtx, content);
             XdmSequence value = content.Sequence;
             string message = MessageText(value);
@@ -120,12 +120,12 @@ public sealed class AssertExtension : IXsltExtension
                         code = resolved;
                 }
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 // The message is still output, then the error of error-code ends the
                 // transformation
                 rtCtx.Engine .AddMessage(XsltMessageKind.Assertion, message, value, code, el);
-                throw ex;
+                throw;
             }
             rtCtx.Engine .AddMessage(XsltMessageKind.Assertion, message, value, code, el);
             throw new XPathException(code, message.IsEmpty ? "xsl:assert failed" : message, value);

@@ -29,13 +29,13 @@ public sealed class AvtParser
         int i = start;
         while (i < s.Length)
         {
-            if (s.StartsWith("(:", i))
+            if (s.StartsWithAt("(:", i))
             {
                 depth++;
                 i += 2;
             }
             else
-                if (s.StartsWith(":)", i))
+                if (s.StartsWithAt(":)", i))
                 {
                     depth--;
                     i += 2;
@@ -57,7 +57,7 @@ public sealed class AvtParser
             if (c == ' ' || c == '\t' || c == '\n' || c == '\r')
                 i++;
             else
-                if (s.StartsWith("(:", i))
+                if (s.StartsWithAt("(:", i))
                     i = SkipComment(s, i);
                 else
                     return false;
@@ -132,7 +132,7 @@ public sealed class AvtParser
                 }
                 if (end < 0)
                     throw new XPathException("XTSE0350", "Unbalanced '{' in attribute value template '" + s + "'");
-                string expr = s[i + 1..end];
+                string expr = s[(i + 1)..end];
                 if (!IsBlank(expr))
                 {
                     if (lit.Length > 0)

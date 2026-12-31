@@ -26,7 +26,7 @@ public sealed class NodeCopier
     {
         if (name.IsSameName(XdmConstants.NsXml, "id"))
         {
-            IXdmNode ret = IXdmNode.CreateAttribute(name, value.Trim().ReplaceAll("[ \\t\\r\\n]+", " "));
+            IXdmNode ret = IXdmNode.CreateAttribute(name, value.JavaTrim().ReplaceAll("[ \\t\\r\\n]+", " "));
             ret.IdKind = XdmIdKind.Id;
             return ret;
         }
@@ -42,15 +42,16 @@ public sealed class NodeCopier
     /// </summary>
     public static IXdmNode CopyShallow(IXdmNode node)
     {
-        return (node.Kind) switch
+        return node.Kind switch
         {
-            Document => IXdmNode.CreateDocument(),
-                Element => IXdmNode.CreateElement(node.Name),
-                Attribute => CreateAttribute(node.Name, node.Value),
-                Text => IXdmNode.CreateText(node.Value),
-                Comment => IXdmNode.CreateComment(node.Value),
-                ProcessingInstruction => IXdmNode.CreateProcessingInstruction(node.Name .LocalName, node.Value),
-                Namespace => IXdmNode.CreateNamespace(node.Name == null ? "" : node.Name .LocalName, node.Value),
+            XdmNodeKind.Document => IXdmNode.CreateDocument(),
+            XdmNodeKind.Element => IXdmNode.CreateElement(node.Name),
+            XdmNodeKind.Attribute => CreateAttribute(node.Name, node.Value),
+            XdmNodeKind.Text => IXdmNode.CreateText(node.Value),
+            XdmNodeKind.Comment => IXdmNode.CreateComment(node.Value),
+            XdmNodeKind.ProcessingInstruction => IXdmNode.CreateProcessingInstruction(node.Name.LocalName, node.Value),
+            XdmNodeKind.Namespace => IXdmNode.CreateNamespace(node.Name == null ? "" : node.Name.LocalName, node.Value),
+            _ => throw new InvalidOperationException("Unknown node kind " + node.Kind),
         };
     }
 
@@ -75,9 +76,9 @@ public sealed class NodeCopier
             if (declaring == null)
                 return;
         }
-        Dictionary<string, string> namespaces = allInScope ? source.GetInScopeNamespaces()
+        IReadOnlyDictionary<string, string> namespaces = allInScope ? source.GetInScopeNamespaces()
             : source.DeclaredNamespaces;
-        foreach (var entry in namespaces.EntrySet())
+        foreach (var entry in namespaces)
             if (!"xml".Equals(entry.Key) && !(allInScope && entry.Value .IsEmpty))
                 copy.DeclareNamespace(entry.Key, entry.Value);
     }
@@ -87,7 +88,7 @@ public sealed class NodeCopier
     {
         if (!source.IsDocument || !target.IsDocument)
             return;
-        foreach (var name in source.AllUnparsedEntityNames)
+        foreach (var name in source.GetAllUnparsedEntityNames())
         {
             string[] entity = source.GetUnparsedEntity(name);
             target.AddUnparsedEntity(name, entity[0], entity[1]);
@@ -105,7 +106,7 @@ public sealed class NodeCopier
     /// </summary>
     public static void CopyAnnotation(IXdmNode source, IXdmNode target)
     {
-        target.SetSchemaType(source.SchemaType);
+        target.SchemaType = source.SchemaType;
         if (source.SchemaType == null)
             target.TypeAnnotation = source.TypeAnnotation;
         target.IsNilled = source.IsNilled;

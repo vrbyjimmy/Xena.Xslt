@@ -60,7 +60,7 @@ public sealed class NamespaceFixup
         }
     }
 
-    private static bool Conflicts(IXdmNode element, Dictionary<string, string> declared, string prefix, string uri)
+    private static bool Conflicts(IXdmNode element, OrderedDictionary<string, string> declared, string prefix, string uri)
     {
         string own = declared.Get(prefix);
         if (own != null && !own.Equals(uri))
@@ -90,12 +90,12 @@ public sealed class NamespaceFixup
         string uri = name.NamespaceUri;
         if (XdmConstants.NsXml.Equals(uri))
             return "xml".Equals(name.Prefix) ? name : new XdmQName(uri, name.LocalName, "xml");
-        Dictionary<string, string> declared = element.DeclaredNamespaces;
+        var declared = element.GetDeclaredNamespaces();
         string prefix = name.Prefix;
         if (!prefix.IsEmpty && !Conflicts(element, declared, prefix, uri))
             return name;
         // Reuse a prefix declared for the URI on the element, else make one up
-        foreach (var entry in declared.EntrySet())
+        foreach (var entry in declared)
             if (!entry.Key .IsEmpty && entry.Value .Equals(uri))
                 return new XdmQName(uri, name.LocalName, entry.Key);
         string @base = prefix.IsEmpty ? "ns" : prefix;
@@ -117,7 +117,7 @@ public sealed class NamespaceFixup
     /// </summary>
     public static void ApplyNoInherit(IXdmNode element)
     {
-        Dictionary<string, string> declared = element.DeclaredNamespaces;
+        var declared = element.GetDeclaredNamespaces();
         // The binding of the element's own name is a namespace node of it too
         if (!declared.ContainsKey(element.Name .Prefix) && !"xml".Equals(element.Name .Prefix))
             declared.Put(element.Name .Prefix, element.Name .NamespaceUri);
@@ -126,7 +126,7 @@ public sealed class NamespaceFixup
             IXdmNode child = element.GetChildAtIndex(i);
             if (!child.IsElement)
                 continue;
-            foreach (var entry in declared.EntrySet())
+            foreach (var entry in declared)
                 if (!entry.Value .IsEmpty && child.GetDeclaredNamespaceUri(entry.Key) == null)
                     child.DeclareNamespace(entry.Key, "");
         }

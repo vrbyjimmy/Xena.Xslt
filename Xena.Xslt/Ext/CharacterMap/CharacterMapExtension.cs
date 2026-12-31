@@ -103,8 +103,8 @@ public sealed class CharacterMapExtension : IXsltExtension
     private static void CheckCycles(Dictionary<XdmQName, CharacterMap> maps)
     {
         Dictionary<XdmQName, int> colour = new();
-        int? grey = (1);
-        int? black = (2);
+        const int grey = 1;
+        const int black = 2;
         foreach (var start in maps.KeySet())
         {
             if (colour.ContainsKey(start))
@@ -117,7 +117,7 @@ public sealed class CharacterMapExtension : IXsltExtension
             {
                 object[] top = stack.Peek();
                 XdmQName name = (XdmQName)top[0];
-                int next = ((int?) top[1]).Value;
+                int next = (int)top[1];
                 CharacterMap map = maps.Get(name);
                 if (next >= map.Uses.Count)
                 {
@@ -127,10 +127,10 @@ public sealed class CharacterMapExtension : IXsltExtension
                 }
                 top[1] = (next + 1);
                 XdmQName dep = map.Uses.Get(next);
-                int? depColour = colour.Get(dep);
-                if (grey.Equals(depColour))
+                bool known = colour.TryGetValue(dep, out int depColour);
+                if (known && depColour == grey)
                     throw XsltException.At(map.Element, "XTSE1600", "The character map " + dep.EQName + " uses itself, directly or indirectly");
-                if (depColour == null)
+                if (!known)
                 {
                     colour.Put(dep, grey);
                     stack.Push(new object[] { dep, (0) });
@@ -199,8 +199,8 @@ public sealed class CharacterMapExtension : IXsltExtension
             while (!stack.IsEmpty)
             {
                 object[] entry = stack.Peek();
-                CharacterMap map = maps.Get(entry[0]);
-                int next = ((int?) entry[1]).Value;
+                CharacterMap map = maps.Get((XdmQName)entry[0]);
+                int next = (int)entry[1];
                 if (next < map.Uses.Count)
                 {
                     entry[1] = (next + 1);
@@ -231,13 +231,13 @@ public sealed class CharacterMapExtension : IXsltExtension
             return;
         foreach (var entry in @params.CharacterMap .EntrySet())
             merged.Put(entry.Key, entry.Value);
-        @params.SetCharacterMap(merged);
+        @params.SetCharacterMap(new Dictionary<int, string>(merged));
     }
 
     public void Register(XsltExtensionRegistry registry)
     {
         registry.RegisterDeclaration("character-map", CharacterMapExtension.CompileCharacterMap);
         registry.RegisterCompileFinisher(CharacterMapExtension.Finish);
-        registry.RegisterOutputCustomizer(CharacterMapExtension.applyCharacterMaps);
+        registry.RegisterOutputCustomizer(CharacterMapExtension.ApplyCharacterMaps);
     }
 }

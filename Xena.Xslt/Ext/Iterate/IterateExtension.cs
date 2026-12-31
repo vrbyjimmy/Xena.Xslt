@@ -15,8 +15,8 @@ public sealed class IterateExtension : IXsltExtension
 
     public void Register(XsltExtensionRegistry registry)
     {
-        registry.RegisterInstruction("iterate", IterateInstruction.compileIterate);
-        registry.RegisterInstruction("break", IterateInstruction.compileBreak);
-        registry.RegisterInstruction("next-iteration", IterateInstruction.compileNextIteration);
+        registry.RegisterInstruction("iterate", IterateInstruction.CompileIterate);
+        registry.RegisterInstruction("break", IterateInstruction.CompileBreak);
+        registry.RegisterInstruction("next-iteration", IterateInstruction.CompileNextIteration);
     }
 }

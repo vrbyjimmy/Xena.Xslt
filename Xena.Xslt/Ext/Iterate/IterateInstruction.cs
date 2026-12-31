@@ -27,7 +27,7 @@ public sealed class IterateInstruction
         internal readonly XdmSequence[] values;
 
         internal NextIterationSignal(XdmQName[] names, XdmSequence[] values)
-            : base("xsl:next-iteration", null, false, false)
+            : base("xsl:next-iteration")
         {
             this.names = names;
             this.values = values;
@@ -38,7 +38,7 @@ public sealed class IterateInstruction
     private sealed class BreakSignal : Exception
     {
         internal BreakSignal()
-            : base("xsl:break", null, false, false)
+            : base("xsl:break")
         {
         }
     }
@@ -103,7 +103,7 @@ public sealed class IterateInstruction
                         values[p] = this.@params.Get(p).Convert(ex.values[n], iterCtx);
             }
         }
-        catch (BreakSignal ex)
+        catch (BreakSignal)
         {
             return true;
         }
@@ -172,9 +172,9 @@ public sealed class IterateInstruction
                 param.SetSlot(scope.GetVariableSlotOrThrow(param.Name));
                 continue;
             }
-            if (node is XslElement child && child.IsXsl("on-completion"))
+            if (node is XslElement completionEl && completionEl.IsXsl("on-completion"))
             {
-                completion = child;
+                completion = completionEl;
                 continue;
             }
             bodyNodes.Add(node);

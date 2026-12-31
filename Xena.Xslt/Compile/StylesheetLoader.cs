@@ -105,7 +105,7 @@ public sealed class StylesheetLoader
         // (the imported schemas are not known yet); this also makes
         // system-property('xsl:is-schema-aware') report "yes"
         if (this.options.IsSchemaAware && XdmSchemaSupport.IsAvailable)
-            ret.SetSchemaSet(XdmSchemaSupport.BuiltinSchemaSet);
+            ret.SetSchemaSet(XdmSchemaSupport.GetBuiltinSchemaSet());
         return ret;
     }
 
@@ -120,7 +120,7 @@ public sealed class StylesheetLoader
     /// Evaluate an expression in the static context of an element (use-when,
     /// static variables, shadow attributes).
     /// </summary>
-    private XdmSequence EvaluateStatic(XslElement el, string expr)
+    private XdmSequence EvaluateStatic(XslElement el, string exprText)
     {
         try
         {
@@ -220,13 +220,13 @@ public sealed class StylesheetLoader
         {
             return !Atomizer.GetEffectiveBooleanValue(EvaluateStatic(el, useWhen));
         }
-        catch (XPathException ex)
+        catch (XPathException)
         {
             // An unknown XSLT element under forwards-compatible processing whose
             // use-when cannot be evaluated is simply excluded
             if (el.IsInXslNamespace && el.IsForwardsCompatible && !XsltElementSpecs.IsKnown(el.LocalName))
                 return true;
-            throw ex;
+            throw;
         }
     }
 
@@ -292,7 +292,7 @@ public sealed class StylesheetLoader
                 throw XsltException.Locate(ex, el);
             }
         }
-        object group = this.groupStack.IsEmpty ? null : this.groupStack.Last;
+        object group = this.groupStack.IsEmpty ? null : this.groupStack[^1];
         object prevGroup = this.staticGroups.Get(name);
         if (prevGroup != null || this.staticValues.ContainsKey(name))
         {
@@ -310,7 +310,7 @@ public sealed class StylesheetLoader
                     same = el.LocalName .Equals(this.staticKinds.Get(name)) &&
                         AtomicComparator.DeepEqual(this.staticValues.Get(name), value, null, new DynamicContext(CreateStaticContext(el)));
                 }
-                catch (XPathException ex)
+                catch (XPathException)
                 {
                     same = false;
                 }
@@ -329,7 +329,7 @@ public sealed class StylesheetLoader
     /// equals the ID; used for a fragment identifier in the href of xsl:include
     /// or xsl:import (XSLT 3.0 section 3.12).
     /// </summary>
-    private static IXdmNode? FindById(IXdmNode root, string id)
+    private static IXdmNode? FindById(IXdmNode root, string idText)
     {
         List<IXdmNode> stack = new();
         stack.Add(root);
@@ -340,7 +340,7 @@ public sealed class StylesheetLoader
             {
                 IXdmNode xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
                 IXdmNode id = cur.GetAttribute("", "id");
-                if ((xmlId != null && idText.Equals(xmlId.Value .Trim())) || (id != null && idText.Equals(id.Value .Trim())))
+                if ((xmlId != null && idText.Equals(xmlId.Value .JavaTrim())) || (id != null && idText.Equals(id.Value .JavaTrim())))
                     return cur;
             }
             for (int i = cur.ChildCount - 1; i >= 0; --i)
@@ -390,7 +390,7 @@ public sealed class StylesheetLoader
         string @base = includeEl.StaticBaseUri;
         try
         {
-            uri = @base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(href.Trim(), @base) : href.Trim();
+            uri = @base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(href.JavaTrim(), @base) : href.JavaTrim();
         }
         catch (XPathException ex)
         {
@@ -400,7 +400,7 @@ public sealed class StylesheetLoader
         int hash = uri.IndexOf('#');
         if (hash >= 0)
         {
-            fragment = uri[hash + 1..];
+            fragment = uri[(hash + 1)..];
             uri = uri[0..hash];
         }
         string key = uri + (fragment == null ? "" : "#" + fragment);
@@ -413,15 +413,13 @@ public sealed class StylesheetLoader
         {
             try
             {
-                doc = GetResolver().ResolveStylesheetModule(ResourceUri.Of(uri, StripFragment(href.Trim()), @base));
+                doc = GetResolver().ResolveStylesheetModule(ResourceUri.Of(uri, StripFragment(href.JavaTrim()), @base));
             }
             catch (XPathException ex)
             {
-                // A resolver that fails (e.g. a JAXP URIResolver that refuses the
-                // URI): not retrievable either, with its reason
-                XsltException ex = XsltException.At(includeEl, "XTSE0165", "The stylesheet module '" + uri + "' cannot be retrieved: " + ex.Message);
-                ex.InitCause(ex);
-                throw ex;
+                // A resolver that fails (e.g. one that refuses the URI): not
+                // retrievable either, with its reason
+                throw XsltException.At(includeEl, "XTSE0165", "The stylesheet module '" + uri + "' cannot be retrieved: " + ex.Message, ex);
             }
             if (doc == null)
                 throw XsltException.At(includeEl, "XTSE0165", "The stylesheet module '" + uri + "' cannot be retrieved");
@@ -447,7 +445,7 @@ public sealed class StylesheetLoader
             root.GetAttribute(XsltNames.NsXsl, "version") == null)
             throw XsltException.At(includeEl, "XTSE0165", "'" + uri + "' does not contain a stylesheet module");
         this.loadStack.Add(key);
-        this.groupStack.Add(includeEl.IsXsl("import") || this.groupStack.IsEmpty ? new object() : this.groupStack.Last);
+        this.groupStack.Add(includeEl.IsXsl("import") || this.groupStack.IsEmpty ? new object() : this.groupStack[^1]);
         try
         {
             return LoadModule(root, uri, false);
@@ -473,7 +471,7 @@ public sealed class StylesheetLoader
         foreach (var active in this.packageStack)
             if (active.Key .Equals(resolved.Key))
                 throw XsltException.At(useEl, "XTSE3005", "The package '" + resolved.Name + "' is used recursively");
-        PackageUnit @using = this.packageStack.Last;
+        PackageUnit @using = this.packageStack[^1];
         PackageUnit unit = this.packages.CreateUnit(resolved.Key, false);
         this.packageStack.Add(unit);
         this.groupStack.Add(new object());
@@ -605,7 +603,7 @@ public sealed class StylesheetLoader
             this.groupStack.Add(new object());
             this.packageStack.Add(this.packages.CreateUnit(uri != null ? uri : "#principal", true));
         }
-        this.packages.AddModule(this.packageStack.Last, module);
+        this.packages.AddModule(this.packageStack[^1], module);
         XdmQName rootName = rootSrc.Name;
         if (!XsltNames.NsXsl.Equals(rootName.NamespaceUri))
         {
@@ -687,9 +685,9 @@ public sealed class StylesheetLoader
                 {
                     // A used package sits below the using package, like an imported
                     // module; the declarations of xsl:override join the using package
-                    int @base = ret.Count;
+                    int levelBase = ret.Count;
                     foreach (var level in Gather(used, depth + 1))
-                        ret.Add(new Level(level.Declarations, level.ImportLo + @base));
+                        ret.Add(new Level(level.Declarations, level.ImportLo + levelBase));
                     foreach (var @override in child.GetXslChildren("override"))
                         own.AddAll(@override.ElementChildren);
                     continue;
@@ -714,7 +712,7 @@ public sealed class StylesheetLoader
                 else
                 {
                     ret.AddAll(rebased.SubList(0, rebased.Count - 1));
-                    own.AddAll(rebased.Last .Declarations);
+                    own.AddAll(rebased[^1].Declarations);
                 }
             }
         ret.Add(new Level(own, 0));

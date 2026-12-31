@@ -56,7 +56,7 @@ public sealed class PackageModel
     public void AddModule(PackageUnit unit, XslModule module)
     {
         if (!unit.IsPrincipal)
-            module.SetPackageQualifier(Convert.ToString(units.IndexOf(unit, StringComparison.Ordinal)));
+            module.SetPackageQualifier(units.IndexOf(unit).ToString(CultureInfo.InvariantCulture));
         unit.Modules().Add(module);
         this.byModule.Put(module, unit);
     }
@@ -213,12 +213,12 @@ public sealed class PackageModel
                     List<PackageComponent> sub = GetExports(used);
                     foreach (var accept in child.GetXslChildren("accept"))
                     {
-                        string vis = accept.GetAttr("visibility") == null ? "" : accept.GetAttr("visibility").Trim();
+                        string vis = accept.GetAttr("visibility") == null ? "" : accept.GetAttr("visibility").JavaTrim();
                         if (!PackageChecks.IsExposed(vis))
                             continue;
-                        foreach (var comp in sub)
-                            if (PackageChecks.AcceptMatches(accept, comp))
-                                ret.Add(comp.WithVisibility(vis));
+                        foreach (var subComp in sub)
+                            if (PackageChecks.AcceptMatches(accept, subComp))
+                                ret.Add(subComp.WithVisibility(vis));
                     }
                     continue;
                 }

@@ -72,11 +72,6 @@ public sealed class AccumulatorExtension : IXsltExtension
         internal Dictionary<IXdmNode, XdmSequence> before = new();
         internal Dictionary<IXdmNode, XdmSequence> after = new();
         internal bool done;
-        // Computed while the tree is read as a stream, for the live nodes only
-        internal bool streamed;
-        // The error that stopped the computation while streaming, raised by every
-        // lookup of a node that has no value
-        internal XPathException error;
     }
 
     /// <summary>
@@ -135,7 +130,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         string phase = el.GetAttr("phase");
         if (phase != null)
         {
-            string s = phase.Trim();
+            string s = phase.JavaTrim();
             if ("end".Equals(s))
                 end = true;
             else
@@ -222,7 +217,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static void Finish(CompileContext ctx)
     {
         CompiledStylesheet sheet = ctx.Stylesheet;
-        List<Accumulator> decls = GetList(sheet, KeyDecls);
+        List<Accumulator> decls = GetList<Accumulator>(sheet, KeyDecls);
         Dictionary<XdmQName, Accumulator> byName = new();
         foreach (var acc in decls)
         {
@@ -456,27 +451,6 @@ public sealed class AccumulatorExtension : IXsltExtension
     }
 
 
-    private static object GetOriginEntry(RunData data, IXdmNode original)
-    {
-        IXdmNode root = original.Root;
-        if (!(root is XdmDocumentNode doc) || !doc.IsStreamed)
-            return original;
-        Dictionary<Accumulator, XdmSequence[]> values = new();
-        bool incomplete = false;
-        foreach (var entry in data.values.EntrySet())
-        {
-            TreeValues tree = entry.Value .Get(root);
-            if (tree == null)
-                continue;
-            XdmSequence before = tree.before.Get(original);
-            XdmSequence after = tree.after.Get(original);
-            if (before == null || after == null)
-                incomplete = true;
-            values.Put(entry.Key, new XdmSequence[] { before, after });
-        }
-        return new FrozenValues(root, values, incomplete ? original : null);
-    }
-
     /// <summary>
     /// Remember that a copy keeps the accumulator values of its original (XSLT 3.0 section 18.2.10):
     /// the subtree pairwise, and the ancestors of a snapshot.
@@ -494,19 +468,19 @@ public sealed class AccumulatorExtension : IXsltExtension
             IXdmNode o = pair[1];
             if (c == o || c.Kind != o.Kind)
                 continue;
-            origins.Put(c, GetOriginEntry(data, o));
+            origins.Put(c, o);
             if (c.ChildCount == o.ChildCount)
                 for (int i = 0; i < c.ChildCount; ++i)
                     stack.Push(new IXdmNode[] { c.GetChildAtIndex(i), o.GetChildAtIndex(i) });
         }
         // Ancestors (fn:snapshot copies them too)
-        IXdmNode c = copy.Parent;
-        IXdmNode o = original.Parent;
-        while (c != null && o != null && c.Kind == o.Kind)
+        IXdmNode ca = copy.Parent;
+        IXdmNode oa = original.Parent;
+        while (ca != null && oa != null && ca.Kind == oa.Kind)
         {
-            origins.Put(c, GetOriginEntry(data, o));
-            c = c.Parent;
-            o = o.Parent;
+            origins.Put(ca, oa);
+            ca = ca.Parent;
+            oa = oa.Parent;
         }
     }
 
@@ -569,11 +543,11 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// copy is recorded to keep the accumulator values of its original (XSLT
     /// 3.0 section 18.2.10). Atomic and function items are appended unchanged.
     /// </summary>
-    private static IInstruction CompileCopyOf(IInstructionCompiler core, CompileContext ctx, XslElement el)
+    private static IInstruction CompileCopyOf(InstructionCompiler core, CompileContext ctx, XslElement el)
     {
         string copyAccumulators = el.GetAttr("copy-accumulators");
         if (copyAccumulators == null || !XsltNames.IsXsltTrue(copyAccumulators))
-            return core.Compile(ctx, el);
+            return core(ctx, el);
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         bool copyNamespaces = !el.HasAttr("copy-namespaces") ||
             XsltNames.IsXsltTrue(el.GetAttr("copy-namespaces"));
@@ -589,7 +563,7 @@ public sealed class AccumulatorExtension : IXsltExtension
                         ValidationRequest.CheckPreserveCopy(node, copyNamespaces);
                     IXdmNode copy = NodeCopier.CopyDeep(node, copyNamespaces, keepAnnotations);
                     if (copy.IsElement && copy.BaseUri == null)
-                        copy.SetBaseUri(staticBase);
+                        copy.BaseUri = staticBase;
                     if (keepAnnotations)
                         validation.Apply(copy);
                     RecordCopy(rtCtx.Engine, copy, node);
@@ -612,7 +586,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         if (s.StartsWith("Q{", StringComparison.Ordinal) && XsltNames.IsEQName(s))
         {
             int end = s.IndexOf('}');
-            return new XdmQName(s[2..end], s[end + 1..]);
+            return new XdmQName(s[2..end], s[(end + 1)..]);
         }
         if (!XsltNames.IsLexicalQName(s))
             throw new XPathException("XTDE3340", "'" + name + "' is not a valid accumulator name");
@@ -623,7 +597,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         string uri = dyn.StaticContext .GetNamespaceUri(prefix);
         if (uri == null)
             throw new XPathException("XTDE3340", "The prefix of the accumulator name '" + name + "' is not bound");
-        return new XdmQName(uri, s[colon + 1..], prefix);
+        return new XdmQName(uri, s[(colon + 1)..], prefix);
     }
 
 
@@ -679,7 +653,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// demand.</li>
     /// </ol>
     /// </summary>
-    private static XdmSequence Lookup(DynamicContext dyn, string name, bool after)
+    private static XdmSequence Lookup(DynamicContext dyn, string nameText, bool after)
     {
         XsltContext ctx = XsltContext.Of(dyn);
         if (ctx == null)
@@ -745,10 +719,6 @@ public sealed class AccumulatorExtension : IXsltExtension
         TreeValues values = trees.Get(root);
         if (values == null)
         {
-            // A document read as a stream holds only a part of itself: only the
-            // accumulators computed while it is read have values
-            if (root is XdmDocumentNode doc && doc.IsStreamed)
-                throw new XPathException("XTDE3362", "The accumulator " + name.EQName + " is not computed for the streamed document");
             values = new TreeValues();
             trees.Put(root, values);
             try
@@ -756,22 +726,13 @@ public sealed class AccumulatorExtension : IXsltExtension
                 ComputeTree(acc, root, values, ctx);
                 values.done = true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 trees.Remove(root);
-                throw ex;
+                throw;
             }
         }
         XdmSequence ret = origin == null ? null : (after ? values.after : values.before).Get(origin);
-        // A rule reading another accumulator at the node being read
-        if (ret == null && values.error != null)
-            throw values.error;
-        if (ret == null && values.streamed)
-            throw new XPathException("XTSE3430", "The " +
-                (after ? "post" : "pre") +
-                "-descent value of the accumulator " +
-                name.EQName +
-                " is not available for this node of the streamed document");
         if (ret == null)
         {
             if (!values.done)
@@ -791,8 +752,8 @@ public sealed class AccumulatorExtension : IXsltExtension
     {
         registry.RegisterDeclaration("accumulator", AccumulatorExtension.CompileAccumulator);
         registry.RegisterFunctions(lib => {
-            lib.Register(XdmConstants.NsFn, "accumulator-before", "(xs:string) as item()*", (ctx, args) => Lookup(ctx, ((XdmAtomic)args.Get(0).Get(0)).String, false), true);
-            lib.Register(XdmConstants.NsFn, "accumulator-after", "(xs:string) as item()*", (ctx, args) => Lookup(ctx, ((XdmAtomic)args.Get(0).Get(0)).String, true), true);
+            lib.Register(XdmConstants.NsFn, "accumulator-before", "(xs:string) as item()*", (ctx, args) => Lookup(ctx, ((XdmAtomic)args.Get(0).Get(0)).StringValue, false), true);
+            lib.Register(XdmConstants.NsFn, "accumulator-after", "(xs:string) as item()*", (ctx, args) => Lookup(ctx, ((XdmAtomic)args.Get(0).Get(0)).StringValue, true), true);
         });
         registry.RegisterFunctions(lib => {
             WrapCopyFunction(lib, "copy-of", 0);
@@ -800,7 +761,7 @@ public sealed class AccumulatorExtension : IXsltExtension
             WrapCopyFunction(lib, "snapshot", 0);
             WrapCopyFunction(lib, "snapshot", 1);
         });
-        IInstructionCompiler coreCopyOf = registry.GetInstructionCompiler("copy-of");
+        InstructionCompiler coreCopyOf = registry.GetInstructionCompiler("copy-of");
         if (coreCopyOf != null)
             registry.ReplaceInstruction("copy-of", (ctx, el) => CompileCopyOf(coreCopyOf, ctx, el));
         registry.RegisterCompileFinisher(AccumulatorExtension.Finish);

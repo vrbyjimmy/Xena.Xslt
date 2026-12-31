@@ -73,11 +73,11 @@ public sealed class XsltExtensionRegistry
 
     private readonly ReadWriteLock rWLock = new();
 
-    private Dictionary<string, IInstructionCompiler> instructions = new();
-    private Dictionary<string, IDeclarationCompiler> declarations = new();
+    private Dictionary<string, InstructionCompiler> instructions = new();
+    private Dictionary<string, DeclarationCompiler> declarations = new();
     private readonly List<Action<FunctionLibrary>> functionContributors = new();
-    private readonly List<IOutputCustomizer> outputCustomizers = new();
-    private readonly List<ICompileFinisher> finishers = new();
+    private readonly List<OutputCustomizer> outputCustomizers = new();
+    private readonly List<CompileFinisher> finishers = new();
     private readonly HashSet<string> systemPropertiesYes = new();
     // The number of function contributors registered while the registry was built (the run-time XSLT
     // functions and those of the default extensions); the later ones are user extension functions
@@ -125,7 +125,7 @@ public sealed class XsltExtensionRegistry
     }
 
     /// <summary>Register the compiler of an instruction in the XSLT namespace.</summary>
-    public XsltExtensionRegistry RegisterInstruction(string localName, IInstructionCompiler compiler)
+    public XsltExtensionRegistry RegisterInstruction(string localName, InstructionCompiler compiler)
     {
         ValueEnforcer.NotEmpty(localName, "LocalName");
         ValueEnforcer.NotNull(compiler, "Compiler");
@@ -139,10 +139,10 @@ public sealed class XsltExtensionRegistry
 
     /// <summary>
     /// Replace the compiler of an instruction the core provides only in a basic form. Unlike
-    /// IInstructionCompiler) this never fails: an absent
+    /// InstructionCompiler) this never fails: an absent
     /// instruction is simply added.
     /// </summary>
-    public XsltExtensionRegistry ReplaceInstruction(string localName, IInstructionCompiler compiler)
+    public XsltExtensionRegistry ReplaceInstruction(string localName, InstructionCompiler compiler)
     {
         ValueEnforcer.NotEmpty(localName, "LocalName");
         ValueEnforcer.NotNull(compiler, "Compiler");
@@ -151,7 +151,7 @@ public sealed class XsltExtensionRegistry
     }
 
     /// <summary>Register the compiler of a top-level declaration in the XSLT namespace.</summary>
-    public XsltExtensionRegistry RegisterDeclaration(string localName, IDeclarationCompiler compiler)
+    public XsltExtensionRegistry RegisterDeclaration(string localName, DeclarationCompiler compiler)
     {
         ValueEnforcer.NotEmpty(localName, "LocalName");
         ValueEnforcer.NotNull(compiler, "Compiler");
@@ -182,7 +182,7 @@ public sealed class XsltExtensionRegistry
     /// Register a customiser that is applied, in registration order, to the serialisation parameters
     /// built from every output definition (principal result, xsl:result-document, fn:transform).
     /// </summary>
-    public XsltExtensionRegistry RegisterOutputCustomizer(IOutputCustomizer customizer)
+    public XsltExtensionRegistry RegisterOutputCustomizer(OutputCustomizer customizer)
     {
         ValueEnforcer.NotNull(customizer, "Customizer");
         this.rWLock.WriteLocked(() => this.outputCustomizers.Add(customizer));
@@ -193,7 +193,7 @@ public sealed class XsltExtensionRegistry
     /// Register a check that runs once per stylesheet after all declarations were compiled; finishers
     /// run in registration order.
     /// </summary>
-    public XsltExtensionRegistry RegisterCompileFinisher(ICompileFinisher finisher)
+    public XsltExtensionRegistry RegisterCompileFinisher(CompileFinisher finisher)
     {
         ValueEnforcer.NotNull(finisher, "Finisher");
         this.rWLock.WriteLocked(() => this.finishers.Add(finisher));
@@ -211,13 +211,13 @@ public sealed class XsltExtensionRegistry
     }
 
     /// <summary>Get the compiler of an instruction.</summary>
-    public IInstructionCompiler? GetInstructionCompiler(string localName)
+    public InstructionCompiler? GetInstructionCompiler(string localName)
     {
         return this.rWLock.ReadLockedGet(() => this.instructions.Get(localName));
     }
 
     /// <summary>Get the compiler of a declaration.</summary>
-    public IDeclarationCompiler? GetDeclarationCompiler(string localName)
+    public DeclarationCompiler? GetDeclarationCompiler(string localName)
     {
         return this.rWLock.ReadLockedGet(() => this.declarations.Get(localName));
     }
@@ -262,14 +262,14 @@ public sealed class XsltExtensionRegistry
     public void ContributeUserFunctions(FunctionLibrary library)
     {
         // The contributors are called without holding the lock
-        List<Action<FunctionLibrary>> list = this.rWLock.ReadLockedGet(() => new(this.functionContributors.SubList(this.builtinFunctionContributors, this.functionContributors.Count)));
+        List<Action<FunctionLibrary>> list = this.rWLock.ReadLockedGet(() => this.functionContributors.SubList(this.builtinFunctionContributors, this.functionContributors.Count));
         foreach (var contributor in list)
             contributor(library);
     }
 
-    /// <summary>Get the output customizers registered with .registerOutputCustomizer(IOutputCustomizer).</summary>
-    public List<IOutputCustomizer> AllOutputCustomizers => this.rWLock.ReadLockedGet(() => this.outputCustomizers.Clone);
+    /// <summary>Get the output customizers registered with .registerOutputCustomizer(OutputCustomizer).</summary>
+    public List<OutputCustomizer> AllOutputCustomizers => this.rWLock.ReadLockedGet(() => this.outputCustomizers.Clone);
 
-    /// <summary>Get the compile finishers registered with .registerCompileFinisher(ICompileFinisher).</summary>
-    public List<ICompileFinisher> AllCompileFinishers => this.rWLock.ReadLockedGet(() => this.finishers.Clone);
+    /// <summary>Get the compile finishers registered with .registerCompileFinisher(CompileFinisher).</summary>
+    public List<CompileFinisher> AllCompileFinishers => this.rWLock.ReadLockedGet(() => this.finishers.Clone);
 }

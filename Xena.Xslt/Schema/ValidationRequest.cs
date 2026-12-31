@@ -82,12 +82,12 @@ public sealed class ValidationRequest
     /// </summary>
     private static XdmQName ResolveTypeName(XslElement el, string type)
     {
-        string lexical = type.Trim();
+        string lexical = type.JavaTrim();
         if (lexical.StartsWith("Q{", StringComparison.Ordinal))
         {
             int n = lexical.IndexOf('}');
-            if (n > 0 && XsltNames.IsNCName(lexical[n + 1..]))
-                return new XdmQName(lexical[2..n].Trim(), lexical[n + 1..]);
+            if (n > 0 && XsltNames.IsNCName(lexical[(n + 1)..]))
+                return new XdmQName(lexical[2..n].JavaTrim(), lexical[(n + 1)..]);
             throw XsltException.At(el, "XTSE1520", "type='" + type + "' is not a valid QName");
         }
         if (!XsltNames.IsLexicalQName(lexical))
@@ -98,13 +98,13 @@ public sealed class ValidationRequest
             // An unprefixed type name is in the default namespace for elements and
             // types
             string @default = el.GetInheritedStandardAttr("xpath-default-namespace");
-            return new XdmQName(@default == null ? "" : @default.Trim(), lexical);
+            return new XdmQName(@default == null ? "" : @default.JavaTrim(), lexical);
         }
         string prefix = lexical[0..colon];
         string uri = el.LookupNamespaceUri(prefix);
         if (uri == null)
             throw XsltException.At(el, "XTSE0280", "The prefix '" + prefix + "' of type '" + type + "' is not bound");
-        return new XdmQName(uri, lexical[colon + 1..], prefix);
+        return new XdmQName(uri, lexical[(colon + 1)..], prefix);
     }
 
     /// <summary>
@@ -146,20 +146,20 @@ public sealed class ValidationRequest
         }
         if (validation != null)
         {
-            Mode mode = (validation.Trim()) switch
+            Mode validationMode = validation.JavaTrim() switch
             {
                 "strict" => Mode.Strict,
                     "lax" => Mode.Lax,
                     "preserve" => Mode.Preserve,
                     _ => Mode.Strip,
             };
-            return new ValidationRequest(mode, null, null, kind, schemaSet);
+            return new ValidationRequest(validationMode, null, null, kind, schemaSet);
         }
         // default-validation does not apply to xsl:source-document
         if (kind == Kind.SourceDocument)
             return null;
         string @default = el.GetInheritedStandardAttr("default-validation");
-        Mode mode = @default != null && "preserve".Equals(@default.Trim()) ? Mode.Preserve : Mode.Strip;
+        Mode mode = @default != null && "preserve".Equals(@default.JavaTrim()) ? Mode.Preserve : Mode.Strip;
         return new ValidationRequest(mode, null, null, kind, schemaSet);
     }
 
@@ -188,13 +188,13 @@ public sealed class ValidationRequest
             IXdmNode cur = stack.Pop();
             if (cur.IsElement || cur.IsAttribute)
             {
-                cur.SetSchemaType(null);
+                cur.SchemaType = null;
                 cur.TypeAnnotation = null;
                 cur.IsNilled = false;
             }
             foreach (var attr in cur.GetAllAttributes())
             {
-                attr.SetSchemaType(null);
+                attr.SchemaType = null;
                 attr.TypeAnnotation = null;
             }
             for (int i = cur.ChildCount - 1; i >= 0; --i)
@@ -257,7 +257,7 @@ public sealed class ValidationRequest
     {
         if (!node.IsElement)
             return;
-        node.SetSchemaType(null);
+        node.SchemaType = null;
         node.TypeAnnotation = AnyType;
         node.IsNilled = false;
     }
@@ -275,14 +275,14 @@ public sealed class ValidationRequest
     {
         switch (this.kind)
         {
-            case Element:
+            case Kind.Element:
                 // The new element is xs:anyType, its content keeps its annotations
                 SetAnyType(node);
                 break;
-            case Attribute:
+            case Kind.Attribute:
                 StripAnnotations(node);
                 break;
-            case Copy:
+            case Kind.Copy:
                 // xsl:copy does not copy the content, so the element cannot keep its
                 // type; a copied attribute keeps its annotation
                 SetAnyType(node);
@@ -322,7 +322,7 @@ public sealed class ValidationRequest
     /// namespaces in scope on the element. Without an element only the empty
     /// prefix resolves (to no namespace).
     /// </summary>
-    private static Func<string> GetNamespaceResolver(IXdmNode? element)
+    private static Func<string, string?> GetNamespaceResolver(IXdmNode? element)
     {
         return prefix => {
             if (element == null)
@@ -349,7 +349,7 @@ public sealed class ValidationRequest
         IXdmTypeDefinition valueType = tokens.Count == 1 && type.MemberTypes .IsNotEmpty ? tokens.Get(0).Type
                                                                                                                                                                                                                 : type;
         attr.TypeAnnotation = null;
-        attr.SetSchemaType(XdmSchemaType.Of(type, valueType));
+        attr.SchemaType = XdmSchemaType.Of(type, valueType);
         // The is-id and is-idrefs properties follow the type
         XdmIdKind iDKind = XdmIdKind.None;
         foreach (var token in tokens)
@@ -360,7 +360,7 @@ public sealed class ValidationRequest
                         iDKind = XdmIdKind.Id;
                     break;
                 case "IDREF":
-                    iDKind = tokens.Count == 1 && type.Variety != XdmSimpleVariety.List ? XdmIdKind.IdRef : XdmIdKind.Idrefs;
+                    iDKind = tokens.Count == 1 && type.Variety != XdmSimpleVariety.List ? XdmIdKind.IdRef : XdmIdKind.IdRefs;
                     break;
                 default:
                     break;
@@ -440,8 +440,8 @@ public sealed class ValidationRequest
         {
             if (target.IsAttribute)
             {
-                IXdmAttributeDeclaration decl = this.schemaSet.GetAttributeDeclaration(target.Name);
-                if (decl == null)
+                IXdmAttributeDeclaration attrDecl = this.schemaSet.GetAttributeDeclaration(target.Name);
+                if (attrDecl == null)
                 {
                     if (strict)
                         throw new XPathException("XTTE1512", "No top-level declaration for the attribute " + Describe(target));
@@ -449,7 +449,7 @@ public sealed class ValidationRequest
                     StripAnnotations(target);
                     return;
                 }
-                ValidateAttributeValue(target, decl.TypeDefinition);
+                ValidateAttributeValue(target, attrDecl.TypeDefinition);
                 return;
             }
             IXdmElementDeclaration decl = this.schemaSet.GetElementDeclaration(target.Name);
@@ -545,11 +545,11 @@ public sealed class ValidationRequest
         else
             switch (this.mode)
             {
-                case Strict:
-                case Lax:
+                case Mode.Strict:
+                case Mode.Lax:
                     ValidateImpl(node, documentLevel);
                     break;
-                case Preserve:
+                case Mode.Preserve:
                     ApplyPreserve(node);
                     break;
                 default:

@@ -118,12 +118,11 @@ public sealed class XslElement : AbstractXslNode
     public void SetAttribute(XdmQName name, string value)
     {
         // Replace by expanded name, keeping the position
-        foreach (var entry in this.attrs.EntrySet())
-            if (entry.Key .Equals(name))
-            {
-                entry.SetValue(value);
-                return;
-            }
+        if (this.attrs.ContainsKey(name))
+        {
+            this.attrs[name] = value;
+            return;
+        }
         this.attrs.Put(name, value);
     }
 
@@ -215,7 +214,7 @@ public sealed class XslElement : AbstractXslNode
             string s = start == null ? null : start.GetInheritedStandardAttr("version");
             if (s != null)
             {
-                string trimmed = s.Trim();
+                string trimmed = s.JavaTrim();
                 if (XsltNames.IsDecimalLexical(trimmed))
                     return BigDecimal.Parse(trimmed);
             }
@@ -240,33 +239,33 @@ public sealed class XslElement : AbstractXslNode
     /// <summary>Resolve a lexical QName or EQName written in an attribute of this element.</summary>
     public XdmQName? ResolveQName(string lexical, bool useDefaultNamespace)
     {
-        string s = lexical.Trim();
+        string s = lexical.JavaTrim();
         if (s.StartsWith("Q{", StringComparison.Ordinal))
         {
             if (!XsltNames.IsEQName(s))
                 return null;
-            int n = s.IndexOf('}');
-            return new XdmQName(s[2..n].Trim(), s[n + 1..]);
+            int close = s.IndexOf('}');
+            return new XdmQName(s[2..close].JavaTrim(), s[(close + 1)..]);
         }
         if (!XsltNames.IsLexicalQName(s))
             return null;
         int n = s.IndexOf(':');
         if (n < 0)
         {
-            string uri = "";
+            string defaultUri = "";
             if (useDefaultNamespace)
             {
                 string @default = LookupNamespaceUri("");
                 if (@default != null)
-                    uri = @default;
+                    defaultUri = @default;
             }
-            return new XdmQName(uri, s, "");
+            return new XdmQName(defaultUri, s, "");
         }
         string prefix = s[0..n];
         string uri = LookupNamespaceUri(prefix);
         if (uri == null)
             return null;
-        return new XdmQName(uri, s[n + 1..], prefix);
+        return new XdmQName(uri, s[(n + 1)..], prefix);
     }
 
     /// <summary>Get the import precedence of this top-level declaration.</summary>

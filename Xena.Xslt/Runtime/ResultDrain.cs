@@ -326,7 +326,7 @@ public sealed class ResultDrain
         {
             this.sink.Flush();
         }
-        catch (UncheckedIOException ex)
+        catch (IOException)
         {
             // The original error is reported
         }

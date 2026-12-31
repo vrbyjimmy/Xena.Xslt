@@ -66,7 +66,7 @@ public sealed class SortKeyDef
         // XTSE0020 for an invalid lang written without curly brackets (XTDE0030
         // is only for an attribute value template with expressions)
         string lang = el.GetAttr("lang");
-        if (lang != null && lang.IndexOf('{') < 0 && !IsValidLang(lang.Trim()))
+        if (lang != null && lang.IndexOf('{') < 0 && !IsValidLang(lang.JavaTrim()))
             throw XsltException.At(el, "XTSE0020", "lang='" + lang + "' is not a valid language code");
         return new SortKeyDef(el, select, body, ctx.CompileOptionalAvt(el, "order"), ctx.CompileOptionalAvt(el, "data-type"), ctx.CompileOptionalAvt(el, "case-order"), ctx.CompileOptionalAvt(el, "collation"), ctx.CompileOptionalAvt(el, "lang"), ctx.CompileOptionalAvt(el, "stable"), StaticContexts.GetDefaultCollation(el), el.IsXsl("sort") && ctx.IsXslt10Behaviour(el));
     }
@@ -102,7 +102,7 @@ public sealed class SortKeyDef
         bool descending = false;
         if (this.order != null)
         {
-            string s = this.order.Evaluate(ctx).Trim();
+            string s = this.order.Evaluate(ctx).JavaTrim();
             if ("descending".Equals(s))
                 descending = true;
             else
@@ -112,7 +112,7 @@ public sealed class SortKeyDef
         string dataType = null;
         if (this.dataType != null)
         {
-            string s = this.dataType.Evaluate(ctx).Trim();
+            string s = this.dataType.Evaluate(ctx).JavaTrim();
             if (!"text".Equals(s) && !"number".Equals(s))
             {
                 if (s.IndexOf(':') < 0)
@@ -124,7 +124,7 @@ public sealed class SortKeyDef
         int caseOrder = 0;
         if (this.caseOrder != null && this.collation == null)
         {
-            string s = this.caseOrder.Evaluate(ctx).Trim();
+            string s = this.caseOrder.Evaluate(ctx).JavaTrim();
             if ("upper-first".Equals(s))
                 caseOrder = 1;
             else
@@ -135,20 +135,20 @@ public sealed class SortKeyDef
         }
         if (this.stable != null)
         {
-            string s = this.stable.Evaluate(ctx).Trim();
+            string s = this.stable.Evaluate(ctx).JavaTrim();
             if (!XsltNames.IsXsltBooleanLexical(s))
                 throw new XPathException("XTDE0030", "stable='" + s + "' is not a boolean");
         }
         string lang = null;
         if (this.lang != null)
         {
-            lang = this.lang.Evaluate(ctx).Trim();
+            lang = this.lang.Evaluate(ctx).JavaTrim();
             if (!IsValidLang(lang))
                 throw new XPathException("XTDE0030", "lang='" + lang + "' is not a valid language code");
         }
         string collationText = this.defaultCollation;
         if (this.collation != null)
-            collationText = CollationRegistry.ResolveUri(this.collation.Evaluate(ctx).Trim(), this.element.StaticBaseUri);
+            collationText = CollationRegistry.ResolveUri(this.collation.Evaluate(ctx).JavaTrim(), this.element.StaticBaseUri);
         else
             if (lang != null && !lang.IsEmpty)
             {
@@ -217,9 +217,9 @@ public sealed class SortKeyDef
                 return XdmAtomic.Double(double.NaN);
             try
             {
-                return AtomicCaster.CastFromString(Atomizer.GetStringValue(atom).Trim(), AtomicType.Double, ctx.DynamicContext .StaticContext);
+                return AtomicCaster.CastFromString(Atomizer.GetStringValue(atom).JavaTrim(), AtomicType.Double, ctx.DynamicContext .StaticContext);
             }
-            catch (XPathException ex)
+            catch (XPathException)
             {
                 return XdmAtomic.Double(double.NaN);
             }
@@ -239,7 +239,7 @@ public sealed class SortKeyDef
     /// </summary>
     private static int CompareCase(string a, string b, int caseOrder)
     {
-        int lower = a.ToLowerInvariant(CultureInfo.Root).CompareTo(b.ToLowerInvariant(CultureInfo.Root));
+        int lower = string.CompareOrdinal(a.ToLowerInvariant(), b.ToLowerInvariant());
         if (lower != 0)
             return lower;
         for (int i = 0; i < Math.Min(a.Length, b.Length); ++i)
@@ -248,11 +248,11 @@ public sealed class SortKeyDef
             char cb = b[i];
             if (ca != cb)
             {
-                bool upperA = char.IsUpperCase(ca);
+                bool upperA = JavaCharacter.IsUpperCase(ca);
                 return upperA ? -caseOrder : caseOrder;
             }
         }
-        return int.Compare(a.Length, b.Length);
+        return a.Length.CompareTo(b.Length);
     }
 
     private static bool IsNaNImpl(XdmAtomic a)
@@ -390,9 +390,7 @@ public sealed class SortKeyDef
         List<int> order = new(items);
         for (int i = 0; i < items; ++i)
             order.Add((i));
-        order.Sort((x, y) => {
-            int x = x;
-            int y = y;
+        Arith.StableSort(order, (x, y) => {
             for (int k = 0; k < keysCount; ++k)
             {
                 int c = CompareImpl(values[x * keysCount + k], values[y * keysCount + k], settings[k], ctx);

@@ -56,7 +56,7 @@ public sealed class MergeExtension : IXsltExtension
         if (args.IsEmpty)
             return group.Items;
         string name = Atomizer.GetStringValue(args.Get(0).Get(0));
-        XdmSequence ret = group.BySource .Get(name);
+        XdmSequence ret = group.BySource.GetValueOrDefault(name);
         if (ret == null)
             throw new XPathException("XTDE3490", "current-merge-group('" + name + "'): there is no merge source with this name");
         return ret;
@@ -83,7 +83,7 @@ public sealed class MergeExtension : IXsltExtension
     /// </summary>
     public void Register(XsltExtensionRegistry registry)
     {
-        registry.RegisterInstruction("merge", MergeInstruction.compile);
+        registry.RegisterInstruction("merge", MergeInstruction.Compile);
         registry.RegisterFunctions(lib => {
             lib.Register(XdmConstants.NsFn, "current-merge-group", "() as item()*", MergeExtension.CurrentMergeGroupImpl);
             lib.Register(XdmConstants.NsFn, "current-merge-group", "(xs:string) as item()*", MergeExtension.CurrentMergeGroupImpl);

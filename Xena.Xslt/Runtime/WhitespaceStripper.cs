@@ -32,7 +32,7 @@ public sealed class WhitespaceStripper
         IXdmNode space = element.GetAttribute(XdmConstants.NsXml, "space");
         if (space == null)
             return inherited;
-        string s = space.Value .Trim();
+        string s = space.Value .JavaTrim();
         if ("preserve".Equals(s))
             return true;
         if ("default".Equals(s))
@@ -125,7 +125,7 @@ public sealed class WhitespaceStripper
                     ret.SetLocation(src.Line, src.Column);
                 }
         ret.TypeAnnotation = src.TypeAnnotation;
-        ret.SetSchemaType(src.SchemaType);
+        ret.SchemaType = src.SchemaType;
         ret.IsNilled = src.IsNilled;
         ret.IdKind = src.IdKind;
         ret.BaseUri = src.BaseUri;
@@ -152,7 +152,7 @@ public sealed class WhitespaceStripper
             NodeCopier.CopyNamespaces(root, ret, true);
         ret.DocumentUri = root.DocumentUri;
         if (root.IsDocument)
-            foreach (var name in root.AllUnparsedEntityNames)
+            foreach (var name in root.GetAllUnparsedEntityNames())
             {
                 string[] entity = root.GetUnparsedEntity(name);
                 ret.AddUnparsedEntity(name, entity[0], entity[1]);

@@ -42,7 +42,7 @@ public sealed class TryScope
     public static bool IsDeclaredOutside(XsltContext ctx, XPathException ex)
     {
         TryScope @this = ctx.Get(Key);
-        for (Throwable cur = ex; cur != null; cur = cur.Cause)
+        for (Exception cur = ex; cur != null; cur = cur.InnerException)
             if (cur is LazyVariableException lazy && (@this == null || !@this.Contains(lazy.Scope)))
                 return true;
         return false;

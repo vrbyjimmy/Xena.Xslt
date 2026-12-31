@@ -102,13 +102,13 @@ public sealed class NumberFormatter
     {
         for (int i = 0; i < FamilyGlyphs.Length; ++i)
         {
-            Family family = new Family(FamilyStarts[i], StringHelper.GetCodePoints(FamilyGlyphs[i]));
+            Family family = new Family(FamilyStarts[i], Arith.GetCodePoints(FamilyGlyphs[i]));
             foreach (var c in family.Glyphs)
                 FamilyIndex.Put(c, family);
         }
         foreach (var alphabetText in Alphabets)
         {
-            int[] alphabet = StringHelper.GetCodePoints(alphabetText);
+            int[] alphabet = Arith.GetCodePoints(alphabetText);
             foreach (var c in alphabet)
                 AlphabetIndex.Put(c, alphabet);
         }
@@ -158,7 +158,7 @@ public sealed class NumberFormatter
     /// </summary>
     private static bool IsAlnum(int c)
     {
-        return char.IsLetter(c) || FormatInteger.IsNumber(c);
+        return JavaCharacter.IsLetter(c) || FormatInteger.IsNumber(c);
     }
 
     /// <summary>
@@ -169,12 +169,12 @@ public sealed class NumberFormatter
     internal static Picture ParsePicture(string formatIn)
     {
         string format = formatIn.IsEmpty ? "1" : formatIn;
-        int[] cPs = StringHelper.GetCodePoints(format);
+        int[] cPs = Arith.GetCodePoints(format);
         int len = cPs.Length;
         int i = 0;
         while (i < len && !IsAlnum(cPs[i]))
             i++;
-        string prefix = new string(cPs, 0, i);
+        string prefix = Arith.FromCodePoints(cPs, 0, i);
         List<string> tokens = new();
         List<string> seps = new();
         string suffix = "";
@@ -183,11 +183,11 @@ public sealed class NumberFormatter
             int start = i;
             while (i < len && IsAlnum(cPs[i]))
                 i++;
-            tokens.Add(new string(cPs, start, i - start));
+            tokens.Add(Arith.FromCodePoints(cPs, start, i - start));
             int sepStart = i;
             while (i < len && !IsAlnum(cPs[i]))
                 i++;
-            string sep = new string(cPs, sepStart, i - sepStart);
+            string sep = Arith.FromCodePoints(cPs, sepStart, i - sepStart);
             if (i < len)
                 seps.Add(sep);
             else
@@ -204,7 +204,7 @@ public sealed class NumberFormatter
 
     private static int[]? DigitFamily(string token)
     {
-        int[] cPs = StringHelper.GetCodePoints(token);
+        int[] cPs = Arith.GetCodePoints(token);
         if (cPs.Length == 0)
             return null;
         int zero = -1;
@@ -264,7 +264,7 @@ public sealed class NumberFormatter
     private static string FormatBigDecimal(BigInteger value, string token, string groupSep, int groupSize)
     {
         int[] family = DigitFamily(token);
-        string s = PadAndGroup(value.Abs().ToString(), family != null ? family[1] : 0, groupSep, groupSize);
+        string s = PadAndGroup(value.Abs().ToString(CultureInfo.InvariantCulture), family != null ? family[1] : 0, groupSep, groupSize);
         if (value.Signum < 0)
             s = "-" + s;
         return family != null ? FormatInteger.MapDigitsToFamily(s, family[0]) : s;
@@ -292,7 +292,7 @@ public sealed class NumberFormatter
     {
         if (lang == null)
             return true;
-        string s = lang.Strip().ToLowerInvariant(CultureInfo.Root);
+        string s = JavaText.Strip(lang).ToLowerInvariant();
         return s.IsEmpty || s.Equals("en") || s.StartsWith("en-", StringComparison.Ordinal);
     }
 
@@ -353,7 +353,7 @@ public sealed class NumberFormatter
     /// <summary>English ordinal words: only the last word becomes an ordinal.</summary>
     private static string OrdinalEnglish(long n)
     {
-        string[] words = SpellEnglish(n).Split(" ");
+        string[] words = SpellEnglish(n).Split(' ');
         string last = words[words.Length - 1];
         string ord = EnOrdinalWords.Get(last);
         words[words.Length - 1] = ord != null ? ord : last + "th";
@@ -366,15 +366,15 @@ public sealed class NumberFormatter
         if (token.Equals("w"))
             return words;
         if (token.Equals("W"))
-            return words.ToUpperInvariant(CultureInfo.Root);
-        string[] parts = words.Split(" ", -1);
+            return words.ToUpperInvariant();
+        string[] parts = words.Split(' ');
         for (int i = 0; i < parts.Length; ++i)
         {
             string p = parts[i];
             if (!p.IsEmpty)
             {
                 int c = p.CodePointAt(0);
-                parts[i] = new string(char.ConvertFromUtf32(char.ToUpperInvariant(c))) + p[Arith.CharCount(c)..];
+                parts[i] = JavaCharacter.ToString(JavaCharacter.ToUpperCase(c)) + p[Arith.CharCount(c)..];
             }
         }
         return string.Join(" ", parts);
@@ -416,10 +416,10 @@ public sealed class NumberFormatter
             case "a":
             case "A":
                 return n > 0 ? FormatInteger.ToAlphabetic(n, FormatInteger.GetLatinAlphabet(token.Equals("A")))
-                                          : Convert.ToString(n);
+                                          : n.ToString(CultureInfo.InvariantCulture);
             case "i":
             case "I":
-                return n > 0 && n < 4000 ? FormatInteger.ToRoman(n, token.Equals("I")) : Convert.ToString(n);
+                return n > 0 && n < 4000 ? FormatInteger.ToRoman(n, token.Equals("I")) : n.ToString(CultureInfo.InvariantCulture);
             default:
                 break;
         }
@@ -434,7 +434,7 @@ public sealed class NumberFormatter
         int[] family = DigitFamily(token);
         if (family != null)
         {
-            string s = PadAndGroup(Convert.ToString(Math.Abs(n)), family[1], groupSep, groupSize);
+            string s = PadAndGroup(Math.Abs(n).ToString(CultureInfo.InvariantCulture), family[1], groupSep, groupSize);
             if (n < 0)
                 s = "-" + s;
             if (!ordinal.IsEmpty && english)
@@ -453,10 +453,10 @@ public sealed class NumberFormatter
             }
             int[] alphabet = AlphabetIndex.Get(cp);
             if (alphabet != null)
-                return n > 0 ? FormatInteger.ToAlphabetic(n, alphabet) : Convert.ToString(n);
+                return n > 0 ? FormatInteger.ToAlphabetic(n, alphabet) : n.ToString(CultureInfo.InvariantCulture);
         }
         // Unknown token: plain decimal
-        return Convert.ToString(n);
+        return n.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -466,7 +466,7 @@ public sealed class NumberFormatter
     /// integer under XSLT 1.0 behaviour and is written as the string
     /// <code>NaN</code> in its position (XSLT 3.0 section 12.2).
     /// </summary>
-    internal static string Format(List<BigInteger> nums, Picture pic, string groupSep, int groupSize, string? lang, string ordinal)
+    internal static string Format(List<BigInteger?> nums, Picture pic, string groupSep, int groupSize, string? lang, string ordinal)
     {
         int m = pic.Tokens .Count;
         StringBuilder sb = new StringBuilder(pic.Prefix);
@@ -480,11 +480,11 @@ public sealed class NumberFormatter
                 else
                     sb.Append('.');
             }
-            BigInteger num = nums.Get(i);
+            BigInteger? num = nums.Get(i);
             if (num == null)
                 sb.Append("NaN");
             else
-                sb.Append(FormatOne(num, pic.Tokens .Get(k), groupSep, groupSize, lang, ordinal));
+                sb.Append(FormatOne(num.Value, pic.Tokens .Get(k), groupSep, groupSize, lang, ordinal));
         }
         sb.Append(pic.Suffix);
         return sb.ToString();
@@ -496,7 +496,7 @@ public sealed class NumberFormatter
     /// "." when there is only one token. An empty list still yields the prefix
     /// and the suffix.
     /// </summary>
-    public static string Format(List<BigInteger> nums, string format, string groupSep, int groupSize, string? lang, string ordinal)
+    public static string Format(List<BigInteger?> nums, string format, string groupSep, int groupSize, string? lang, string ordinal)
     {
         return Format(nums, ParsePicture(format), groupSep, groupSize, lang, ordinal);
     }
