@@ -1,4 +1,6 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
+using System.Numerics;
+using Xena.XPath.Numerics;
 using Xena.XPath.Value;
 using Xena.XPath.Xdm;
 
@@ -84,5 +86,20 @@ public sealed class FixesTest
         var error = Assert.ThrowsExactly<XsltException>(() => exe.Transform(request));
         Assert.AreEqual("XPDY0130", error.Code);
         StringAssert.Contains(error.Message, "fn:transform calls are nested");
+    }
+    /// <summary>The smallest long is formatted with its digits (Math.Abs of it threw).</summary>
+    [TestMethod]
+    public void NumberFormatsTheSmallestLong()
+    {
+        var formatted = Xena.Xslt.Ext.Number.NumberFormatter.Format(new List<BigInteger?> { new BigInteger(long.MinValue) }, "1", ",", 3, null, "");
+        Assert.AreEqual("-9,223,372,036,854,775,808", formatted);
+    }
+
+    /// <summary>A document without a DOCTYPE is parsed without a resolver even when external entities are allowed: names of XML 1.0 fifth edition are read.</summary>
+    [TestMethod]
+    public void FifthEditionNamesWithExternalEntitiesAllowed()
+    {
+        var doc = Xena.Xslt.Util.XmlParsing.Parse("<doc><r\u0133k/></doc>", null, true);
+        Assert.AreEqual("r\u0133k", doc.GetAllChildren()[0].GetAllChildren()[0].Name!.LocalName);
     }
 }

@@ -15,7 +15,7 @@ internal static class XmlParsing
     /// <exception cref="XmlException">If the text is not well-formed.</exception>
     public static IXdmNode Parse(string text, string? baseUri, bool loadExternalEntities)
     {
-        var ret = XdmParser.Parse(text, true, baseUri, loadExternalEntities ? new XmlUrlResolver() : null);
+        var ret = XdmParser.Parse(text, true, baseUri, ResolverFor(text, loadExternalEntities));
         if (baseUri != null && ret.DocumentUri == null)
             ret.DocumentUri = baseUri;
         return ret;
@@ -37,7 +37,7 @@ internal static class XmlParsing
     public static IXdmNode ParseFile(string path, string documentUri, bool recordLocations, bool loadExternalEntities)
     {
         IXdmNode ret;
-        if (!loadExternalEntities || IsXml11(path))
+        if (!loadExternalEntities || IsXml11(path) || !HasDoctype(path))
         {
             using var stream = File.OpenRead(path);
             ret = XdmParser.Parse(stream, recordLocations, documentUri);
@@ -63,6 +63,26 @@ internal static class XmlParsing
     }
 
     /// <summary>Whether the XML declaration of a file says version 1.1.</summary>
+    /// <summary>
+    /// The resolver of external entities for a text: none when the text has no document type declaration, as it can
+    /// not refer to any then (and only a parse without a resolver reads the names of XML 1.0 fifth edition that
+    /// System.Xml refuses).
+    /// </summary>
+    /// <param name="text">The XML text.</param>
+    /// <param name="loadExternalEntities">Whether external entities are read.</param>
+    /// <returns>The resolver, or <c>null</c>.</returns>
+    internal static XmlResolver? ResolverFor(string text, bool loadExternalEntities)
+    {
+        return loadExternalEntities && text.Contains("<!DOCTYPE", StringComparison.Ordinal) ? new XmlUrlResolver() : null;
+    }
+
+    private static bool HasDoctype(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var text = System.Text.Encoding.Latin1.GetString(bytes).Replace("\0", string.Empty, StringComparison.Ordinal);
+        return text.Contains("<!DOCTYPE", StringComparison.Ordinal);
+    }
+
     private static bool IsXml11(string path)
     {
         var head = new byte[200];

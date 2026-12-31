@@ -3,6 +3,7 @@ using System.Text;
 using System.Xml;
 using Xena.XPath.Context;
 using Xena.XPath.Xdm;
+using Xena.Xslt.Util;
 
 namespace Xena.Xslt.Compile;
 
@@ -54,7 +55,7 @@ internal sealed class FileResourceResolver : IResourceResolver
         try
         {
             var text = File.ReadAllText(path);
-            var ret = XdmParser.Parse(text, recordLocations, absoluteUri, this.loadExternalEntities ? new XmlUrlResolver() : null);
+            var ret = XdmParser.Parse(text, recordLocations, absoluteUri, XmlParsing.ResolverFor(text, this.loadExternalEntities));
             if (ret.DocumentUri == null)
                 ret.DocumentUri = absoluteUri;
             return ret;

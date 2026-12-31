@@ -428,13 +428,13 @@ internal sealed class NumberFormatter
         {
             if (english)
                 return CaseWords(ordinal.IsEmpty ? SpellEnglish(n) : OrdinalEnglish(n), token);
-            if (FormatWords.GetNativeLanguage(lang) != null && Math.Abs(n) < FormatWords.LangMax)
+            if (FormatWords.GetNativeLanguage(lang) != null && BigInteger.Abs(value) < FormatWords.LangMax)
                 return FormatWords.Spell(n, token, !ordinal.IsEmpty, lang, "yes".Equals(ordinal) ? "" : ordinal);
         }
         int[]? family = DigitFamily(token);
         if (family != null)
         {
-            string s = PadAndGroup(Math.Abs(n).ToString(CultureInfo.InvariantCulture), family[1], groupSep, groupSize);
+            string s = PadAndGroup(BigInteger.Abs(value).ToString(CultureInfo.InvariantCulture), family[1], groupSep, groupSize);
             if (n < 0)
                 s = "-" + s;
             if (!ordinal.IsEmpty && english)

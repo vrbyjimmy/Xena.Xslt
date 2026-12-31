@@ -104,7 +104,7 @@ A schema-aware stylesheet (`xsl:import-schema`, `validation` and `type` attribut
 
 ## Conformance
 
-The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming): **8,618 of the 8,647 applicable cases pass (99.7 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 16 minutes on 4 cores. The cases that fail are listed with their reasons in [xslt30-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-accepted-failures.md); a failure not listed there fails the build.
+The tests run the [W3C xslt30-test suite](https://github.com/w3c/xslt30-test) at a fixed commit, as a basic processor (no schema-awareness, no streaming): **8,639 of the 8,647 applicable cases pass (99.9 %)**; 5,954 cases are skipped because they need a feature that is not claimed (schema-awareness, streaming, backwards compatibility, XQuery, ...). The whole suite runs in about 16 minutes on 4 cores. The cases that fail are listed with their reasons in [xslt30-accepted-failures.md](https://github.com/vrbyjimmy/Xena.Xslt/blob/main/Xena.Xslt.Tests/Conformance/xslt30-accepted-failures.md); a failure not listed there fails the build.
 
 ## Building
 
