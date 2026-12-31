@@ -107,7 +107,7 @@ public sealed class XsltExtensionRegistry
     {
         get
         {
-            XsltExtensionRegistry ret = instance;
+            XsltExtensionRegistry? ret = instance;
             if (ret != null)
                 return ret;
 

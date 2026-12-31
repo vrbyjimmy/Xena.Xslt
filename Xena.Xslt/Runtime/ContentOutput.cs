@@ -21,9 +21,9 @@ public sealed class ContentOutput : IXsltOutput
     private readonly bool document;
     private bool hasChildren;
     private bool lastAtomic;
-    private IXdmNode lastText;
+    private IXdmNode? lastText;
     // Set for the nodes of a principal result that is written while it is built
-    private readonly ResultDrain drain;
+    private readonly ResultDrain? drain;
 
     /// <summary>
     /// Start filling a node without a result drain. Existing children count as
@@ -100,12 +100,12 @@ public sealed class ContentOutput : IXsltOutput
     private void AddAttributeImpl(IXdmNode attr, bool @new)
     {
         CheckAttributeOrNamespace("attribute");
-        XdmQName name = attr.Name;
-        IXdmNode existing = this.parent.GetAttribute(name.NamespaceUri, name.LocalName);
+        XdmQName? name = attr.Name;
+        IXdmNode? existing = this.parent.GetAttribute(name!.NamespaceUri, name.LocalName);
         if (existing != null)
         {
             // A later attribute of the same name replaces the earlier one
-            existing.SetValue(attr.Value);
+            existing.SetValue(attr.Value!);
             NodeCopier.CopyAnnotation(attr, existing);
             return;
         }
@@ -116,7 +116,7 @@ public sealed class ContentOutput : IXsltOutput
         {
             // A copy keeps the type annotation; the validation of the constructing
             // instruction decides about it (schema-awareness)
-            IXdmNode copy = NodeCopier.CreateAttribute(@fixed, attr.Value);
+            IXdmNode copy = NodeCopier.CreateAttribute(@fixed, attr.Value!);
             NodeCopier.CopyAnnotation(attr, copy);
             this.parent.AddAttribute(copy);
         }
@@ -133,9 +133,9 @@ public sealed class ContentOutput : IXsltOutput
     /// </summary>
     private void RenameElementPrefix()
     {
-        XdmQName old = this.parent.Name;
+        XdmQName? old = this.parent.Name;
         var declared = this.parent.GetDeclaredNamespaces();
-        string @base = old.Prefix .IsEmpty ? "ns" : old.Prefix;
+        string @base = old!.Prefix .IsEmpty ? "ns" : old.Prefix;
         int n = 0;
         string newText;
         do
@@ -150,7 +150,7 @@ public sealed class ContentOutput : IXsltOutput
         for (int i = 0; i < this.parent.AttributeCount; ++i)
         {
             IXdmNode attr = this.parent.GetAttributeAtIndex(i);
-            @new.AddAttribute(NodeCopier.CreateAttribute(attr.Name, attr.Value));
+            @new.AddAttribute(NodeCopier.CreateAttribute(attr.Name!, attr.Value!));
         }
         @new.BaseUri = this.parent.BaseUri;
         this.parent = @new;
@@ -167,20 +167,20 @@ public sealed class ContentOutput : IXsltOutput
     {
         CheckAttributeOrNamespace("namespace");
         string prefix = ns.Name == null ? "" : ns.Name .LocalName;
-        string uri = ns.Value;
+        string? uri = ns.Value;
         if ("xml".Equals(prefix) && XdmConstants.NsXml.Equals(uri))
             return;
-        XdmQName elName = this.parent.Name;
-        if (prefix.IsEmpty && !elName.HasNamespace && !uri.IsEmpty)
+        XdmQName? elName = this.parent.Name;
+        if (prefix.IsEmpty && !elName!.HasNamespace && !uri!.IsEmpty)
             throw new XPathException("XTDE0440", "A default namespace node cannot be added to the element " +
                 elName.LexicalName +
                 ", which is in no namespace");
-        string own = this.parent.GetDeclaredNamespaceUri(prefix);
+        string? own = this.parent.GetDeclaredNamespaceUri(prefix);
         if (own != null && !own.IsEmpty && !own.Equals(uri))
             throw new XPathException("XTDE0430", "Two namespace nodes for prefix '" + prefix + "' with different URIs");
-        if (elName.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
+        if (elName!.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
             RenameElementPrefix();
-        this.parent.DeclareNamespace(prefix, uri);
+        this.parent.DeclareNamespace(prefix, uri!);
     }
 
     /// <summary>
@@ -215,9 +215,9 @@ public sealed class ContentOutput : IXsltOutput
                 if (node.DisableOutputEscaping)
                 {
                     // Kept as a node of its own, so that the flag is not merged away
-                    if (!node.Value .IsEmpty)
+                    if (!node.Value! .IsEmpty)
                     {
-                        IXdmNode text = IXdmNode.CreateText(node.Value);
+                        IXdmNode text = IXdmNode.CreateText(node.Value!);
                         text.DisableOutputEscaping = true;
                         this.parent.AppendChild(text);
                         this.lastText = null;
@@ -225,7 +225,7 @@ public sealed class ContentOutput : IXsltOutput
                     }
                 }
                 else
-                    AddText(node.Value);
+                    AddText(node.Value!);
                 break;
             default:
             {
@@ -475,7 +475,7 @@ public sealed class ContentOutput : IXsltOutput
     {
         if (drainable)
         {
-            ContentOutput parent = null;
+            ContentOutput? parent = null;
             if (target is ContentOutput content)
                 parent = content;
             else
@@ -483,7 +483,7 @@ public sealed class ContentOutput : IXsltOutput
                     parent = docContent.Outer;
             if (parent != null && parent.drain != null)
             {
-                ContentOutput ret = parent.drain.OpenElement(parent, element);
+                ContentOutput? ret = parent.drain.OpenElement(parent, element);
                 if (ret != null)
                     return ret;
             }

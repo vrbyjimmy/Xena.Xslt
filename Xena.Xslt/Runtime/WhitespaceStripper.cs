@@ -29,10 +29,10 @@ public sealed class WhitespaceStripper
 
     private static bool IsPreserve(IXdmNode element, bool inherited)
     {
-        IXdmNode space = element.GetAttribute(XdmConstants.NsXml, "space");
+        IXdmNode? space = element.GetAttribute(XdmConstants.NsXml, "space");
         if (space == null)
             return inherited;
-        string s = space.Value .JavaTrim();
+        string s = space.Value! .JavaTrim();
         if ("preserve".Equals(s))
             return true;
         if ("default".Equals(s))
@@ -42,10 +42,10 @@ public sealed class WhitespaceStripper
 
     private static bool HasSimpleContentType(IXdmNode element)
     {
-        XdmSchemaType schemaType = element.SchemaType;
+        XdmSchemaType? schemaType = element.SchemaType;
         if (schemaType == null)
             return element.TypeAnnotation != null && !element.TypeAnnotation .IsSameName(XdmConstants.NsXs, "anyType");
-        IXdmTypeDefinition def = schemaType.Definition;
+        IXdmTypeDefinition? def = schemaType.Definition;
         if (def != null)
             return def.ContentType == XdmContentType.Simple;
         return schemaType.IsSimple || schemaType.AtomicBase != null;
@@ -53,13 +53,13 @@ public sealed class WhitespaceStripper
 
     private static bool IsStrippedImpl(IXdmNode text, bool preserve, SpaceRules rules)
     {
-        IXdmNode parent = text.Parent;
+        IXdmNode? parent = text.Parent;
         return !preserve &&
             parent != null &&
             parent.IsElement &&
             XsltNames.IsWhitespaceOnly(text.Value) &&
             !HasSimpleContentType(parent) &&
-            rules.IsStripped(parent.Name);
+            rules.IsStripped(parent.Name!);
     }
 
     /// <summary>
@@ -112,13 +112,13 @@ public sealed class WhitespaceStripper
         // as small as its source. Attribute and text copies always get a copied
         // parent, whose location they report, so they need none of their own
         if (src.IsElement)
-            ret = IXdmNode.CreateElement(src.Name, src.Line, src.Column);
+            ret = IXdmNode.CreateElement(src.Name!, src.Line, src.Column);
         else
             if (src.IsText)
-                ret = IXdmNode.CreateText(src.Value);
+                ret = IXdmNode.CreateText(src.Value!);
             else
                 if (src.IsAttribute)
-                    ret = NodeCopier.CreateAttribute(src.Name, src.Value);
+                    ret = NodeCopier.CreateAttribute(src.Name!, src.Value!);
                 else
                 {
                     ret = NodeCopier.CopyShallow(src);
@@ -154,8 +154,8 @@ public sealed class WhitespaceStripper
         if (root.IsDocument)
             foreach (var name in root.GetAllUnparsedEntityNames())
             {
-                string[] entity = root.GetUnparsedEntity(name);
-                ret.AddUnparsedEntity(name, entity[0], entity[1]);
+                string?[]? entity = root.GetUnparsedEntity(name);
+                ret.AddUnparsedEntity(name, entity![0]!, entity[1]);
             }
         Stack<Job> stack = new();
         stack.Push(new Job(root, ret, false));

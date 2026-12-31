@@ -117,10 +117,10 @@ public sealed class FunctionPurity
     private static bool IsBuiltIn(IExpr. FunctionCallExpr call, FunctionLibrary lib)
     {
         int arity = call.Args .Count;
-        FunctionDef def = call.Site .GetFunction(lib, call.Name, arity);
+        FunctionDef? def = call.Site .GetFunction(lib, call.Name, arity);
         if (def == null)
             return false;
-        FunctionDef @default = FunctionLibrary.Default .GetFunction(call.Name, arity);
+        FunctionDef? @default = FunctionLibrary.Default .GetFunction(call.Name, arity);
         return @default != null && @default.Impl == def.Impl;
     }
 
@@ -149,7 +149,7 @@ public sealed class FunctionPurity
         bool? known = decided.Get(function);
         if (known != null)
             return known.Value;
-        List<XPathExpr> exprs = function.BodyExpressions;
+        List<XPathExpr>? exprs = function.BodyExpressions;
         if (!function.IsDeterministic || exprs == null || depth > MaxDepth)
         {
             decided.Put(function, false);
@@ -175,7 +175,7 @@ public sealed class FunctionPurity
             return false;
         FunctionLibrary lib = expr.StaticContext .FunctionLibrary;
         return ExprWalker.IsDeterminedByContextItem(expr.Expression, x => IsRunIndependentBuiltIn(x, lib), x => {
-                                                                                                      FunctionDef def = x.Site
+                                                                                                      FunctionDef? def = x.Site
                                                                                                           .GetFunction(lib, x.Name, x.Args .Count);
                                                                                                       return def != null &&
                                                                                                           def.Impl.Target is UserFunction called &&
@@ -189,7 +189,7 @@ public sealed class FunctionPurity
         bool? known = decided.Get(function);
         if (known != null)
             return known.Value;
-        List<XPathExpr> exprs = function.BodyExpressions;
+        List<XPathExpr>? exprs = function.BodyExpressions;
         if (exprs == null || depth > MaxDepth)
         {
             decided.Put(function, false);
@@ -202,7 +202,7 @@ public sealed class FunctionPurity
         {
             FunctionLibrary lib = expr.StaticContext .FunctionLibrary;
             pure = ExprWalker.IsDeterminedByContextItem(expr.Expression, x => IsBuiltIn(x, lib), x => {
-                FunctionDef def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
+                FunctionDef? def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
                 if (def == null)
                     return false;
                 XPathFunction impl = def.Impl;
@@ -239,7 +239,7 @@ public sealed class FunctionPurity
             bySlot.Put(variable.Slot, variable);
         foreach (var variable in variables)
         {
-            List<XPathExpr> exprs = variable.ValueExpressions;
+            List<XPathExpr>? exprs = variable.ValueExpressions;
             if (exprs == null || variable.IsConstant)
                 continue;
             bool invariant = true;
@@ -248,7 +248,7 @@ public sealed class FunctionPurity
                 StaticContext @static = expr.StaticContext;
                 FunctionLibrary lib = @static.FunctionLibrary;
                 if (!ExprWalker.IsFocusIndependent(expr.Expression, x => IsBuiltIn(x, lib), x => {
-                    FunctionDef def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
+                    FunctionDef? def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
                     return def != null && XPathFunctionTraits.IsDeterministic(def.Impl);
                 }))
                 {
@@ -258,10 +258,10 @@ public sealed class FunctionPurity
                 foreach (var name in ExprWalker.GetAllVariableReferences(expr.Expression))
                 {
                     // A local variable or parameter of the stylesheet: only one bound to a literal
-                    VariableSlot slot = @static.GetFrameVariable(name);
+                    VariableSlot? slot = @static.GetFrameVariable(name);
                     if (slot != null)
                     {
-                        LocalVariable @ref = bySlot.Get(slot);
+                        LocalVariable? @ref = bySlot.Get(slot);
                         if (@ref == null || !@ref.IsConstant)
                         {
                             invariant = false;

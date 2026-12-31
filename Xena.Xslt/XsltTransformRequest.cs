@@ -32,29 +32,29 @@ public sealed class XsltTransformRequest
     public sealed record TemplateParam(XdmQName Name, XdmSequence Value, bool Tunnel)
     {}
 
-    private IXdmItem globalContextItem;
-    private XdmSequence initialMatchSelection;
-    private XdmQName initialMode;
-    private XdmQName initialTemplate;
-    private XdmQName initialFunction;
+    private IXdmItem? globalContextItem;
+    private XdmSequence? initialMatchSelection;
+    private XdmQName? initialMode;
+    private XdmQName? initialTemplate;
+    private XdmQName? initialFunction;
     private readonly List<XdmSequence> functionArgs = new();
     private OrderedDictionary<XdmQName, XdmSequence> @params = new();
     private readonly List<TemplateParam> templateParams = new();
     private OrderedDictionary<string, string> outputOverrides = new();
-    private string baseOutputUri;
-    private IResourceResolver resolver;
-    private System.Xml.XmlResolver parseXmlEntityResolver;
+    private string? baseOutputUri;
+    private IResourceResolver? resolver;
+    private System.Xml.XmlResolver? parseXmlEntityResolver;
     private DateTimeOffset? currentDateTime;
-    private Func<bool> interrupt;
-    private IXsltMessageListener messageListener;
-    private IXsltTraceListener traceListener;
+    private Func<bool>? interrupt;
+    private IXsltMessageListener? messageListener;
+    private IXsltTraceListener? traceListener;
     private long maxSteps;
     private int maxDepth;
-    private ExecutionBudget sharedBudget;
+    private ExecutionBudget? sharedBudget;
     private bool rawDelivery;
     private bool principalTreeOnly;
     private bool sourceStreamed;
-    private string streamedSourceUri;
+    private string? streamedSourceUri;
     private XsltThreading threading = XsltThreading.NewThread;
 
     /// <summary>Create a new instance with the default settings.</summary>
@@ -67,7 +67,7 @@ public sealed class XsltTransformRequest
     /// <summary>Set the global context item.</summary>
     public XsltTransformRequest SetGlobalContextItem(IXdmItem? item)
     {
-        this.globalContextItem = item;
+        this.globalContextItem = item!;
         return this;
     }
 

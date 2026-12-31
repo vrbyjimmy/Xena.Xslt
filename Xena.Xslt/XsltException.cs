@@ -23,7 +23,7 @@ public class XsltException : XPathException
     {}
 
     /// <summary>The URI of the stylesheet module of the error, or <code>null</code>.</summary>
-    private readonly string moduleUri;
+    private readonly string? moduleUri;
     /// <summary>The 1-based line of the error, 0 if unknown.</summary>
     private readonly int line;
     /// <summary>The 1-based column of the error, 0 if unknown.</summary>
@@ -31,7 +31,7 @@ public class XsltException : XPathException
     /// <summary>The messages the transformation produced before it failed with this error.</summary>
     private readonly List<XsltMessage> collectedMessages = new();
     /// <summary>The innermost xsl:function the error was raised in, set once.</summary>
-    private FunctionFrameInfo functionFrame;
+    private FunctionFrameInfo? functionFrame;
 
     /// <summary>Create an error with an explicit location.</summary>
     public XsltException(string code, string message, string? moduleUri, int line, int column)
@@ -51,7 +51,7 @@ public class XsltException : XPathException
     public XsltException(XPathException cause, string? moduleUri, int line, int column)
         : base(cause.CodeName, cause.Description, cause.ErrorObject, cause)
     {
-        this.moduleUri = moduleUri;
+        this.moduleUri = moduleUri!;
         this.line = line;
         this.column = column;
         if (cause is XsltException xCause)
@@ -65,7 +65,7 @@ public class XsltException : XPathException
     public XsltException(string code, string message, string? moduleUri, int line, int column, Exception? cause)
         : base(code, message, cause)
     {
-        this.moduleUri = moduleUri;
+        this.moduleUri = moduleUri!;
         this.line = line;
         this.column = column;
     }

@@ -25,9 +25,9 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
     {
         private readonly VariableDef def;
         // The context of the call, with the snapshot of its frame; released after the evaluation
-        private XsltContext ctx;
-        private XdmSequence value;
-        private Exception failure;
+        private XsltContext? ctx;
+        private XdmSequence? value;
+        private Exception? failure;
 
         internal LazySource(VariableDef def, XsltContext ctx)
         {
@@ -42,10 +42,10 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
                 return this.value;
             if (this.failure != null)
                 throw this.failure;
-            XsltContext ctx = this.ctx;
+            XsltContext? ctx = this.ctx;
             try
             {
-                this.value = this.def.Evaluate(ctx);
+                this.value = this.def.Evaluate(ctx!);
                 return this.value;
             }
             catch (LazyVariableException ex)
@@ -56,7 +56,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
             }
             catch (XPathException ex)
             {
-                this.failure = LazyVariableException.Of(ex, this.def.Element, ctx.Get(TryScope.Key));
+                this.failure = LazyVariableException.Of(ex, this.def.Element, ctx!.Get(TryScope.Key));
                 throw this.failure;
             }
             catch (Exception ex)
@@ -78,7 +78,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
     }
 
 
-    public XdmSequence Value()
+    public XdmSequence? Value()
     {
         return Lazy != null ? Lazy.Get() : SuppliedValue;
     }
@@ -107,13 +107,13 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
     public static List<ParamValue> EvaluateForTemplate(List<VariableDef> defs, XsltContext ctx)
     {
         List<ParamValue> ret = new(defs.Count);
-        VariableFrame snapshot = null;
+        VariableFrame? snapshot = null;
         foreach (var def in defs)
         {
-            VariableSlot slot = def.IsTunnel ? null : def.SelectFrameSlot;
-            VariableFrame frame = slot == null ? null : ctx.DynamicContext .Frame;
+            VariableSlot? slot = def.IsTunnel ? null : def.SelectFrameSlot;
+            VariableFrame? frame = slot == null ? null : ctx.DynamicContext .Frame;
             if (frame != null &&
-                frame.Layout == slot.Layout &&
+                frame.Layout == slot!.Layout &&
                 frame.GetToken(slot.Index) is VariableFrame.AbstractLazyValue)
             {
                 // Optimisation: a variable that is only passed on is evaluated when the template reads it

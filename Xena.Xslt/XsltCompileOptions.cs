@@ -65,8 +65,8 @@ public sealed class XsltCompileOptions
     /// <summary>XPath 3.0/3.1 constructs in elements of version 2.0 are not reported by default.</summary>
     public const bool DefaultWarnOnNewerLanguage = false;
 
-    private string baseUri;
-    private IResourceResolver resolver;
+    private string? baseUri;
+    private IResourceResolver? resolver;
     private OrderedDictionary<XdmQName, XdmSequence> staticParams = new();
     private readonly List<PackageSource> packages = new();
     private bool loadExternalEntities = false;
@@ -75,7 +75,7 @@ public sealed class XsltCompileOptions
     private bool backwardsCompatibleClaim = DefaultBackwardsCompatibleClaim;
     private bool secondaryResultsAllowed = DefaultSecondaryResultsAllowed;
     private bool explainBodies = DefaultExplainBodies;
-    private IXsltCompileWarningListener compileWarningListener;
+    private IXsltCompileWarningListener? compileWarningListener;
     private bool warnOnNewerLanguage = DefaultWarnOnNewerLanguage;
     private readonly List<HostSchema> hostSchemas = new();
     private readonly List<Action<FunctionLibrary>> functionContributors = new();
@@ -91,7 +91,7 @@ public sealed class XsltCompileOptions
     /// <summary>Set the base URI of the stylesheet, against which import and include hrefs resolve.</summary>
     public XsltCompileOptions SetBaseUri(string? baseUri)
     {
-        this.baseUri = baseUri;
+        this.baseUri = baseUri!;
         return this;
     }
 

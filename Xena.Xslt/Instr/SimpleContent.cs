@@ -33,8 +33,8 @@ public sealed class SimpleContent
         {
             if (item is IXdmNode node && node.IsText)
             {
-                string s = node.Value;
-                if (s.IsEmpty)
+                string? s = node.Value;
+                if (s!.IsEmpty)
                     continue;
                 if (!lastText)
                 {

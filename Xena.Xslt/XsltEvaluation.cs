@@ -30,14 +30,14 @@ public sealed class XsltEvaluation
 {
     private readonly Engine engine;
     private readonly StaticContext staticContext;
-    private readonly IXdmItem globalContextItem;
+    private readonly IXdmItem? globalContextItem;
 
     /// <summary>Use XsltExecutable.createEvaluation(XsltTransformRequest).</summary>
     public XsltEvaluation(CompiledStylesheet sheet, XsltTransformRequest request)
     {
         this.engine = new Engine(sheet, request);
         this.staticContext = sheet.CreateStaticContext();
-        this.globalContextItem = XsltTransformer.InitGlobalContextItem(this.engine, new());
+        this.globalContextItem = XsltTransformer.InitGlobalContextItem(this.engine, new())!;
     }
 
     /// <summary>Get the global context item of the evaluation.</summary>

@@ -66,14 +66,14 @@ public sealed class SerializationChecks
         while (!stack.IsEmpty)
         {
             IXdmNode cur = stack.Pop();
-            if (cur.Kind == XdmNodeKind.ProcessingInstruction && cur.Value .IndexOf('>') >= 0)
+            if (cur.Kind == XdmNodeKind.ProcessingInstruction && cur.Value! .IndexOf('>') >= 0)
                 throw new XPathException("SERE0015", "The html output method cannot write '>' in a processing instruction");
             if (checkC1)
             {
-                if (cur.IsText && HasC1(cur.Value))
+                if (cur.IsText && HasC1(cur.Value!))
                     throw new XPathException("SERE0014", "The html output method cannot write a character in #x7F-#x9F");
                 for (int i = 0; i < cur.AttributeCount; ++i)
-                    if (HasC1(cur.GetAttributeAtIndex(i).Value))
+                    if (HasC1(cur.GetAttributeAtIndex(i).Value!))
                         throw new XPathException("SERE0014", "The html output method cannot write a character in #x7F-#x9F");
             }
             if (deep)
@@ -119,7 +119,7 @@ public sealed class SerializationChecks
             if (!ok)
                 throw new XPathException("SESU0013", "Unsupported HTML version '" + @params.Version + "'");
         }
-        string @public = @params.DoctypePublic;
+        string? @public = @params.DoctypePublic;
         if (xml && @public != null)
             for (int i = 0; i < @public.Length; ++i)
             {

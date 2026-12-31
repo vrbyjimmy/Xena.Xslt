@@ -63,12 +63,12 @@ public sealed class SchemaImportCompiler
         try
         {
             IXdmNode doc = source.Text != null ? XdmParser.Parse(source.Text, true)
-                : XmlParsing.ParseFile(source.SystemId);
+                : XmlParsing.ParseFile(source.SystemId!);
             foreach (var child in doc.GetAllChildren())
                 if (child.IsElement)
                 {
-                    IXdmNode tns = child.GetAttribute("", "targetNamespace");
-                    return tns == null ? "" : tns.Value .JavaTrim();
+                    IXdmNode? tns = child.GetAttribute("", "targetNamespace");
+                    return tns == null ? "" : tns.Value! .JavaTrim();
                 }
             return null;
         }
@@ -99,12 +99,12 @@ public sealed class SchemaImportCompiler
 
     private static string GetImportedNamespace(XslElement el, XslElement? inline)
     {
-        string ns = el.GetAttr("namespace");
+        string? ns = el.GetAttr("namespace");
         if (ns != null)
             return ns.JavaTrim();
         if (inline != null)
         {
-            string tns = inline.GetAttr("targetNamespace");
+            string? tns = inline.GetAttr("targetNamespace");
             if (tns != null)
                 return tns.JavaTrim();
         }
@@ -138,12 +138,12 @@ public sealed class SchemaImportCompiler
     private static XdmSchemaSource? ReadLocation(ResourceUri uri, XsltCompileOptions options)
     {
         string uriText = uri.AbsoluteUri;
-        IResourceResolver resolver = options.Resolver;
+        IResourceResolver? resolver = options.Resolver;
         if (resolver != null)
         {
             try
             {
-                IXdmNode doc = resolver.ResolveDocument(uri);
+                IXdmNode? doc = resolver.ResolveDocument(uri);
                 if (doc == null)
                     return null;
                 SerializationParams @params = new SerializationParams();
@@ -188,10 +188,10 @@ public sealed class SchemaImportCompiler
     /// </summary>
     private static XdmSchemaSource? GetSource(XslElement el, XsltCompileOptions options)
     {
-        string ns = el.GetAttr("namespace");
+        string? ns = el.GetAttr("namespace");
         if (ns != null && ns.JavaTrim().IsEmpty)
             throw XsltException.At(el, "XTSE0020", "The namespace attribute of xsl:import-schema must not be a zero-length string");
-        XslElement inline = null;
+        XslElement? inline = null;
         foreach (var child in el.Children)
             if (child is XslElement childEl)
             {
@@ -199,20 +199,20 @@ public sealed class SchemaImportCompiler
                     throw XsltException.At(childEl, "XTSE0010", "Only a single xs:schema element is allowed in xsl:import-schema");
                 inline = childEl;
             }
-        string location = el.GetAttr("schema-location");
+        string? location = el.GetAttr("schema-location");
         string @namespace = GetImportedNamespace(el, inline);
         if (inline != null)
         {
             if (location != null)
                 throw XsltException.At(el, "XTSE0215", "xsl:import-schema with an inline xs:schema must not have a schema-location");
-            string inlineTns = inline.GetAttr("targetNamespace");
+            string? inlineTns = inline.GetAttr("targetNamespace");
             if (ns != null && (inlineTns == null || !inlineTns.JavaTrim().Equals(ns.JavaTrim(), StringComparison.Ordinal)))
                 throw XsltException.At(el, "XTSE0215", "The namespace attribute conflicts with the target namespace of the inline schema");
             return new XdmSchemaSource(el.StaticBaseUri, SerializeInline(inline));
         }
         if (location == null || location.IsBlank)
         {
-            XdmSchemaSource host = GetHostSchema(options, @namespace);
+            XdmSchemaSource? host = GetHostSchema(options, @namespace);
             if (host != null)
                 return host;
             if (NsXml.Equals(@namespace))
@@ -222,7 +222,7 @@ public sealed class SchemaImportCompiler
             return null;
         }
         string uri = location.JavaTrim();
-        string @base = el.StaticBaseUri;
+        string? @base = el.StaticBaseUri;
         try
         {
             if (@base != null)
@@ -232,8 +232,8 @@ public sealed class SchemaImportCompiler
         {
             // keep it as written
         }
-        XdmSchemaSource source = ReadLocation(ResourceUri.Of(uri, location.JavaTrim(), @base), options);
-        string tns = source != null ? GetTargetNamespace(source) : null;
+        XdmSchemaSource? source = ReadLocation(ResourceUri.Of(uri, location.JavaTrim(), @base), options);
+        string? tns = source != null ? GetTargetNamespace(source) : null;
         if (tns == null)
         {
             // The location is a hint: one that leads nowhere contributes nothing,
@@ -242,7 +242,7 @@ public sealed class SchemaImportCompiler
         }
         if (!tns.Equals(@namespace))
         {
-            XdmSchemaSource host = GetHostSchema(options, @namespace);
+            XdmSchemaSource? host = GetHostSchema(options, @namespace);
             if (host != null)
                 return host;
             throw XsltException.At(el, "XTSE0220", "xsl:import-schema names namespace '" +
@@ -259,7 +259,7 @@ public sealed class SchemaImportCompiler
     private static bool IsComposition(IXdmNode node)
     {
         foreach (var localName in CompositionElements)
-            if (node.Name .IsSameName(XdmConstants.NsXs, localName))
+            if (node.Name! .IsSameName(XdmConstants.NsXs, localName))
                 return true;
         return false;
     }
@@ -267,8 +267,8 @@ public sealed class SchemaImportCompiler
 
     private static string GetFormDefault(IXdmNode root, string attrText)
     {
-        IXdmNode attr = root.GetAttribute("", attrText);
-        return attr == null ? "unqualified" : attr.Value .JavaTrim();
+        IXdmNode? attr = root.GetAttribute("", attrText);
+        return attr == null ? "unqualified" : attr.Value! .JavaTrim();
     }
 
     /// <summary>
@@ -288,7 +288,7 @@ public sealed class SchemaImportCompiler
         while (!stack.IsEmpty)
         {
             IXdmNode node = stack.Pop();
-            if (node.Name .IsSameName(XdmConstants.NsXs, localName) &&
+            if (node.Name! .IsSameName(XdmConstants.NsXs, localName) &&
                 node.GetAttribute("", "ref") == null &&
                 node.GetAttribute("", "form") == null)
                 node.AddAttribute(NodeCopier.CreateAttribute(new XdmQName("form"), form));
@@ -309,7 +309,7 @@ public sealed class SchemaImportCompiler
     private static IXdmNode CopyTopLevel(IXdmNode child, IXdmNode root, IXdmNode merged)
     {
         IXdmNode copy = NodeCopier.CopyDeep(child, true);
-        bool container = copy.Name .IsSameName(XdmConstants.NsXs, "redefine") ||
+        bool container = copy.Name! .IsSameName(XdmConstants.NsXs, "redefine") ||
             copy.Name .IsSameName(XdmConstants.NsXs, "override");
         foreach (var kind in new string[] { "element", "attribute" })
         {
@@ -359,7 +359,7 @@ public sealed class SchemaImportCompiler
         foreach (var source in sources)
             if (source.Text != null)
             {
-                string tns = GetTargetNamespace(source);
+                string? tns = GetTargetNamespace(source);
                 if (tns != null)
                     byNamespace.ComputeIfAbsent(tns, k => new()).Add(source);
             }
@@ -367,13 +367,13 @@ public sealed class SchemaImportCompiler
             if (group.Count > 1)
                 try
                 {
-                    IXdmNode merged = null;
+                    IXdmNode? merged = null;
                     List<IXdmNode> compositions = new();
                     List<IXdmNode> others = new();
                     foreach (var source in group)
                     {
-                        IXdmNode root = null;
-                        foreach (var child in XdmParser.Parse(source.Text, true).GetAllChildren())
+                        IXdmNode? root = null;
+                        foreach (var child in XdmParser.Parse(source.Text!, true).GetAllChildren())
                             if (child.IsElement)
                                 root = child;
                         if (root == null)
@@ -383,7 +383,7 @@ public sealed class SchemaImportCompiler
                             merged = NodeCopier.CopyShallow(root);
                             NodeCopier.CopyNamespaces(root, merged, true);
                             foreach (var attr in root.GetAllAttributes())
-                                merged.AddAttribute(NodeCopier.CreateAttribute(attr.Name, attr.Value));
+                                merged.AddAttribute(NodeCopier.CreateAttribute(attr.Name!, attr.Value!));
                         }
                         else
                             foreach (var ns in root.GetInScopeNamespaces() .EntrySet())
@@ -394,12 +394,12 @@ public sealed class SchemaImportCompiler
                                 (IsComposition(child) ? compositions : others).Add(CopyTopLevel(child, root, merged));
                     }
                     foreach (var child in compositions)
-                        merged.AppendChild(child);
+                        merged!.AppendChild(child);
                     foreach (var child in others)
-                        merged.AppendChild(child);
+                        merged!.AppendChild(child);
                     SerializationParams @params = new SerializationParams();
                     @params.SetOmitXmlDeclaration(true);
-                    XdmSchemaSource @new = new XdmSchemaSource(group[0].SystemId, XdmSerializer.Serialize(XdmSequence.Of(merged), @params));
+                    XdmSchemaSource @new = new XdmSchemaSource(group[0].SystemId, XdmSerializer.Serialize(XdmSequence.Of(merged!), @params));
                     int index = sources.IndexOf(group[0]);
                     sources.RemoveAll(group.Contains);
                     sources.Insert(Math.Min(index, sources.Count), @new);
@@ -426,17 +426,17 @@ public sealed class SchemaImportCompiler
         // Grouped by package unit (by identity), then by imported namespace
         Dictionary<PackageUnit, OrderedDictionary<string, List<Decl>>> byUnit = new();
         List<List<Decl>> groups = new();
-        XslElement first = null;
+        XslElement? first = null;
         foreach (var el in declarations)
         {
             if (!el.IsXsl("import-schema"))
                 continue;
             if (first == null)
                 first = el;
-            XdmSchemaSource source = GetSource(el, options);
+            XdmSchemaSource? source = GetSource(el, options);
             if (source == null)
                 continue;
-            XslElement inline = null;
+            XslElement? inline = null;
             foreach (var child in el.ElementChildren)
                 inline = child;
             OrderedDictionary<string, List<Decl>> byNamespace = byUnit.ComputeIfAbsent(packages.GetUnit(el), k => new());

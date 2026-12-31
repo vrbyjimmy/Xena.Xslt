@@ -121,15 +121,15 @@ public sealed class MapExtension : IXsltExtension
     private static IInstruction CompileMapEntry(CompileContext ctx, XslElement el)
     {
         XPathExpr key = ctx.CompileRequiredExpression(el, "key");
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         if (select != null && HasContent(el))
             throw XsltException.At(el, "XTSE3280", "xsl:map-entry has both a select attribute and content");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XdmSequence keys = Atomizer.Atomize(key.Evaluate(rtCtx));
             if (keys.Count != 1)
                 throw new XPathException("XPTY0004", "The key of xsl:map-entry must be a single atomic value, but " + keys.Count + " were supplied");
-            XdmSequence value = select != null ? select.Evaluate(rtCtx) : EvaluateContent(body, rtCtx);
+            XdmSequence value = select != null ? select.Evaluate(rtCtx) : EvaluateContent(body!, rtCtx);
             XdmAtomic keyAtom = (XdmAtomic)keys.Get(0);
             if (keyAtom.Type == AtomicType.UntypedAtomic)
                 keyAtom = XdmAtomic.String(keyAtom.StringValue);

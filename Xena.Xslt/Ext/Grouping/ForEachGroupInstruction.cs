@@ -35,7 +35,7 @@ public sealed class ForEachGroupInstruction
     {
         internal readonly List<IXdmItem> items = new();
         /// <summary>The key components, <code>null</code> for pattern based grouping.</summary>
-        internal readonly XdmAtomic[] key;
+        internal readonly XdmAtomic[]? key;
 
         internal Group(XdmAtomic[]? key)
         {
@@ -46,11 +46,11 @@ public sealed class ForEachGroupInstruction
     private readonly XslElement element;
     private readonly XPathExpr select;
     private readonly Mode mode;
-    private readonly XPathExpr keyExpr;
-    private readonly XsltPattern pattern;
-    private readonly StaticContext patternSC;
+    private readonly XPathExpr? keyExpr;
+    private readonly XsltPattern? pattern;
+    private readonly StaticContext? patternSC;
     private readonly bool composite;
-    private readonly Avt collation;
+    private readonly Avt? collation;
     private readonly string defaultCollation;
     private readonly List<SortKeyDef> sorts;
     private readonly SequenceConstructor body;
@@ -108,7 +108,7 @@ public sealed class ForEachGroupInstruction
             uri = CollationRegistry.ResolveUri(this.collation.Evaluate(ctx).JavaTrim(), this.element.StaticBaseUri);
         if (CollationRegistry.CodepointUri.Equals(uri))
             return null;
-        ICollation ret = CollationRegistry.GetCollation(uri);
+        ICollation? ret = CollationRegistry.GetCollation(uri);
         if (ret == null)
             throw new XPathException("XTDE1110", "The collation '" + uri + "' is not supported");
         return ret;
@@ -120,7 +120,7 @@ public sealed class ForEachGroupInstruction
     /// </summary>
     private XdmAtomic[] ComputeKey(XsltContext itemCtx)
     {
-        XdmSequence atoms = Atomizer.Atomize(this.keyExpr.Evaluate(itemCtx));
+        XdmSequence atoms = Atomizer.Atomize(this.keyExpr!.Evaluate(itemCtx));
         XdmAtomic[] ret = new XdmAtomic[atoms.Count];
         for (int i = 0; i < ret.Length; ++i)
             ret[i] = (XdmAtomic)atoms.Get(i);
@@ -162,14 +162,14 @@ public sealed class ForEachGroupInstruction
 
         internal GroupIndex(ICollation? collation, bool composite)
         {
-            this.collation = collation;
+            this.collation = collation!;
             this.composite = composite;
         }
 
 
         private object? GetCompositeBucketKey(XdmAtomic[] key)
         {
-            object[] ret = new object[key.Length];
+            object?[] ret = new object?[key.Length];
             for (int i = 0; i < key.Length; ++i)
             {
                 ret[i] = AtomicComparator.GetDistinctBucketKey(key[i], this.collation, this.narrow);
@@ -185,11 +185,11 @@ public sealed class ForEachGroupInstruction
         /// </summary>
         internal Group? FindComposite(XdmAtomic[] key, DynamicContext dyn)
         {
-            object bucketKey = GetCompositeBucketKey(key);
-            List<Group> candidates = bucketKey == null ? other : this.buckets.Get(bucketKey);
+            object? bucketKey = GetCompositeBucketKey(key);
+            List<Group>? candidates = bucketKey == null ? other : this.buckets.Get(bucketKey);
             if (candidates != null)
                 foreach (var group in candidates)
-                    if (SameKey(key, group.key, this.collation, dyn))
+                    if (SameKey(key, group.key!, this.collation, dyn))
                         return group;
             return null;
         }
@@ -202,11 +202,11 @@ public sealed class ForEachGroupInstruction
         /// </summary>
         internal Group? Find(XdmAtomic value, DynamicContext dyn)
         {
-            object bucketKey = AtomicComparator.GetDistinctBucketKey(value, this.collation, this.narrow);
-            List<Group> candidates = bucketKey == null ? other : this.buckets.Get(bucketKey);
+            object? bucketKey = AtomicComparator.GetDistinctBucketKey(value, this.collation, this.narrow);
+            List<Group>? candidates = bucketKey == null ? other : this.buckets.Get(bucketKey);
             if (candidates != null)
                 foreach (var group in candidates)
-                    if (AtomicComparator.IsEqualForDistinct(value, group.key[0], this.collation, dyn))
+                    if (AtomicComparator.IsEqualForDistinct(value, group.key![0], this.collation, dyn))
                         return group;
             return null;
         }
@@ -217,8 +217,8 @@ public sealed class ForEachGroupInstruction
         /// </summary>
         internal void AddImpl(Group group)
         {
-            object bucketKey = this.composite ? GetCompositeBucketKey(group.key)
-                                                                                          : AtomicComparator.GetDistinctBucketKey(group.key[0], this.collation, this.narrow);
+            object? bucketKey = this.composite ? GetCompositeBucketKey(group.key!)
+                                                                                          : AtomicComparator.GetDistinctBucketKey(group.key![0], this.collation, this.narrow);
             if (bucketKey == null)
                 this.other.Add(group);
             else
@@ -269,7 +269,7 @@ public sealed class ForEachGroupInstruction
                             index.Narrow(ret);
                             break;
                         }
-                Group target = index.FindComposite(key, dyn);
+                Group? target = index.FindComposite(key, dyn);
                 if (target == null)
                 {
                     target = new Group(key);
@@ -286,7 +286,7 @@ public sealed class ForEachGroupInstruction
             {
                 if (value.Type == AtomicType.Float && !index.narrow)
                     index.Narrow(ret);
-                Group target = index.Find(value, dyn);
+                Group? target = index.Find(value, dyn);
                 if (target == null)
                 {
                     target = new Group(new XdmAtomic[] { value });
@@ -314,7 +314,7 @@ public sealed class ForEachGroupInstruction
     {
         DynamicContext dyn = ctx.DynamicContext;
         List<Group> ret = new();
-        Group cur = null;
+        Group? cur = null;
         int size = pop.Count;
         for (int i = 0; i < size; ++i)
         {
@@ -322,7 +322,7 @@ public sealed class ForEachGroupInstruction
             XdmAtomic[] key = ComputeKey(ctx.WithFocus(item, i + 1, size));
             if (!this.composite && key.Length != 1)
                 throw new XPathException("XTTE1100", "The group-adjacent key of an item must be a single atomic value, but has " + key.Length + " items");
-            if (cur == null || !SameKey(key, cur.key, collation, dyn))
+            if (cur == null || !SameKey(key, cur.key!, collation, dyn))
             {
                 cur = new Group(key);
                 ret.Add(cur);
@@ -339,7 +339,7 @@ public sealed class ForEachGroupInstruction
     /// </summary>
     private bool MatchesImpl(IXdmItem item, DynamicContext patternDyn)
     {
-        return this.pattern.Matches(item, patternDyn.WithCurrentItem(item));
+        return this.pattern!.Matches(item, patternDyn.WithCurrentItem(item));
     }
 
     /// <summary>
@@ -348,7 +348,7 @@ public sealed class ForEachGroupInstruction
     /// </summary>
     private DynamicContext GetPatternContext(XsltContext ctx)
     {
-        return ctx.DynamicContext .WithStaticContext(this.patternSC).WithHostState(ctx.State .ForFunctionCall());
+        return ctx.DynamicContext .WithStaticContext(this.patternSC!).WithHostState(ctx.State .ForFunctionCall());
     }
 
     /// <summary>
@@ -362,7 +362,7 @@ public sealed class ForEachGroupInstruction
     {
         DynamicContext patternDyn = GetPatternContext(ctx);
         List<Group> ret = new();
-        Group cur = null;
+        Group? cur = null;
         foreach (var item in pop)
             if (this.mode == Mode.StartingWith)
             {
@@ -468,9 +468,9 @@ public sealed class ForEachGroupInstruction
     {
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         Mode? mode = null;
-        XPathExpr keyExpr = null;
-        XsltPattern pattern = null;
-        StaticContext patternSC = null;
+        XPathExpr? keyExpr = null;
+        XsltPattern? pattern = null;
+        StaticContext? patternSC = null;
         if (el.HasAttr("group-by"))
         {
             mode = Mode.By;
@@ -485,7 +485,7 @@ public sealed class ForEachGroupInstruction
             else
             {
                 string attr = el.HasAttr("group-starting-with") ? "group-starting-with" : "group-ending-with";
-                string patternText = el.GetAttr(attr);
+                string? patternText = el.GetAttr(attr);
                 if (patternText == null)
                     throw XsltException.At(el, "XTSE1080", "xsl:for-each-group requires exactly one grouping attribute");
                 mode = el.HasAttr("group-starting-with") ? Mode.StartingWith : Mode.EndingWith;
@@ -500,9 +500,9 @@ public sealed class ForEachGroupInstruction
                 }
                 CheckPatternFunctions(el, pattern);
             }
-        string compositeText = el.GetAttr("composite");
+        string? compositeText = el.GetAttr("composite");
         bool compositeFlag = compositeText != null && XsltNames.IsXsltTrue(compositeText);
-        Avt collation = ctx.CompileOptionalAvt(el, "collation");
+        Avt? collation = ctx.CompileOptionalAvt(el, "collation");
         if (collation != null && mode != Mode.By && mode != Mode.Adjacent)
             throw XsltException.At(el, "XTSE1090", "The collation attribute requires group-by or group-adjacent");
         if (compositeFlag && mode != Mode.By && mode != Mode.Adjacent)

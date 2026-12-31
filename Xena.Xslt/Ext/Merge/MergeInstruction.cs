@@ -86,8 +86,8 @@ public sealed class MergeInstruction
     private static List<ResourceUri> GetSourceUris(Source source, XsltContext ctx)
     {
         List<ResourceUri> ret = new();
-        string @base = source.Element.StaticBaseUri;
-        foreach (var item in source.ForEachSource.Evaluate(ctx))
+        string? @base = source.Element.StaticBaseUri;
+        foreach (var item in source.ForEachSource!.Evaluate(ctx))
         {
             string @ref;
             if (item is IXdmNode node)
@@ -129,12 +129,12 @@ public sealed class MergeInstruction
                 for (int i = 0; i < size; ++i)
                 {
                     string uri = uris.Get(i).AbsoluteUri;
-                    IXdmNode doc = ctx.Engine .GetDocument(ctx, uris.Get(i));
+                    IXdmNode? doc = ctx.Engine .GetDocument(ctx, uris.Get(i));
                     if (doc == null)
                         throw new XPathException("FODC0002", "Cannot retrieve the document '" + uri + "'");
                     // Validate a copy, the document itself is shared by all retrievals
                     // of its URI
-                    ValidationRequest validation = source.Validation;
+                    ValidationRequest? validation = source.Validation;
                     if (validation != null && !validation.IsPreserve)
                     {
                         IXdmNode copy = NodeCopier.CopyDeep(doc.Root, true, !validation.IsStrip);
@@ -178,10 +178,10 @@ public sealed class MergeInstruction
     {
         List<XdmSequence> args = new();
         args.Add(input);
-        return anchor.Engine
+        return anchor!.Engine
             .Stylesheet
             .FunctionLibrary
-            .GetFunction(Snapshot, 1)
+            .GetFunction(Snapshot, 1)!
                                     .Impl
                                         (anchor.DynamicContext, args);
     }
@@ -232,7 +232,7 @@ public sealed class MergeInstruction
         OrderedDictionary<string, XdmSequence> bySource = new();
         for (int s = 0; s < sources; ++s)
             if (this.sources.Get(s).Name != null)
-                bySource.Put(this.sources.Get(s).Name, perSource.Get(s).Build());
+                bySource.Put(this.sources.Get(s).Name!, perSource.Get(s).Build());
         XdmSequence.Builder keyValues = new XdmSequence.Builder();
         foreach (var key in group[0].Keys)
             if (key != null)
@@ -272,7 +272,7 @@ public sealed class MergeInstruction
         Arith.StableSort(all, (a, b) => CompareImpl(keys, a.Keys, b.Keys));
 
         List<List<KeyValuePair>> groups = new();
-        List<KeyValuePair> cur = null;
+        List<KeyValuePair>? cur = null;
         foreach (var entry in all)
         {
             if (cur == null || CompareImpl(keys, cur[0].Keys, entry.Keys) != 0)
@@ -300,16 +300,16 @@ public sealed class MergeInstruction
     {
         if (el.HasAttr("for-each-item") && el.HasAttr("for-each-source"))
             throw XsltException.At(el, "XTSE3195", "xsl:merge-source must not have both for-each-item and for-each-source");
-        string name = el.GetAttr("name");
+        string? name = el.GetAttr("name");
         if (name != null && !XsltNames.IsNCName(name.JavaTrim()))
             throw XsltException.At(el, "XTSE0020", "The name '" + name + "' of xsl:merge-source is not an NCName");
         foreach (var attr in new string[] { "sort-before-merge", "streamable" })
         {
-            string s = el.GetAttr(attr);
+            string? s = el.GetAttr(attr);
             if (s != null && !XsltNames.IsXsltBooleanLexical(s))
                 throw XsltException.At(el, "XTSE0020", attr + "='" + s + "' is not a valid boolean");
         }
-        string validationText = el.GetAttr("validation");
+        string? validationText = el.GetAttr("validation");
         bool schemaAware = ctx.Stylesheet .IsSchemaAware;
         if (validationText != null)
         {
@@ -321,7 +321,7 @@ public sealed class MergeInstruction
         }
         if (el.HasAttr("type") && !schemaAware)
             throw XsltException.At(el, "XTSE1660", "The type attribute requires a schema-aware processor");
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.SourceDocument);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.SourceDocument);
         List<SortKeyDef> keys = new();
         foreach (var child in el.ElementChildren)
         {
@@ -331,10 +331,10 @@ public sealed class MergeInstruction
         }
         if (keys.IsEmpty)
             throw XsltException.At(el, "XTSE0010", "xsl:merge-source requires at least one xsl:merge-key");
-        string sortBeforeText = el.GetAttr("sort-before-merge");
+        string? sortBeforeText = el.GetAttr("sort-before-merge");
         bool sortBeforeFlag = sortBeforeText != null && XsltNames.IsXsltTrue(sortBeforeText);
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
-        XPathExpr forEachSource = ctx.CompileOptionalExpression(el, "for-each-source");
+        XPathExpr? forEachSource = ctx.CompileOptionalExpression(el, "for-each-source");
         return new Source(el, name == null ? null : name.JavaTrim(), select, ctx.CompileOptionalExpression(el, "for-each-item"), forEachSource, sortBeforeFlag, validation, keys, AccumulatorExtension.RegisterUseAccumulators(ctx, el), false);
     }
 
@@ -347,8 +347,8 @@ public sealed class MergeInstruction
     {
         foreach (var attr in new string[] { "lang", "order", "collation", "case-order", "data-type" })
         {
-            string s1 = first.GetAttr(attr);
-            string s2 = other.GetAttr(attr);
+            string? s1 = first.GetAttr(attr);
+            string? s2 = other.GetAttr(attr);
             if (s1 == null && s2 == null)
                 continue;
             if (s1 == null || s2 == null)
@@ -371,7 +371,7 @@ public sealed class MergeInstruction
     public static IInstruction Compile(CompileContext ctx, XslElement el)
     {
         List<Source> sources = new();
-        SequenceConstructor action = null;
+        SequenceConstructor? action = null;
         HashSet<string> names = new();
         foreach (var child in el.ElementChildren)
         {

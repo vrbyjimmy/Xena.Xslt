@@ -37,7 +37,7 @@ public sealed class CoreInstructions
     /// </summary>
     private static bool IsStrippedDespitePreserve(XslText text)
     {
-        XslElement parent = text.Parent;
+        XslElement? parent = text.Parent;
         if (parent == null)
             return false;
         if (parent.IsInXslNamespace)
@@ -79,7 +79,7 @@ public sealed class CoreInstructions
                 {
                     Avt avt = cur.CompileTextValueTemplate(parent, text.Value);
                     if (avt.IsConstant)
-                        instrs.Add(new LiteralText(text, avt.ConstantValue));
+                        instrs.Add(new LiteralText(text, avt.ConstantValue!));
                     else
                         instrs.Add(new CompiledInstruction(parent, (rtCtx, rtOut) => rtOut.AppendNew(IXdmNode.CreateText(avt.Evaluate(rtCtx)))));
                 }
@@ -103,7 +103,7 @@ public sealed class CoreInstructions
             }
             if (el.IsXsl("fallback"))
                 continue;
-            IInstruction instr = cur.CompileInstruction(el);
+            IInstruction? instr = cur.CompileInstruction(el);
             if (instr != null)
             {
                 if (instr is OnEmptyInstruction)
@@ -152,13 +152,13 @@ public sealed class CoreInstructions
     public static HashSet<string> GetExtensionNamespaces(XslElement el)
     {
         HashSet<string> ret = new();
-        for (XslElement cur = el; cur != null; cur = cur.Parent)
+        for (XslElement? cur = el; cur != null; cur = cur.Parent)
         {
-            string s = cur.GetStandardAttr("extension-element-prefixes");
+            string? s = cur.GetStandardAttr("extension-element-prefixes");
             if (s != null)
                 foreach (var token in XsltNames.Tokenize(s))
                 {
-                    string uri = cur.LookupNamespaceUri("#default".Equals(token) ? "" : token);
+                    string? uri = cur.LookupNamespaceUri("#default".Equals(token) ? "" : token);
                     if (uri != null)
                         ret.Add(uri);
                 }
@@ -171,16 +171,16 @@ public sealed class CoreInstructions
     {
         HashSet<string> ret = GetExtensionNamespaces(el);
         ret.Add(XsltNames.NsXsl);
-        for (XslElement cur = el; cur != null; cur = cur.Parent)
+        for (XslElement? cur = el; cur != null; cur = cur.Parent)
         {
-            string s = cur.GetStandardAttr("exclude-result-prefixes");
+            string? s = cur.GetStandardAttr("exclude-result-prefixes");
             if (s != null)
                 foreach (var token in XsltNames.Tokenize(s))
                     if ("#all".Equals(token))
                         ret.AddAll(cur.InScopeNamespaces .Values);
                     else
                     {
-                        string uri = cur.LookupNamespaceUri("#default".Equals(token) ? "" : token);
+                        string? uri = cur.LookupNamespaceUri("#default".Equals(token) ? "" : token);
                         if (uri != null)
                             ret.Add(uri);
                     }
@@ -195,7 +195,7 @@ public sealed class CoreInstructions
     public static List<XdmQName> GetUseAttributeSets(CompileContext ctx, XslElement el, bool xslNamespace)
     {
         List<XdmQName> ret = new();
-        string s = xslNamespace ? el.GetAttribute(XsltNames.NsXsl, "use-attribute-sets") : el.GetAttr("use-attribute-sets");
+        string? s = xslNamespace ? el.GetAttribute(XsltNames.NsXsl, "use-attribute-sets") : el.GetAttr("use-attribute-sets");
         if (s != null)
             foreach (var token in XsltNames.Tokenize(s))
             {
@@ -240,7 +240,7 @@ public sealed class CoreInstructions
     {
         StylesheetCompiler compiler = ctx.Compiler;
         XdmQName srcName = el.Name;
-        StylesheetCompiler.NamespaceAlias nameAlias = compiler.GetNamespaceAlias(el, srcName.NamespaceUri);
+        StylesheetCompiler.NamespaceAlias? nameAlias = compiler.GetNamespaceAlias(el, srcName.NamespaceUri);
         XdmQName name = nameAlias == null ? srcName
             : new XdmQName(nameAlias.ResultUri, srcName.LocalName, nameAlias.ResultUri .IsEmpty ? "" : nameAlias.ResultPrefix);
         // Namespace nodes copied from the stylesheet
@@ -252,7 +252,7 @@ public sealed class CoreInstructions
             string uri = entry.Value;
             if ("xml".Equals(prefix))
                 continue;
-            StylesheetCompiler.NamespaceAlias alias = compiler.GetNamespaceAlias(el, uri);
+            StylesheetCompiler.NamespaceAlias? alias = compiler.GetNamespaceAlias(el, uri);
             if (alias != null)
             {
                 if (!alias.ResultUri .IsEmpty)
@@ -272,7 +272,7 @@ public sealed class CoreInstructions
             XdmQName attrName = entry.Key;
             if (XsltNames.NsXsl.Equals(attrName.NamespaceUri))
                 continue;
-            StylesheetCompiler.NamespaceAlias alias = attrName.HasNamespace ? compiler.GetNamespaceAlias(el, attrName.NamespaceUri)
+            StylesheetCompiler.NamespaceAlias? alias = attrName.HasNamespace ? compiler.GetNamespaceAlias(el, attrName.NamespaceUri)
                                                                                                                                                                   : null;
             attrNames.Add(alias == null ? attrName
                 : new XdmQName(alias.ResultUri, attrName.LocalName, alias.ResultUri .IsEmpty ? "" : alias.ResultPrefix));
@@ -289,10 +289,10 @@ public sealed class CoreInstructions
                 plainAttributes = false;
         bool attributesAtOnce = plainAttributes;
         SequenceConstructor body = ctx.CompileSequenceConstructor(el, el.Children);
-        string @base = el.StaticBaseUri;
-        string inherit = el.GetAttribute(XsltNames.NsXsl, "inherit-namespaces");
+        string? @base = el.StaticBaseUri;
+        string? inherit = el.GetAttribute(XsltNames.NsXsl, "inherit-namespaces");
         bool noInherit = inherit != null && !XsltNames.IsXsltTrue(inherit);
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Element);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Element);
         // The declarations of every element built by this instruction: one map, shared by all of them
         OrderedDictionary<string, string> ownDeclared = new();
         foreach (var entry in namespaces.EntrySet())
@@ -354,7 +354,7 @@ public sealed class CoreInstructions
         if (el.IsInXslNamespace)
         {
             string local = el.LocalName;
-            InstructionCompiler compiler = ctx.Compiler .Registry .GetInstructionCompiler(local);
+            InstructionCompiler? compiler = ctx.Compiler .Registry .GetInstructionCompiler(local);
             if (compiler != null)
                 return compiler(ctx, el);
             // XSLT 3.0 section 3.10: without xsl:fallback children an unknown
@@ -386,7 +386,7 @@ public sealed class CoreInstructions
     /// </summary>
     public static IInstruction? CompileInstruction(CompileContext ctx, XslElement el)
     {
-        IInstruction ret = CompileInstructionImpl(ctx, el);
+        IInstruction? ret = CompileInstructionImpl(ctx, el);
         if (el.IsXslt10Version && !ctx.Compiler .Options .IsBackwardsCompatibleClaim)
             return new CompiledInstruction(el, (rtCtx, rtOut) => {
                 throw new XPathException("XTDE0160", "The effective version " +
@@ -411,15 +411,15 @@ public sealed class CoreInstructions
     /// </summary>
     public static VariableDef CompileVariable(CompileContext ctx, XslElement el, VariableKind kind)
     {
-        string nameText = el.GetAttr("name");
+        string? nameText = el.GetAttr("name");
         if (nameText == null)
             throw XsltException.At(el, "XTSE0010", "xsl:" + el.LocalName + " requires a name attribute");
         XdmQName name = ctx.ResolveQName(el, nameText, false);
-        string asText = el.GetAttr("as");
-        SeqType @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
-        XPathExpr select = null;
-        SequenceConstructor body = null;
-        string selectText = el.GetAttr("select");
+        string? asText = el.GetAttr("as");
+        SeqType? @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
+        XPathExpr? select = null;
+        SequenceConstructor? body = null;
+        string? selectText = el.GetAttr("select");
         bool content = HasContent(el);
         if (selectText != null)
         {

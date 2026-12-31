@@ -68,9 +68,9 @@ public sealed class NumberInstruction : AbstractInstruction
     {
         internal readonly XsltContext ctx;
         internal readonly IXdmNode target;
-        internal readonly DynamicContext countCtx;
-        internal readonly DynamicContext fromCtx;
-        internal readonly XdmDocumentNode doc;
+        internal readonly DynamicContext? countCtx;
+        internal readonly DynamicContext? fromCtx;
+        internal readonly XdmDocumentNode? doc;
         internal long countCount;
 
         internal Counting(XsltContext ctx, IXdmNode target, NumberPattern? count, NumberPattern? from)
@@ -78,7 +78,7 @@ public sealed class NumberInstruction : AbstractInstruction
             this.ctx = ctx;
             this.target = target;
             DynamicContext dyn = ctx.DynamicContext;
-            this.countCtx = count == null ? null : dyn.WithStaticContext(count.StaticContext);
+            this.countCtx = count == null ? null : dyn.WithStaticContext(count.StaticContext)!;
             this.fromCtx = from == null ? null : dyn.WithStaticContext(from.StaticContext);
             IXdmNode root = target;
             while (root.Parent != null)
@@ -108,21 +108,21 @@ public sealed class NumberInstruction : AbstractInstruction
     /// <summary>See .getNameIndexCountCount().</summary>
     private static long NameIndexCounts;
 
-    private readonly XPathExpr value;
-    private readonly XPathExpr select;
-    private readonly NumberPattern count;
-    private readonly NumberPattern from;
+    private readonly XPathExpr? value;
+    private readonly XPathExpr? select;
+    private readonly NumberPattern? count;
+    private readonly NumberPattern? from;
     private readonly Level level;
     private readonly Avt format;
-    private readonly Avt groupSep;
-    private readonly Avt groupSize;
-    private readonly Avt ordinal;
+    private readonly Avt? groupSep;
+    private readonly Avt? groupSize;
+    private readonly Avt? ordinal;
     private readonly Avt startAt;
-    private readonly Avt lang;
+    private readonly Avt? lang;
     // The analysed format and the parsed start-at of constant attributes, null
     // if they are computed per evaluation
-    private readonly Picture constPicture;
-    private readonly List<BigInteger> constStartAt;
+    private readonly Picture? constPicture;
+    private readonly List<BigInteger>? constStartAt;
     // Processed with XSLT 1.0 behaviour (XSLT 3.0 section 12.2)
     private readonly bool xslt10;
     // True if the count pattern needs testing (not exact names) and references no variable, so
@@ -166,7 +166,7 @@ public sealed class NumberInstruction : AbstractInstruction
             case XdmNodeKind.Attribute:
             case XdmNodeKind.ProcessingInstruction:
             case XdmNodeKind.Namespace:
-                return node.Name .Equals(target.Name);
+                return node.Name! .Equals(target.Name);
             default:
                 return true;
         }
@@ -209,8 +209,8 @@ public sealed class NumberInstruction : AbstractInstruction
         // A pattern of exact names decides a node with a parent by its kind and
         // name; a parentless node goes to the pattern
         if (this.count.ExactNames && node.Parent != null)
-            return node.Kind == XdmNodeKind.Element && this.count.ElementNames .Contains(node.Name);
-        return this.count.Pattern .Matches(node, c.countCtx);
+            return node.Kind == XdmNodeKind.Element && this.count.ElementNames! .Contains(node.Name!);
+        return this.count.Pattern .Matches(node, c.countCtx!);
     }
 
     /// <summary>
@@ -224,8 +224,8 @@ public sealed class NumberInstruction : AbstractInstruction
         if (this.from == null)
             return false;
         if (this.from.ExactNames && node.Parent != null)
-            return node.Kind == XdmNodeKind.Element && this.from.ElementNames .Contains(node.Name);
-        return this.from.Pattern .Matches(node, c.fromCtx);
+            return node.Kind == XdmNodeKind.Element && this.from.ElementNames! .Contains(node.Name!);
+        return this.from.Pattern .Matches(node, c.fromCtx!);
     }
 
 
@@ -233,7 +233,7 @@ public sealed class NumberInstruction : AbstractInstruction
     {
         if (this.count != null)
             return this.count.ElementNames;
-        return c.target.Kind == XdmNodeKind.Element ? [c.target.Name] : null;
+        return c.target.Kind == XdmNodeKind.Element ? [c.target.Name!] : null;
     }
 
     private bool IsCountExact()
@@ -295,7 +295,7 @@ public sealed class NumberInstruction : AbstractInstruction
     {
         CountMemo memo = GetCountMemo(c);
         int count = parent.ChildCount;
-        int[] ret = memo.siblingPrefix.Get(parent);
+        int[]? ret = memo.siblingPrefix.Get(parent);
         if (ret == null || ret.Length != count + 1)
         {
             ret = new int[count + 1];
@@ -317,8 +317,8 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private int[] GetListPrefix(Counting c, IReadOnlyList<IXdmNode> nodes)
     {
-        Dictionary<IReadOnlyList<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.ComputeIfAbsent(c.doc, k => new(ReferenceEqualityComparer.Instance));
-        int[] ret = lists.Get(nodes);
+        Dictionary<IReadOnlyList<IXdmNode>, int[]> lists = GetCountMemo(c).listPrefix.ComputeIfAbsent(c.doc!, k => new(ReferenceEqualityComparer.Instance));
+        int[]? ret = lists.Get(nodes);
         if (ret == null)
         {
             int count = nodes.Count;
@@ -343,14 +343,14 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private long CountPrecedingSiblingsByName(Counting c, IXdmNode node)
     {
-        List<XdmQName> names = GetCountNames(c);
+        List<XdmQName>? names = GetCountNames(c);
         if (names == null)
             return -1;
-        IXdmNode parent = node.Parent;
+        IXdmNode? parent = node.Parent;
         List<IReadOnlyList<IXdmNode>> lists = new();
         foreach (var name in names)
         {
-            var siblings = c.doc.GetChildElementsByName(parent, name);
+            var siblings = c.doc!.GetChildElementsByName(parent!, name);
             if (siblings == null)
                 return -1;
             lists.Add(siblings);
@@ -388,8 +388,8 @@ public sealed class NumberInstruction : AbstractInstruction
     {
         if (HasNoSiblings(node))
             return 1;
-        IXdmNode parent = node.Parent;
-        int count = parent.ChildCount;
+        IXdmNode? parent = node.Parent;
+        int count = parent!.ChildCount;
         if (this.countMemo && count > SiblingScanLimit)
         {
             // Optimisation: the children of the parent are tested once per run, not again for every
@@ -425,7 +425,7 @@ public sealed class NumberInstruction : AbstractInstruction
     private long CountSingle(Counting c)
     {
         // count is tested before from: a node matching both is still numbered
-        IXdmNode cur = c.target;
+        IXdmNode? cur = c.target;
         while (cur != null)
         {
             if (MatchesCount(c, cur))
@@ -445,7 +445,7 @@ public sealed class NumberInstruction : AbstractInstruction
     private List<BigInteger?> CountMultiple(Counting c)
     {
         List<IXdmNode> chain = new();
-        for (IXdmNode cur = c.target; cur != null; cur = cur.Parent)
+        for (IXdmNode? cur = c.target; cur != null; cur = cur.Parent)
         {
             if (MatchesCount(c, cur))
                 chain.Add(cur);
@@ -498,7 +498,7 @@ public sealed class NumberInstruction : AbstractInstruction
             if (best < 0)
                 return null;
             IXdmNode node = lists.Get(best).Get(pos[best]);
-            if (this.from.ExactNames)
+            if (this.from!.ExactNames)
                 return node;
             c.ctx.DynamicContext .CheckInterrupt();
             if (MatchesFrom(c, node))
@@ -522,16 +522,16 @@ public sealed class NumberInstruction : AbstractInstruction
     {
         if (c.doc == null)
             return false;
-        List<XdmQName> countNames = GetCountNames(c);
+        List<XdmQName>? countNames = GetCountNames(c);
         if (countNames == null || (this.from != null && this.from.ElementNames == null))
             return false;
-        List<IReadOnlyList<IXdmNode>> countLists = GetElementLists(c.doc, countNames);
+        List<IReadOnlyList<IXdmNode>>? countLists = GetElementLists(c.doc, countNames);
         if (countLists == null)
             return false;
-        List<IReadOnlyList<IXdmNode>> fromLists = null;
+        List<IReadOnlyList<IXdmNode>>? fromLists = null;
         if (this.from != null)
         {
-            fromLists = GetElementLists(c.doc, this.from.ElementNames);
+            fromLists = GetElementLists(c.doc, this.from.ElementNames!)!;
             if (fromLists == null)
                 return false;
         }
@@ -541,7 +541,7 @@ public sealed class NumberInstruction : AbstractInstruction
         int from = c.doc.Order;
         if (fromLists != null)
         {
-            IXdmNode fromNode = FindLastFrom(c, fromLists, startCount);
+            IXdmNode? fromNode = FindLastFrom(c, fromLists, startCount);
             if (fromNode != null)
                 from = fromNode.Order;
         }
@@ -588,7 +588,7 @@ public sealed class NumberInstruction : AbstractInstruction
         IXdmNode cur = start;
         while (true)
         {
-            IXdmNode parent = cur.Parent;
+            IXdmNode? parent = cur.Parent;
             if (parent == null)
                 return;
             int index = IndexInParent(parent, cur);
@@ -643,7 +643,7 @@ public sealed class NumberInstruction : AbstractInstruction
         IXdmNode target = c.target;
         if (VisitAny(c, target))
             return c.countCount;
-        IXdmNode start = target;
+        IXdmNode? start = target;
         if (target.Kind == XdmNodeKind.Attribute || target.Kind == XdmNodeKind.Namespace)
         {
             start = target.Parent;
@@ -679,7 +679,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private List<BigInteger?> ComputeValue(XsltContext ctx)
     {
-        XdmSequence atomized = Atomizer.Atomize(this.value.Evaluate(ctx));
+        XdmSequence atomized = Atomizer.Atomize(this.value!.Evaluate(ctx));
         List<BigInteger?> ret = new();
         if (this.xslt10)
             atomized = atomized.IsEmpty ? XdmSequence.Of(XdmAtomic.Double(double.NaN)) : XdmSequence.Of(atomized.First);
@@ -842,7 +842,7 @@ public sealed class NumberInstruction : AbstractInstruction
         {
             // Each number is shifted by its start-at value minus one; the last
             // start-at value is repeated for surplus numbers
-            List<BigInteger> starts = this.constStartAt;
+            List<BigInteger>? starts = this.constStartAt;
             if (starts == null)
             {
                 string startAt = this.startAt.Evaluate(ctx);
@@ -855,7 +855,7 @@ public sealed class NumberInstruction : AbstractInstruction
                 BigInteger delta = starts.Get(Math.Min(i, starts.Count - 1)).Subtract(BigInteger.One);
                 // NaN of XSLT 1.0 behaviour stays NaN
                 if (delta.Signum != 0 && nums.Get(i) != null)
-                    nums.Set(i, nums.Get(i).Value.Add(delta));
+                    nums.Set(i, nums.Get(i)!.Value.Add(delta));
             }
         }
         Picture picture = this.constPicture != null ? constPicture
@@ -869,7 +869,7 @@ public sealed class NumberInstruction : AbstractInstruction
             if (groupSizeCount < 0)
                 throw new XPathException("XTDE0030", "The grouping-size value '" + groupSizeText + "' of xsl:number is not an integer");
         }
-        string lang = null;
+        string? lang = null;
         if (this.lang != null)
         {
             lang = this.lang.Evaluate(ctx);
@@ -905,7 +905,7 @@ public sealed class NumberInstruction : AbstractInstruction
                 step.Fused != null ||
                 !step.Predicates .IsEmpty)
                 return null;
-            NodeTest test = step.Test;
+            NodeTest? test = step.Test;
             if (test == null ||
                 test.Kind != NodeTestKind.Name ||
                 test.AnyName ||
@@ -929,7 +929,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// </summary>
     private static NumberPattern? CompilePattern(CompileContext ctx, XslElement el, string attr)
     {
-        string patternText = el.GetAttr(attr);
+        string? patternText = el.GetAttr(attr);
         if (patternText == null)
             return null;
         StaticContext sc = ctx.CreateStaticContext(el);
@@ -950,22 +950,22 @@ public sealed class NumberInstruction : AbstractInstruction
                 if (cp.ContainsFunction(filter))
                     throw XsltException.At(el, entry[1], entry[0] + "() may not be used in a pattern");
             }
-        List<XdmQName> exact = GetExactNames(pattern);
+        List<XdmQName>? exact = GetExactNames(pattern);
         if (exact != null)
             return new NumberPattern(pattern, sc, exact, true);
-        PatternFinalNames final = pattern.FinalNames;
+        PatternFinalNames? final = pattern.FinalNames;
         return new NumberPattern(pattern, sc, final == null ? null : final.ElementNames, false);
     }
 
     /// <summary>Compile an xsl:number element.</summary>
     public static IInstruction Compile(CompileContext ctx, XslElement el)
     {
-        XPathExpr value = ctx.CompileOptionalExpression(el, "value");
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        NumberPattern count = CompilePattern(ctx, el, "count");
-        NumberPattern from = CompilePattern(ctx, el, "from");
+        XPathExpr? value = ctx.CompileOptionalExpression(el, "value");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        NumberPattern? count = CompilePattern(ctx, el, "count");
+        NumberPattern? from = CompilePattern(ctx, el, "from");
         Level levelType = Level.Single;
-        string levelText = el.GetAttr("level");
+        string? levelText = el.GetAttr("level");
         if (levelText != null)
             switch (JavaText.Strip(levelText))
             {
@@ -979,21 +979,21 @@ break;
                                                                                                               levelText +
                                                                                                                   "'");
             }
-        string formatText = el.GetAttr("format");
+        string? formatText = el.GetAttr("format");
         Avt format = ctx.CompileAvt(el, "format", formatText == null ? "1" : formatText);
-        Avt groupSep = ctx.CompileOptionalAvt(el, "grouping-separator");
-        Avt groupSize = ctx.CompileOptionalAvt(el, "grouping-size");
-        if (groupSize != null && groupSize.IsConstant && ParseGroupingSize(groupSize.ConstantValue) < 0)
+        Avt? groupSep = ctx.CompileOptionalAvt(el, "grouping-separator");
+        Avt? groupSize = ctx.CompileOptionalAvt(el, "grouping-size");
+        if (groupSize != null && groupSize.IsConstant && ParseGroupingSize(groupSize.ConstantValue!) < 0)
             throw XsltException.At(el, "XTSE0020", "The grouping-size value '" + groupSize.ConstantValue + "' of xsl:number is not an integer");
-        Avt ordinal = ctx.CompileOptionalAvt(el, "ordinal");
-        string startAtText = el.GetAttr("start-at");
+        Avt? ordinal = ctx.CompileOptionalAvt(el, "ordinal");
+        string? startAtText = el.GetAttr("start-at");
         Avt startAt = ctx.CompileAvt(el, "start-at", startAtText == null ? "1" : startAtText);
-        List<BigInteger> constStartAt = startAt.IsConstant ? ParseStartAt(startAt.ConstantValue) : null;
+        List<BigInteger>? constStartAt = startAt.IsConstant ? ParseStartAt(startAt.ConstantValue!) : null;
         if (startAt.IsConstant && constStartAt == null)
             throw XsltException.At(el, "XTSE0020", "The start-at value '" + startAt.ConstantValue + "' of xsl:number is not a list of integers");
-        Avt lang = ctx.CompileOptionalAvt(el, "lang");
+        Avt? lang = ctx.CompileOptionalAvt(el, "lang");
         // letter-value is accepted; traditional numbering falls back to alphabetic
         ctx.CompileOptionalAvt(el, "letter-value");
-        return new NumberInstruction(el, value, select, count, from, levelType, format, groupSep, groupSize, ordinal, startAt, lang, format.IsConstant ? NumberFormatter.ParsePicture(format.ConstantValue) : null, constStartAt, ctx.IsXslt10Behaviour(el));
+        return new NumberInstruction(el, value, select, count, from, levelType, format, groupSep, groupSize, ordinal, startAt, lang, format.IsConstant ? NumberFormatter.ParsePicture(format.ConstantValue!) : null, constStartAt, ctx.IsXslt10Behaviour(el));
     }
 }

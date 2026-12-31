@@ -63,7 +63,7 @@ public sealed class XsltFunctions
         if (n < 0)
             return new XdmQName(defaultNamespace, s);
         string prefix = s[0..n];
-        string uri = "xml".Equals(prefix) ? XdmConstants.NsXml : sc.GetNamespaceUri(prefix);
+        string? uri = "xml".Equals(prefix) ? XdmConstants.NsXml : sc.GetNamespaceUri(prefix);
         if (uri == null)
             return null;
         return new XdmQName(uri, s[(n + 1)..], prefix);
@@ -114,7 +114,7 @@ public sealed class XsltFunctions
     private static XdmSequence SystemPropertyImpl(DynamicContext ctx, List<XdmSequence> args, bool backwardsCompatibleClaim)
     {
         string nameText = GetString(args.Get(0));
-        XdmQName name = ResolveName(ctx.StaticContext, nameText, "");
+        XdmQName? name = ResolveName(ctx.StaticContext, nameText, "");
         if (name == null)
             throw new XPathException("XTDE1390", "'" + nameText + "' is not a valid QName with a bound prefix");
         string value = XsltNames.NsXsl.Equals(name.NamespaceUri) ? GetSystemProperty(name.LocalName) : "";
@@ -146,7 +146,7 @@ public sealed class XsltFunctions
     {
         string nameText = GetString(args.Get(0));
         StaticContext sc = ctx.StaticContext;
-        XdmQName name = ResolveName(sc, nameText, sc.DefaultFunctionNamespace);
+        XdmQName? name = ResolveName(sc, nameText, sc.DefaultFunctionNamespace);
         if (name == null)
             throw new XPathException("XTDE1400", "'" + nameText + "' is not a valid QName with a bound prefix");
         FunctionLibrary lib = sc.FunctionLibrary;
@@ -175,7 +175,7 @@ public sealed class XsltFunctions
         StaticContext sc = ctx.StaticContext;
         // XSLT 3.0 section 24.2.2: an unprefixed name is in the default namespace
         // in scope (xmlns), not in the default element namespace
-        XdmQName name = ResolveName(sc, nameText, sc.InScopeDefaultNamespace);
+        XdmQName? name = ResolveName(sc, nameText, sc.InScopeDefaultNamespace);
         if (name == null)
             throw new XPathException("XTDE1440", "'" + nameText + "' is not a valid QName with a bound prefix");
         // Every XSLT element is available (catalog-006 checks all names used in
@@ -202,7 +202,7 @@ public sealed class XsltFunctions
     {
         string nameText = GetString(args.Get(0));
         StaticContext sc = ctx.StaticContext;
-        XdmQName name = ResolveName(sc, nameText, sc.DefaultElementNamespace);
+        XdmQName? name = ResolveName(sc, nameText, sc.DefaultElementNamespace);
         if (name == null)
             throw new XPathException("XTDE1428", "'" + nameText + "' is not a valid QName with a bound prefix");
         bool ret = false;
@@ -257,7 +257,7 @@ public sealed class XsltFunctions
     /// </summary>
     private static XsltContext Xslt(DynamicContext ctx, string function)
     {
-        XsltContext ret = XsltContext.Of(ctx);
+        XsltContext? ret = XsltContext.Of(ctx);
         if (ret == null)
             throw new XPathException("XPST0017", "The function " + function + "() is only available during a transformation");
         return ret;
@@ -279,10 +279,10 @@ public sealed class XsltFunctions
         Engine engine = xCtx.Engine;
         // Optimisation: the name of one of the last key() calls in the same static context (a literal
         // name, called per node) is not resolved again
-        XdmQName name = engine.GetRecentKeyName(nameText, sc);
+        XdmQName? name = engine.GetRecentKeyName(nameText, sc);
         if (name == null)
         {
-            name = ResolveName(sc, nameText, "");
+            name = ResolveName(sc, nameText, "")!;
             if (name == null)
                 throw new XPathException("XTDE1260", "'" + nameText + "' is not a valid key name");
             engine.SetRecentKeyName(nameText, sc, name);
@@ -323,11 +323,11 @@ public sealed class XsltFunctions
         XsltContext xCtx = Xslt(ctx, "document");
         Engine engine = xCtx.Engine;
         bool fixedBaseFlag = args.Count > 1;
-        string fixedBaseText = fixedBaseFlag ? FnAccessor.GetBaseUri((IXdmNode)args.Get(1).Get(0)) : null;
+        string? fixedBaseText = fixedBaseFlag ? FnAccessor.GetBaseUri((IXdmNode)args.Get(1).Get(0)) : null;
         XdmSequence.Builder result = new XdmSequence.Builder();
         foreach (var item in args.Get(0))
         {
-            string @base;
+            string? @base;
             List<string> refs = new();
             if (item is IXdmNode node)
             {
@@ -337,7 +337,7 @@ public sealed class XsltFunctions
             }
             else
             {
-                @base = fixedBaseFlag ? fixedBaseText : ctx.StaticContext .BaseUri;
+                @base = fixedBaseFlag ? fixedBaseText : ctx.StaticContext .BaseUri!;
                 refs.Add(Atomizer.GetStringValue(item));
             }
             foreach (var @ref in refs)
@@ -354,7 +354,7 @@ public sealed class XsltFunctions
                 {
                     throw new XPathException("FODC0005", "Invalid URI '" + trimmed + "' in document()");
                 }
-                IXdmNode doc = engine.GetDocument(xCtx, ResourceUri.Of(uri, trimmed, @base));
+                IXdmNode? doc = engine.GetDocument(xCtx, ResourceUri.Of(uri, trimmed, @base));
                 if (doc != null)
                     result.Add(doc);
             }
@@ -368,8 +368,8 @@ public sealed class XsltFunctions
     /// </summary>
     private static XdmSequence RegexGroup(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
-        string[] groups = xCtx == null ? null : xCtx.State .RegexGroups;
+        XsltContext? xCtx = XsltContext.Of(ctx);
+        string[]? groups = xCtx == null ? null : xCtx.State .RegexGroups;
         long n = ClampToLong(((XdmAtomic)args.Get(0).Get(0)).BigIntegerValue);
         if (groups == null || n < 0 || n >= groups.Length || groups[(int)n] == null)
             return XdmSequence.Of(XdmAtomic.String(""));
@@ -383,7 +383,7 @@ public sealed class XsltFunctions
     /// </summary>
     private static XdmSequence CurrentOutputUriImpl(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
+        XsltContext? xCtx = XsltContext.Of(ctx);
         if (xCtx == null)
             return XdmSequence.Empty;
         string uri = xCtx.Get(Engine.CurrentOutputUri);
@@ -403,7 +403,7 @@ public sealed class XsltFunctions
             node = (IXdmNode)args.Get(1).Get(0);
         else
         {
-            IXdmItem ctxItem = ctx.ContextItem;
+            IXdmItem? ctxItem = ctx.ContextItem;
             if (ctxItem == null)
                 throw new XPathException(code, "The function requires a context node, but the context item is absent");
             if (!(ctxItem is IXdmNode ctxNode))
@@ -413,12 +413,12 @@ public sealed class XsltFunctions
         IXdmNode root = node.Root;
         if (!root.IsDocument)
             throw new XPathException(code, "The node is not in a tree rooted at a document node");
-        string[] entity = root.GetUnparsedEntity(GetString(args.Get(0)));
+        string?[]? entity = root.GetUnparsedEntity(GetString(args.Get(0)));
         if (entity == null)
             return XdmSequence.Of(publicId ? XdmAtomic.String("") : XdmAtomic.AnyUri(""));
         if (publicId)
-            return XdmSequence.Of(XdmAtomic.String(entity[1] == null ? "" : entity[1]));
-        return XdmSequence.Of(XdmAtomic.AnyUri(entity[0]));
+            return XdmSequence.Of(XdmAtomic.String(entity[1] == null ? "" : entity[1]!));
+        return XdmSequence.Of(XdmAtomic.AnyUri(entity[0]!));
     }
 
     /// <summary>
@@ -470,7 +470,7 @@ public sealed class XsltFunctions
         // Copy the ancestors shallowly (with their attributes and namespaces) and
         // the node deeply; return the copy of the node
         List<IXdmNode> ancestors = new();
-        IXdmNode start = node.IsAttribute || node.Kind == XdmNodeKind.Namespace ? node.Parent
+        IXdmNode? start = node.IsAttribute || node.Kind == XdmNodeKind.Namespace ? node.Parent
             : node;
         if (start == null)
         {
@@ -478,10 +478,10 @@ public sealed class XsltFunctions
             NamespaceFixup.Finish(ret);
             return ret;
         }
-        for (IXdmNode cur = start.Parent; cur != null; cur = cur.Parent)
+        for (IXdmNode? cur = start.Parent!; cur != null; cur = cur.Parent)
             ancestors.Insert(0, cur);
-        IXdmNode parentCopy = null;
-        IXdmNode root = null;
+        IXdmNode? parentCopy = null;
+        IXdmNode? root = null;
         foreach (var anc in ancestors)
         {
             IXdmNode copy = NodeCopier.CopyShallow(anc);
@@ -511,7 +511,7 @@ public sealed class XsltFunctions
             NodeCopier.CopyNamespaces(start, startCopy, parentCopy == null);
             for (int i = 0; i < start.AttributeCount; ++i)
                 startCopy.AddAttribute(NodeCopier.CopyShallow(start.GetAttributeAtIndex(i)));
-            string @base = FnAccessor.GetBaseUri(start);
+            string? @base = FnAccessor.GetBaseUri(start);
             if (@base != null)
                 startCopy.BaseUri = @base;
         }
@@ -523,7 +523,7 @@ public sealed class XsltFunctions
         if (start == node)
             return startCopy;
         if (node.IsAttribute)
-            return startCopy.GetAttribute(node.Name .NamespaceUri, node.Name .LocalName);
+            return startCopy.GetAttribute(node.Name! .NamespaceUri, node.Name .LocalName)!;
         foreach (var ns in startCopy.GetNamespaceNodes())
             if (ns.StringValue .Equals(node.StringValue) && Equals(ns.Name, node.Name))
                 return ns;
@@ -641,12 +641,12 @@ public sealed class XsltFunctions
             uri = href;
         else
         {
-            string @base = ctx.StaticContext .BaseUri;
+            string? @base = ctx.StaticContext .BaseUri;
             if (@base == null || !FnUri.IsAbsoluteUri(@base))
                 return XdmSequence.Of(XdmAtomic.Bool(false));
             uri = FnUri.ResolveUri(href, @base);
         }
-        string text;
+        string? text;
         try
         {
             text = ctx.ResourceResolver

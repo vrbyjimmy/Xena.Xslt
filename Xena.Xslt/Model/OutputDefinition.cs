@@ -41,7 +41,7 @@ public sealed class OutputDefinition
         "use-character-maps",
         "version"];
 
-    private readonly XdmQName name;
+    private readonly XdmQName? name;
     private OrderedDictionary<string, string> values = new();
     private Dictionary<string, int> precedences = new();
     private OrderedDictionary<string, XsltException> conflicts = new();
@@ -85,7 +85,7 @@ public sealed class OutputDefinition
         List<XdmQName> ret = new();
         foreach (var token in XsltNames.Tokenize(value))
         {
-            XdmQName name = el.ResolveQName(token, defaultNamespace);
+            XdmQName? name = el.ResolveQName(token, defaultNamespace);
             if (name == null)
                 throw XsltException.At(el, "XTSE0280", "'" + token + "' in " + attr + " is not a valid QName with a bound prefix");
             ret.Add(name);
@@ -115,7 +115,7 @@ public sealed class OutputDefinition
     {
         foreach (var attr in Attributes)
         {
-            string value = attrs.Get(attr);
+            string? value = attrs.Get(attr);
             if (value == null)
                 continue;
             switch (attr)
@@ -141,14 +141,14 @@ public sealed class OutputDefinition
                 norm = value.JavaTrim();
             if ("method".Equals(attr) && norm.IndexOf(':') > 0 && !norm.StartsWith("Q{", StringComparison.Ordinal))
             {
-                XdmQName method = el.ResolveQName(norm, false);
+                XdmQName? method = el.ResolveQName(norm, false);
                 if (method == null)
                     throw XsltException.At(el, "XTSE1570", "The output method '" + norm + "' has an unbound prefix");
                 norm = method.EQName;
             }
             if (prev != null && prev.Value == precedence)
             {
-                if (!this.values.Get(attr).Equals(norm) && !this.conflicts.ContainsKey(attr))
+                if (!this.values.Get(attr)!.Equals(norm) && !this.conflicts.ContainsKey(attr))
                     this.conflicts.Put(attr, XsltException.At(el, "XTSE1560", "Conflicting values '" +
                         this.values.Get(attr) +
                         "' and '" +
@@ -172,7 +172,7 @@ public sealed class OutputDefinition
     public void CheckConflicts()
     {
         if (this.conflicts.IsNotEmpty)
-            throw this.conflicts.FirstValue;
+            throw this.conflicts.FirstValue!;
     }
 
     /// <summary>Get the merged value of one attribute.</summary>
@@ -285,7 +285,7 @@ public sealed class OutputDefinition
     /// <summary>Check whether a result tree is built for the given method.</summary>
     public bool IsBuildTree(string method)
     {
-        string s = this.values.Get("build-tree");
+        string? s = this.values.Get("build-tree");
         if (s != null)
             return XsltNames.IsXsltTrue(s);
         return !SerializationParams.MethodJson.Equals(method) && !SerializationParams.MethodAdaptive.Equals(method);

@@ -93,12 +93,12 @@ public sealed class ResultDrain
     private readonly ContentOutput document;
     private readonly List<Level> levels = new();
     // The level whose element is being appended to its parent
-    private Level closing;
-    private XPathException error;
+    private Level? closing;
+    private XPathException? error;
 
     private ResultDrain(SerializationParams? @params, IResultDrainSink sink, string? baseUri)
     {
-        this.@params = @params;
+        this.@params = @params!;
         this.sink = sink;
         this.text = @params != null && SerializationParams.MethodText.Equals(@params.Method);
         this.html = @params != null && SerializationParams.MethodHtml.Equals(@params.Method);
@@ -145,7 +145,7 @@ public sealed class ResultDrain
 
     private Level GetInnermost()
     {
-        return this.levels.LastOrNull;
+        return this.levels.LastOrNull!;
     }
 
     /// <summary>
@@ -269,7 +269,7 @@ public sealed class ResultDrain
         if (levels >= 2 && this.levels.Get(levels - 2).content == content && item == innermost.content.Parent)
         {
             // The innermost element is complete
-            this.closing = this.levels.RemoveLastOrNull();
+            this.closing = this.levels.RemoveLastOrNull()!;
             return true;
         }
         throw new InvalidOperationException("The principal result is not built in the order its incremental serialization relies on");
@@ -282,7 +282,7 @@ public sealed class ResultDrain
         if (innermost.content != content)
             throw new InvalidOperationException("Content was appended to an element that is not the innermost one under construction");
         IXdmNode parent = innermost.content.Parent;
-        Level closed = this.closing;
+        Level closed = this.closing!;
         if (closed != null)
         {
             this.closing = null;
@@ -310,7 +310,7 @@ public sealed class ResultDrain
     {
         if (this.levels.Count != 1 || this.closing != null)
             throw new InvalidOperationException((this.levels.Count - 1) + " elements of the principal result are not complete");
-        WriteChildren(this.levels.FirstOrNull, true);
+        WriteChildren(this.levels.FirstOrNull!, true);
         if (this.error != null)
         {
             FlushQuietly();

@@ -24,7 +24,7 @@ public sealed class PackageVersionRanges
     /// lower bound <code>lo</code> and/or upper bound <code>hi</code> for "V+",
     /// "V to W", "to W" and their ".*" forms (<code>hiIsPrefix</code>).
     /// </summary>
-    private sealed record Range(bool Any, long[] Prefix, PackageVersion? Exact, PackageVersion? Lo, PackageVersion? Hi, bool HiIsPrefix)
+    private sealed record Range(bool Any, long[]? Prefix, PackageVersion? Exact, PackageVersion? Lo, PackageVersion? Hi, bool HiIsPrefix)
     {
         /// <summary>
         /// Test one version against this range. A prefix range compares the decimal
@@ -78,16 +78,16 @@ public sealed class PackageVersionRanges
             {
                 if (i > 1 || fields.Length != i + 2)
                     return null;
-                PackageVersion lo = null;
+                PackageVersion? lo = null;
                 if (i == 1)
                 {
-                    lo = PackageVersion.Parse(fields[0]);
+                    lo = PackageVersion.Parse(fields[0])!;
                     if (lo == null)
                         return null;
                 }
                 string hiText = fields[i + 1];
                 bool hiIsPrefix = hiText.EndsWith(".*", StringComparison.Ordinal);
-                PackageVersion hi = PackageVersion.Parse(hiIsPrefix ? hiText[0..(hiText.Length - 2)] : hiText);
+                PackageVersion? hi = PackageVersion.Parse(hiIsPrefix ? hiText[0..(hiText.Length - 2)] : hiText);
                 if (hi == null || (hiIsPrefix && hi.HasSuffix))
                     return null;
                 return new Range(false, null, null, lo, hi, hiIsPrefix);
@@ -97,15 +97,15 @@ public sealed class PackageVersionRanges
         string s = fields[0];
         if (s.EndsWith("+", StringComparison.Ordinal))
         {
-            PackageVersion lo = PackageVersion.Parse(s[0..(s.Length - 1)]);
+            PackageVersion? lo = PackageVersion.Parse(s[0..(s.Length - 1)]);
             return lo == null ? null : new Range(false, null, null, lo, null, false);
         }
         if (s.EndsWith(".*", StringComparison.Ordinal))
         {
-            PackageVersion head = PackageVersion.Parse(s[0..(s.Length - 2)]);
+            PackageVersion? head = PackageVersion.Parse(s[0..(s.Length - 2)]);
             return head == null || head.HasSuffix ? null : new Range(false, head.Parts, null, null, null, false);
         }
-        PackageVersion exact = PackageVersion.Parse(s);
+        PackageVersion? exact = PackageVersion.Parse(s);
         return exact == null ? null : new Range(false, null, exact, null, null, false);
     }
 
@@ -121,7 +121,7 @@ public sealed class PackageVersionRanges
         List<Range> ranges = new();
         foreach (var token in trimmed.Split(','))
         {
-            Range range = ParseRange(token.JavaTrim());
+            Range? range = ParseRange(token.JavaTrim());
             if (range == null)
                 return null;
             ranges.Add(range);

@@ -34,8 +34,8 @@ public sealed class MergeExtension : IXsltExtension
     /// <summary>Read the current merge group from the XSLT state of the dynamic context.</summary>
     private static MergeGroup GetGroup(DynamicContext ctx)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
-        MergeGroup ret = xCtx == null ? null : xCtx.Get(CurrentMergeGroup);
+        XsltContext? xCtx = XsltContext.Of(ctx);
+        MergeGroup? ret = xCtx == null ? null : xCtx.Get(CurrentMergeGroup);
         if (ret == null)
             throw new XPathException("XTDE3480", "current-merge-group() is called when there is no current merge group");
         return ret;
@@ -56,7 +56,7 @@ public sealed class MergeExtension : IXsltExtension
         if (args.IsEmpty)
             return group.Items;
         string name = Atomizer.GetStringValue(args.Get(0).Get(0));
-        XdmSequence ret = group.BySource.GetValueOrDefault(name);
+        XdmSequence? ret = group.BySource.GetValueOrDefault(name);
         if (ret == null)
             throw new XPathException("XTDE3490", "current-merge-group('" + name + "'): there is no merge source with this name");
         return ret;
@@ -69,8 +69,8 @@ public sealed class MergeExtension : IXsltExtension
     /// </summary>
     private static XdmSequence CurrentMergeKeyImpl(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
-        XdmSequence ret = xCtx == null ? null : xCtx.Get(CurrentMergeKey);
+        XsltContext? xCtx = XsltContext.Of(ctx);
+        XdmSequence? ret = xCtx == null ? null : xCtx.Get(CurrentMergeKey);
         if (ret == null)
             throw new XPathException("XTDE3510", "current-merge-key() is called when there is no current merge key");
         return ret;

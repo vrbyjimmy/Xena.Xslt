@@ -18,7 +18,7 @@ public sealed class LazyVariableException : XsltException
     private LazyVariableException(XsltException located, TryScope? scope)
         : base(located, located.ModuleUri, located.Line, located.Column)
     {
-        this.scope = scope;
+        this.scope = scope!;
     }
 
     /// <summary>

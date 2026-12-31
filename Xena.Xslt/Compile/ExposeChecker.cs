@@ -28,7 +28,7 @@ public sealed class ExposeChecker
 
     private static string? Vis(XslElement el)
     {
-        string s = el.GetAttr("visibility");
+        string? s = el.GetAttr("visibility");
         return s == null ? null : s.JavaTrim();
     }
 
@@ -82,8 +82,8 @@ public sealed class ExposeChecker
         List<Component> components = GetComponents(sheet);
         foreach (var el in exposes)
         {
-            string component = el.GetAttr("component").JavaTrim();
-            string visibility = el.GetAttr("visibility").JavaTrim();
+            string component = el.GetAttr("component")!.JavaTrim();
+            string visibility = el.GetAttr("visibility")!.JavaTrim();
             switch (component)
             {
                 case "template" or "function" or "attribute-set" or "variable" or "mode" or "*":
@@ -98,7 +98,7 @@ public sealed class ExposeChecker
                 default:
                     throw XsltException.At(el, "XTSE0020", "visibility='" + visibility + "' is not allowed on xsl:expose");
             }
-            foreach (var token in XsltNames.Tokenize(el.GetAttr("names")))
+            foreach (var token in XsltNames.Tokenize(el.GetAttr("names")!))
             {
                 string name = token;
                 int arity = -1;
@@ -119,9 +119,9 @@ public sealed class ExposeChecker
                     throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid component name");
                 bool all = "*".Equals(name);
                 bool wildcard = all;
-                string wildUri = null;
-                string wildLocal = null;
-                XdmQName exact = null;
+                string? wildUri = null;
+                string? wildLocal = null;
+                XdmQName? exact = null;
                 if (!all)
                     if (name.StartsWith("*:", StringComparison.Ordinal))
                     {
@@ -132,7 +132,7 @@ public sealed class ExposeChecker
                         if (name.EndsWith(":*", StringComparison.Ordinal) && !name.StartsWith("Q{", StringComparison.Ordinal))
                         {
                             wildcard = true;
-                            wildUri = el.LookupNamespaceUri(name[0..(name.Length - 2)]);
+                            wildUri = el.LookupNamespaceUri(name[0..(name.Length - 2)])!;
                             if (wildUri == null)
                                 throw XsltException.At(el, "XTSE0020", "The prefix of '" + token + "' is not bound");
                         }
@@ -144,7 +144,7 @@ public sealed class ExposeChecker
                             }
                             else
                             {
-                                exact = el.ResolveQName(name, false);
+                                exact = el.ResolveQName(name, false)!;
                                 if (exact == null)
                                     throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid component name");
                             }
@@ -165,7 +165,7 @@ public sealed class ExposeChecker
                     if (!match)
                         continue;
                     found = true;
-                    string declared = comp.DeclaredVisibility;
+                    string? declared = comp.DeclaredVisibility;
                     if ("abstract".Equals(visibility))
                     {
                         if (wildcard || "mode".Equals(comp.Kind) || declared == null)

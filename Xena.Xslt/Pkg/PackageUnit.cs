@@ -44,7 +44,7 @@ public sealed class PackageUnit
     {
         get
         {
-            XslModule module = PackageModule;
+            XslModule? module = PackageModule;
             return module == null ? null : module.Root;
         }
     }

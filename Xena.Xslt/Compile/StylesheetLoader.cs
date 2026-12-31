@@ -57,7 +57,7 @@ public sealed class StylesheetLoader
     private Dictionary<XslElement, XslModule> usedPackages = new();
     // The packages being loaded, innermost last
     private readonly List<PackageUnit> packageStack = new();
-    private PackageRegistry registry;
+    private PackageRegistry? registry;
     // "variable" or "param" per static name
     private Dictionary<XdmQName, string> staticKinds = new();
     // The nesting depth of _build, including the elements of loaded modules
@@ -112,7 +112,7 @@ public sealed class StylesheetLoader
 
     private IResourceResolver GetResolver()
     {
-        IResourceResolver ret = this.options.Resolver;
+        IResourceResolver? ret = this.options.Resolver;
         return ret != null ? ret : new FileResourceResolver(this.options.IsLoadExternalEntities);
     }
 
@@ -213,7 +213,7 @@ public sealed class StylesheetLoader
     /// </summary>
     private bool IsUseWhenFalse(XslElement el)
     {
-        string useWhen = el.GetStandardAttr("use-when");
+        string? useWhen = el.GetStandardAttr("use-when");
         if (useWhen == null)
             return false;
         try
@@ -258,17 +258,17 @@ public sealed class StylesheetLoader
     /// </summary>
     private void ProcessStaticDeclaration(XslElement el)
     {
-        XdmQName name = el.ResolveQName(el.GetAttr("name") == null ? "" : el.GetAttr("name"), false);
+        XdmQName? name = el.ResolveQName(el.GetAttr("name") == null ? "" : el.GetAttr("name"!)!, false);
         if (name == null)
             throw XsltException.At(el, "XTSE0020", "The name of a static variable is not a valid QName");
         if (!el.HasAttr("select") && HasContent(el.Source))
             throw XsltException.At(el, "XTSE0010", "A static xsl:" + el.LocalName + " must not have content");
-        XdmSequence value = null;
+        XdmSequence? value = null;
         if (el.IsXsl("param"))
-            value = this.options.StaticParams().Get(name);
+            value = this.options.StaticParams().Get(name)!;
         if (value == null)
         {
-            string select = el.GetAttr("select");
+            string? select = el.GetAttr("select");
             if (select != null)
                 value = EvaluateStatic(el, select);
             else
@@ -278,7 +278,7 @@ public sealed class StylesheetLoader
                 value = el.HasAttr("as") ? XdmSequence.Empty : XdmSequence.Of(XdmAtomic.String(""));
             }
         }
-        string @as = el.GetAttr("as");
+        string? @as = el.GetAttr("as");
         if (@as != null)
         {
             try
@@ -292,13 +292,13 @@ public sealed class StylesheetLoader
                 throw XsltException.Locate(ex, el);
             }
         }
-        object group = this.groupStack.IsEmpty ? null : this.groupStack[^1];
-        object prevGroup = this.staticGroups.Get(name);
+        object? group = this.groupStack.IsEmpty ? null : this.groupStack[^1];
+        object? prevGroup = this.staticGroups.Get(name);
         if (prevGroup != null || this.staticValues.ContainsKey(name))
         {
             // An earlier declaration of an importing module has the higher import
             // precedence and stays in effect
-            if (prevGroup != group && this.groupStack.Contains(prevGroup))
+            if (prevGroup != group && this.groupStack.Contains(prevGroup!))
                 return;
             // An earlier declaration with lower import precedence must agree, in
             // kind (variable or param) as well as in value
@@ -308,7 +308,7 @@ public sealed class StylesheetLoader
                 try
                 {
                     same = el.LocalName .Equals(this.staticKinds.Get(name)) &&
-                        AtomicComparator.DeepEqual(this.staticValues.Get(name), value, null, new DynamicContext(CreateStaticContext(el)));
+                        AtomicComparator.DeepEqual(this.staticValues.Get(name)!, value, null, new DynamicContext(CreateStaticContext(el)));
                 }
                 catch (XPathException)
                 {
@@ -319,7 +319,7 @@ public sealed class StylesheetLoader
             }
         }
         this.staticValues.Put(name, value);
-        this.staticGroups.Put(name, group);
+        this.staticGroups.Put(name, group!);
         this.staticKinds.Put(name, el.LocalName);
     }
 
@@ -338,9 +338,9 @@ public sealed class StylesheetLoader
             IXdmNode cur = stack.RemoveLast();
             if (cur.IsElement)
             {
-                IXdmNode xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
-                IXdmNode id = cur.GetAttribute("", "id");
-                if ((xmlId != null && idText.Equals(xmlId.Value .JavaTrim())) || (id != null && idText.Equals(id.Value .JavaTrim())))
+                IXdmNode? xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
+                IXdmNode? id = cur.GetAttribute("", "id");
+                if ((xmlId != null && idText.Equals(xmlId.Value! .JavaTrim())) || (id != null && idText.Equals(id.Value! .JavaTrim())))
                     return cur;
             }
             for (int i = cur.ChildCount - 1; i >= 0; --i)
@@ -383,11 +383,11 @@ public sealed class StylesheetLoader
     /// </summary>
     private XslModule LoadReferencedModule(XslElement includeEl)
     {
-        string href = includeEl.GetAttr("href");
+        string? href = includeEl.GetAttr("href");
         if (href == null)
             throw XsltException.At(includeEl, "XTSE0010", "xsl:" + includeEl.LocalName + " requires an href attribute");
         string uri;
-        string @base = includeEl.StaticBaseUri;
+        string? @base = includeEl.StaticBaseUri;
         try
         {
             uri = @base != null && FnUri.IsAbsoluteUri(@base) ? FnUri.ResolveUri(href.JavaTrim(), @base) : href.JavaTrim();
@@ -396,7 +396,7 @@ public sealed class StylesheetLoader
         {
             throw XsltException.At(includeEl, "XTSE0165", "Invalid href '" + href + "': " + ex.Message);
         }
-        string fragment = null;
+        string? fragment = null;
         int hash = uri.IndexOf('#');
         if (hash >= 0)
         {
@@ -406,7 +406,7 @@ public sealed class StylesheetLoader
         string key = uri + (fragment == null ? "" : "#" + fragment);
         if (this.loadStack.Contains(key))
             throw XsltException.At(includeEl, includeEl.IsXsl("import") ? "XTSE0210" : "XTSE0180", "The stylesheet module '" + key + "' includes or imports itself");
-        IXdmNode doc;
+        IXdmNode? doc;
         if (uri.IsEmpty || (@base != null && uri.Equals(StripFragment(@base))))
             doc = includeEl.Module .SourceDocument;
         else
@@ -426,7 +426,7 @@ public sealed class StylesheetLoader
             if (doc.DocumentUri == null && doc.IsDocument)
                 doc.DocumentUri = uri;
         }
-        IXdmNode root;
+        IXdmNode? root;
         if (fragment != null)
         {
             root = FindById(doc, fragment);
@@ -434,10 +434,10 @@ public sealed class StylesheetLoader
                 throw XsltException.At(includeEl, "XTSE0165", "No element with ID '" + fragment + "' in '" + uri + "'");
         }
         else
-            root = GetDocumentElement(doc);
+            root = GetDocumentElement(doc)!;
         if (root == null)
             throw XsltException.At(includeEl, "XTSE0165", "The stylesheet module '" + uri + "' has no document element");
-        if (XsltNames.NsXsl.Equals(root.Name .NamespaceUri) && "package".Equals(root.Name .LocalName))
+        if (XsltNames.NsXsl.Equals(root.Name! .NamespaceUri) && "package".Equals(root.Name .LocalName))
             throw XsltException.At(includeEl, "XTSE0165", "'" + uri + "' is an xsl:package, which cannot be the target of xsl:" + includeEl.LocalName);
         // Section 3.11.1: a resource that is neither an XSLT element nor a
         // simplified stylesheet module does not contain a stylesheet module
@@ -510,7 +510,7 @@ public sealed class StylesheetLoader
             for (int i = 0; i < attrs; ++i)
             {
                 IXdmNode attr = src.GetAttributeAtIndex(i);
-                el.SetAttribute(attr.Name, attr.Value);
+                el.SetAttribute(attr.Name!, attr.Value!);
             }
             if (parent != null)
                 parent.AppendChild(el);
@@ -604,8 +604,8 @@ public sealed class StylesheetLoader
             this.packageStack.Add(this.packages.CreateUnit(uri != null ? uri : "#principal", true));
         }
         this.packages.AddModule(this.packageStack[^1], module);
-        XdmQName rootName = rootSrc.Name;
-        if (!XsltNames.NsXsl.Equals(rootName.NamespaceUri))
+        XdmQName? rootName = rootSrc.Name;
+        if (!XsltNames.NsXsl.Equals(rootName!.NamespaceUri))
         {
             if (rootSrc.GetAttribute(XsltNames.NsXsl, "version") == null)
             {
@@ -628,7 +628,7 @@ public sealed class StylesheetLoader
         for (int i = 0; i < attrs; ++i)
         {
             IXdmNode attr = rootSrc.GetAttributeAtIndex(i);
-            root.SetAttribute(attr.Name, attr.Value);
+            root.SetAttribute(attr.Name!, attr.Value!);
         }
         module.SetRoot(root);
         ExpandShadowAttributes(root);
@@ -651,7 +651,7 @@ public sealed class StylesheetLoader
         {
             if (child.IsXsl("use-package"))
                 return true;
-            XslModule sub = this.loadedModules.Get(child);
+            XslModule? sub = this.loadedModules.Get(child);
             if (sub != null && child.IsXsl("include") && ContainsUsePackage(sub, depth + 1))
                 return true;
         }
@@ -676,11 +676,11 @@ public sealed class StylesheetLoader
         List<Level> ret = new();
         List<XslElement> own = new();
         if (module.IsSimplified)
-            own.Add(module.Root);
+            own.Add(module.Root!);
         else
-            foreach (var child in module.Root .ElementChildren)
+            foreach (var child in module.Root! .ElementChildren)
             {
-                XslModule used = this.usedPackages.Get(child);
+                XslModule? used = this.usedPackages.Get(child);
                 if (used != null)
                 {
                     // A used package sits below the using package, like an imported
@@ -692,7 +692,7 @@ public sealed class StylesheetLoader
                         own.AddAll(@override.ElementChildren);
                     continue;
                 }
-                XslModule sub = this.loadedModules.Get(child);
+                XslModule? sub = this.loadedModules.Get(child);
                 if (sub == null)
                 {
                     own.Add(child);
@@ -736,8 +736,8 @@ public sealed class StylesheetLoader
                 {
                     // xsl:override and xsl:use-package take the precedence of the
                     // overriding declarations
-                    decl.Parent .SetPrecedence(i, ret.Get(i).ImportLo);
-                    decl.Parent .Parent .SetPrecedence(i, ret.Get(i).ImportLo);
+                    decl.Parent! .SetPrecedence(i, ret.Get(i).ImportLo);
+                    decl.Parent .Parent! .SetPrecedence(i, ret.Get(i).ImportLo);
                 }
             }
         return ret;

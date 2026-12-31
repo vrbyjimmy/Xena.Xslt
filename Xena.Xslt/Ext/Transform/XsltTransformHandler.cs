@@ -163,7 +163,7 @@ public sealed class XsltTransformHandler : ITransformHandler
                 if (!key.IsStringLike)
                     continue;
                 string name = key.StringValue;
-                SeqType type = OptionTypes.Map.Get(name);
+                SeqType? type = OptionTypes.Map.Get(name);
                 // Unknown options are ignored (option parameter conventions)
                 if (type != null)
                     this.values.Put(name, SequenceTypeMatcher.Convert(entry.Value, type, ctx, "XPTY0004"));
@@ -182,7 +182,7 @@ public sealed class XsltTransformHandler : ITransformHandler
 
         internal IXdmItem? GetItem(string name)
         {
-            XdmSequence seq = this.values.Get(name);
+            XdmSequence? seq = this.values.Get(name);
             return seq == null || seq.IsEmpty ? null : seq.First;
         }
 
@@ -233,11 +233,11 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// </summary>
     private static Host GetHost(DynamicContext ctx)
     {
-        string baseUri = ctx.StaticContext .BaseUri;
+        string? baseUri = ctx.StaticContext .BaseUri;
         if (ctx.Host is Engine engine)
         {
-            XsltCompileOptions options = TransformExtension.GetCompileOptions(engine.Stylesheet);
-            IResourceResolver compileResolver = options == null ? null : options.Resolver;
+            XsltCompileOptions? options = TransformExtension.GetCompileOptions(engine.Stylesheet);
+            IResourceResolver? compileResolver = options == null ? null : options.Resolver;
             if (compileResolver == null)
                 compileResolver = new FileResourceResolver(options != null &&
                     options.IsLoadExternalEntities);
@@ -274,7 +274,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// </summary>
     private static bool? GetRequestedBoolean(XdmSequence value)
     {
-        IXdmItem item = value.IsEmpty ? null : value.First;
+        IXdmItem? item = value.IsEmpty ? null : value.First;
         if (!(item is XdmAtomic atomic))
             return null;
         if (atomic.Type == AtomicType.Boolean)
@@ -292,7 +292,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// </summary>
     private static bool? GetRequestedBackwardsCompatibility(Options opts)
     {
-        XdmMap map = opts.GetMap("requested-properties");
+        XdmMap? map = opts.GetMap("requested-properties");
         if (map == null)
             return null;
         foreach (var entry in map.Entries())
@@ -310,7 +310,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// </summary>
     private static void CheckRequestedProperties(Options opts)
     {
-        XdmMap map = opts.GetMap("requested-properties");
+        XdmMap? map = opts.GetMap("requested-properties");
         if (map == null)
             return;
         foreach (var entry in map.Entries())
@@ -364,16 +364,16 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// <summary>Retrieve a stylesheet or package module by URI.</summary>
     private static IXdmNode Fetch(string location, Host host)
     {
-        string uriText = Resolve(location, host.StaticBaseUri);
+        string? uriText = Resolve(location, host.StaticBaseUri);
         if (uriText == null)
             throw Invalid("the location '" + location + "' cannot be resolved");
         try
         {
             ResourceUri uri = ResourceUri.Of(uriText, location, host.StaticBaseUri);
-            IXdmNode doc = host.CompileResolver .ResolveStylesheetModule(uri);
+            IXdmNode? doc = host.CompileResolver .ResolveStylesheetModule(uri);
             if (doc == null)
             {
-                string text = host.CompileResolver .ResolveText(uri, null);
+                string? text = host.CompileResolver .ResolveText(uri, null);
                 if (text == null)
                     throw Invalid("the stylesheet '" + location + "' cannot be retrieved");
                 doc = ParseImpl(text, uriText, false);
@@ -393,10 +393,10 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// <summary>The package named by package-name and package-version.</summary>
     private static IXdmNode FindPackage(string name, string versionRanges, Host host)
     {
-        PackageVersionRanges ranges = PackageVersionRanges.Parse(versionRanges.JavaTrim());
+        PackageVersionRanges? ranges = PackageVersionRanges.Parse(versionRanges.JavaTrim());
         if (ranges == null)
             throw Invalid("'" + versionRanges + "' is not a valid package-version range");
-        PackageRegistry.ResolvedPackage package = host.CallerOptions == null ? null
+        PackageRegistry.ResolvedPackage? package = host.CallerOptions == null ? null
             : new PackageRegistry(host.CallerOptions).Find(name, ranges);
         if (package == null)
             throw Invalid("there is no package '" + name + "' with version " + versionRanges);
@@ -429,7 +429,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         bool? backwards = GetRequestedBackwardsCompatibility(opts);
         if (backwards != null)
             ret.SetBackwardsCompatibleClaim(backwards.Value);
-        XdmMap statics = opts.GetMap("static-params");
+        XdmMap? statics = opts.GetMap("static-params");
         if (statics != null)
             foreach (var entry in statics.Entries())
                 ret.SetStaticParam((XdmQName)entry.Key.Value, entry.Value);
@@ -439,14 +439,14 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// <summary>Locate and compile the stylesheet or package.</summary>
     private static XsltExecutable CompileImpl(Options opts, Host host)
     {
-        string explicitBase = opts.Has("stylesheet-base-uri") ? Resolve(opts.GetString("stylesheet-base-uri"), host.StaticBaseUri)
+        string? explicitBase = opts.Has("stylesheet-base-uri") ? Resolve(opts.GetString("stylesheet-base-uri")!, host.StaticBaseUri)
                                                                                                                                       : null;
         if (opts.Has("stylesheet-location") || opts.Has("package-location"))
         {
-            string location = opts.GetString(opts.Has("stylesheet-location") ? "stylesheet-location"
+            string? location = opts.GetString(opts.Has("stylesheet-location") ? "stylesheet-location"
                 : "package-location");
-            IXdmNode doc = Fetch(location, host);
-            string uri = Resolve(location, host.StaticBaseUri);
+            IXdmNode doc = Fetch(location!, host);
+            string? uri = Resolve(location!, host.StaticBaseUri);
             if (uri != null && !uri.Equals(doc.DocumentUri))
             {
                 // The location is the static base URI of the stylesheet, also when
@@ -459,24 +459,24 @@ public sealed class XsltTransformHandler : ITransformHandler
         }
         if (opts.Has("stylesheet-text") || opts.Has("package-text"))
         {
-            string text = opts.GetString(opts.Has("stylesheet-text") ? "stylesheet-text" : "package-text");
-            return XsltCompiler.Compile(text, CreateCompileOptions(opts, host, explicitBase));
+            string? text = opts.GetString(opts.Has("stylesheet-text") ? "stylesheet-text" : "package-text");
+            return XsltCompiler.Compile(text!, CreateCompileOptions(opts, host, explicitBase));
         }
         if (opts.Has("stylesheet-node") || opts.Has("package-node"))
         {
-            IXdmNode node = (IXdmNode)opts.GetItem(opts.Has("stylesheet-node") ? "stylesheet-node" : "package-node");
+            IXdmNode? node = (IXdmNode)opts.GetItem(opts.Has("stylesheet-node") ? "stylesheet-node" : "package-node")!;
             // The node's own base URI is the default; stylesheet-base-uri is used
             // when it has none (whether it has an effect otherwise is
             // implementation-defined)
-            string @base = FnAccessor.GetBaseUri(node);
+            string? @base = FnAccessor.GetBaseUri(node!);
             if (@base == null)
-                @base = explicitBase;
-            return XsltCompiler.Compile(node, CreateCompileOptions(opts, host, @base));
+                @base = explicitBase!;
+            return XsltCompiler.Compile(node!, CreateCompileOptions(opts, host, @base));
         }
         if (opts.Has("package-name"))
         {
-            string version = opts.Has("package-version") ? opts.GetString("package-version") : "*";
-            IXdmNode package = FindPackage(opts.GetString("package-name").JavaTrim(), version, host);
+            string? version = opts.Has("package-version") ? opts.GetString("package-version") : "*";
+            IXdmNode package = FindPackage(opts.GetString("package-name")!.JavaTrim(), version!, host);
             return XsltCompiler.Compile(package, CreateCompileOptions(opts, host, FnAccessor.GetBaseUri(package)));
         }
         throw Invalid("no stylesheet is supplied");
@@ -522,13 +522,13 @@ public sealed class XsltTransformHandler : ITransformHandler
             if (opts.GetItem("function-params") is XdmArray args)
                 ret.FunctionArgs().AddAll(args.Members());
         }
-        XdmMap @params = opts.GetMap("stylesheet-params");
+        XdmMap? @params = opts.GetMap("stylesheet-params");
         if (@params != null)
             foreach (var entry in @params.Entries())
                 ret.Params().Put((XdmQName)entry.Key.Value, entry.Value);
         foreach (var key in new string[] { "template-params", "tunnel-params" })
         {
-            XdmMap map = opts.GetMap(key);
+            XdmMap? map = opts.GetMap(key);
             if (map != null)
                 foreach (var entry in map.Entries())
                     ret.TemplateParams()
@@ -536,23 +536,23 @@ public sealed class XsltTransformHandler : ITransformHandler
         }
         // source-node: the initial match selection, and the root of its tree is
         // the global context item
-        IXdmItem globalItem = null;
+        IXdmItem? globalItem = null;
         if (opts.Has("source-node"))
         {
-            IXdmNode node = (IXdmNode)opts.GetItem("source-node");
-            ret.SetInitialMatchSelection(XdmSequence.Of(node));
-            globalItem = node.Root;
+            IXdmNode? node = (IXdmNode)opts.GetItem("source-node")!;
+            ret.SetInitialMatchSelection(XdmSequence.Of(node!));
+            globalItem = node!.Root;
         }
         else
             if (opts.Has("initial-match-selection"))
                 ret.SetInitialMatchSelection(opts.Get("initial-match-selection"));
         if (opts.Has("global-context-item"))
-            globalItem = opts.GetItem("global-context-item");
+            globalItem = opts.GetItem("global-context-item")!;
         ret.SetGlobalContextItem(globalItem);
         if (opts.Has("base-output-uri"))
         {
-            string baseOutput = opts.GetString("base-output-uri");
-            string resolved = Resolve(baseOutput, host.StaticBaseUri);
+            string? baseOutput = opts.GetString("base-output-uri");
+            string? resolved = Resolve(baseOutput!, host.StaticBaseUri);
             ret.SetBaseOutputUri(resolved != null ? resolved : baseOutput);
         }
         return ret;
@@ -694,7 +694,7 @@ break;
             throw Invalid("initial-template and initial-mode are mutually exclusive");
         if (opts.Has("source-node") && opts.Has("initial-match-selection"))
             throw Invalid("source-node and initial-match-selection are mutually exclusive");
-        string format = opts.Has("delivery-format") ? opts.GetString("delivery-format").JavaTrim() : "document";
+        string format = opts.Has("delivery-format") ? opts.GetString("delivery-format")!.JavaTrim() : "document";
         if (!"document".Equals(format) && !"serialized".Equals(format) && !"raw".Equals(format))
             throw Invalid("invalid delivery-format '" + format + "'");
         CheckRequestedProperties(opts);
@@ -721,9 +721,9 @@ break;
         else
             result = exec.Transform(request);
 
-        XdmMap serParams = opts.GetMap("serialization-params");
-        IXdmFunction postProcess = opts.GetItem("post-process") is IXdmFunction func ? func : null;
-        string baseOutputUri = request.BaseOutputUri;
+        XdmMap? serParams = opts.GetMap("serialization-params");
+        IXdmFunction? postProcess = opts.GetItem("post-process") is IXdmFunction func ? func : null;
+        string? baseOutputUri = request.BaseOutputUri;
         XdmMap.Builder @out = new XdmMap.Builder();
         // No principal result at all (everything went to xsl:result-document):
         // the map has no entry for it
@@ -736,7 +736,7 @@ break;
         foreach (var secondary in result.SecondaryResults)
         {
             // The key is the absolute URI of the document
-            string keyText = Resolve(secondary.Href, baseOutputUri);
+            string? keyText = Resolve(secondary.Href, baseOutputUri);
             if (keyText == null)
                 keyText = secondary.Href;
             XdmSequence value = Deliver(format, secondary.Raw, secondary.Tree, secondary.Serialized, null, exec, serParams, ctx);

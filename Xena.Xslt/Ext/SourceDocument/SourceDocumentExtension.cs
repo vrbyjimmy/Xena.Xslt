@@ -42,12 +42,12 @@ public sealed class SourceDocumentExtension : IXsltExtension
     /// </summary>
     private static IInstruction CompileSourceDocument(CompileContext ctx, XslElement el)
     {
-        Avt href = ctx.CompileAvt(el, "href", el.GetAttr("href"));
-        string streamableText = el.GetAttr("streamable");
+        Avt href = ctx.CompileAvt(el, "href", el.GetAttr("href")!);
+        string? streamableText = el.GetAttr("streamable");
         if (streamableText != null && !XsltNames.IsXsltBooleanLexical(streamableText))
             throw XsltException.At(el, "XTSE0020", "streamable='" + streamableText + "' is not an XSLT boolean");
         bool streamableFlag = XsltNames.IsXsltTrue(streamableText);
-        string validationText = el.GetAttr("validation");
+        string? validationText = el.GetAttr("validation");
         bool schemaAware = ctx.Stylesheet .IsSchemaAware;
         if (validationText != null)
         {
@@ -61,10 +61,10 @@ public sealed class SourceDocumentExtension : IXsltExtension
             throw XsltException.At(el, "XTSE1660", "The type attribute requires a schema-aware processor");
         // Schema-aware: the document is validated (as a copy, the document itself
         // is shared by all retrievals of its URI)
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.SourceDocument);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.SourceDocument);
         List<XdmQName> accumulators = AccumulatorExtension.RegisterUseAccumulators(ctx, el);
         SequenceConstructor body = ctx.CompileContent(el);
-        string @base = el.StaticBaseUri;
+        string? @base = el.StaticBaseUri;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string hrefText = FnUri.IriToUri(href.Evaluate(rtCtx).JavaTrim());
             string uriText;
@@ -78,7 +78,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
             }
             ResourceUri uri = ResourceUri.Of(uriText, hrefText, @base);
             Engine engine = rtCtx.Engine;
-            IXdmNode node = engine.GetDocument(rtCtx, uri);
+            IXdmNode? node = engine.GetDocument(rtCtx, uri);
             if (node == null)
                 throw new XPathException("FODC0002", "The document '" + uriText + "' has no element with the given ID");
             if (validation != null && !validation.IsPreserve)
@@ -90,7 +90,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
             }
             IXdmNode root = node.Root;
             // Without use-accumulators no accumulator applies to the document
-            object previous = AccumulatorExtension.RestrictTree(engine, root, accumulators, streamableFlag);
+            object? previous = AccumulatorExtension.RestrictTree(engine, root, accumulators, streamableFlag);
             try
             {
                 body.Execute(rtCtx.WithFocus(node, 1, 1), rtOut);

@@ -19,7 +19,7 @@ public sealed class NamespaceFixup
 
     private static bool IsBound(IXdmNode element, string prefix, string uri)
     {
-        string cur = element.LookupNamespaceUri(prefix);
+        string? cur = element.LookupNamespaceUri(prefix);
         return cur == null ? uri.IsEmpty : cur.Equals(uri);
     }
 
@@ -35,45 +35,45 @@ public sealed class NamespaceFixup
     /// </summary>
     private static void FixElementImpl(IXdmNode element)
     {
-        XdmQName name = element.Name;
-        string prefix = name.Prefix;
+        XdmQName? name = element.Name;
+        string prefix = name!.Prefix;
         string uri = name.NamespaceUri;
         if (!"xml".Equals(prefix) && !IsBound(element, prefix, uri))
         {
             // Only declare if the element does not declare this prefix itself with
             // another URI (that conflict was rejected when the namespace was added)
-            string own = element.GetDeclaredNamespaceUri(prefix);
+            string? own = element.GetDeclaredNamespaceUri(prefix);
             if (own == null || own.IsEmpty)
                 element.DeclareNamespace(prefix, uri);
         }
         int attrs = element.AttributeCount;
         for (int i = 0; i < attrs; ++i)
         {
-            XdmQName attrName = element.GetAttributeAtIndex(i).Name;
-            if (attrName.HasNamespace &&
+            XdmQName? attrName = element.GetAttributeAtIndex(i).Name;
+            if (attrName!.HasNamespace &&
                 attrName.HasPrefix &&
                 !"xml".Equals(attrName.Prefix) &&
                 !IsBound(element, attrName.Prefix, attrName.NamespaceUri) &&
                 (element.GetDeclaredNamespaceUri(attrName.Prefix) == null ||
-                element.GetDeclaredNamespaceUri(attrName.Prefix).IsEmpty))
+                element.GetDeclaredNamespaceUri(attrName.Prefix)!.IsEmpty))
                 element.DeclareNamespace(attrName.Prefix, attrName.NamespaceUri);
         }
     }
 
     private static bool Conflicts(IXdmNode element, OrderedDictionary<string, string> declared, string prefix, string uri)
     {
-        string own = declared.Get(prefix);
+        string? own = declared.Get(prefix);
         if (own != null && !own.Equals(uri))
             return true;
-        XdmQName elName = element.Name;
-        if (elName.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
+        XdmQName? elName = element.Name;
+        if (elName!.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
             return true;
         // Another attribute with this prefix and a different URI
         int attrs = element.AttributeCount;
         for (int i = 0; i < attrs; ++i)
         {
-            XdmQName other = element.GetAttributeAtIndex(i).Name;
-            if (other.Prefix .Equals(prefix) && !other.NamespaceUri .Equals(uri))
+            XdmQName? other = element.GetAttributeAtIndex(i).Name;
+            if (other!.Prefix .Equals(prefix) && !other.NamespaceUri .Equals(uri))
                 return true;
         }
         return false;
@@ -119,7 +119,7 @@ public sealed class NamespaceFixup
     {
         var declared = element.GetDeclaredNamespaces();
         // The binding of the element's own name is a namespace node of it too
-        if (!declared.ContainsKey(element.Name .Prefix) && !"xml".Equals(element.Name .Prefix))
+        if (!declared.ContainsKey(element.Name! .Prefix) && !"xml".Equals(element.Name .Prefix))
             declared.Put(element.Name .Prefix, element.Name .NamespaceUri);
         for (int i = 0; i < element.ChildCount; ++i)
         {

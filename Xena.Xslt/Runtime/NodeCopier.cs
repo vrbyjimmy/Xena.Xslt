@@ -45,12 +45,12 @@ public sealed class NodeCopier
         return node.Kind switch
         {
             XdmNodeKind.Document => IXdmNode.CreateDocument(),
-            XdmNodeKind.Element => IXdmNode.CreateElement(node.Name),
-            XdmNodeKind.Attribute => CreateAttribute(node.Name, node.Value),
-            XdmNodeKind.Text => IXdmNode.CreateText(node.Value),
-            XdmNodeKind.Comment => IXdmNode.CreateComment(node.Value),
-            XdmNodeKind.ProcessingInstruction => IXdmNode.CreateProcessingInstruction(node.Name.LocalName, node.Value),
-            XdmNodeKind.Namespace => IXdmNode.CreateNamespace(node.Name == null ? "" : node.Name.LocalName, node.Value),
+            XdmNodeKind.Element => IXdmNode.CreateElement(node.Name!),
+            XdmNodeKind.Attribute => CreateAttribute(node.Name!, node.Value!),
+            XdmNodeKind.Text => IXdmNode.CreateText(node.Value!),
+            XdmNodeKind.Comment => IXdmNode.CreateComment(node.Value!),
+            XdmNodeKind.ProcessingInstruction => IXdmNode.CreateProcessingInstruction(node.Name!.LocalName, node.Value!),
+            XdmNodeKind.Namespace => IXdmNode.CreateNamespace(node.Name == null ? "" : node.Name.LocalName, node.Value!),
             _ => throw new InvalidOperationException("Unknown node kind " + node.Kind),
         };
     }
@@ -70,7 +70,7 @@ public sealed class NodeCopier
         {
             // Optimisation: without a declaration on the element or an ancestor only the xml namespace is
             // in scope, which is never declared; the walk reads the declarations and builds no map
-            IXdmNode declaring = source;
+            IXdmNode? declaring = source;
             while (declaring != null && !declaring.HasDeclaredNamespaces)
                 declaring = declaring.Parent;
             if (declaring == null)
@@ -90,8 +90,8 @@ public sealed class NodeCopier
             return;
         foreach (var name in source.GetAllUnparsedEntityNames())
         {
-            string[] entity = source.GetUnparsedEntity(name);
-            target.AddUnparsedEntity(name, entity[0], entity[1]);
+            string?[]? entity = source.GetUnparsedEntity(name);
+            target.AddUnparsedEntity(name, entity![0]!, entity[1]);
         }
     }
 
@@ -150,7 +150,7 @@ public sealed class NodeCopier
         // attribute of its own
         if (node.IsDocument || (node.IsElement && node.GetAttribute(XdmConstants.NsXml, "base") == null))
         {
-            string @base = FnAccessor.GetBaseUri(node);
+            string? @base = FnAccessor.GetBaseUri(node);
             if (@base != null)
                 ret.BaseUri = @base;
         }
@@ -176,7 +176,7 @@ public sealed class NodeCopier
                 for (int i = 0; i < attrs; ++i)
                 {
                     IXdmNode attr = src.GetAttributeAtIndex(i);
-                    IXdmNode attrCopy = CreateAttribute(attr.Name, attr.Value);
+                    IXdmNode attrCopy = CreateAttribute(attr.Name!, attr.Value!);
                     if (copyAnnotations)
                         CopyAnnotation(attr, attrCopy);
                     attrCopies[i] = attrCopy;

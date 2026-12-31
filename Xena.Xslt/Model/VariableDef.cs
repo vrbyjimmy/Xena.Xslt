@@ -20,17 +20,17 @@ public sealed class VariableDef
     private readonly XslElement element;
     private readonly VariableKind kind;
     private readonly XdmQName name;
-    private readonly XPathExpr select;
-    private readonly SequenceConstructor body;
+    private readonly XPathExpr? select;
+    private readonly SequenceConstructor? body;
     private readonly SeqType @as;
     private readonly bool tunnel;
     private readonly bool required;
     // The slot of a parameter bound by slot; set once while compiling, null for
     // a definition that is not bound by slot
-    private VariableSlot slot;
+    private VariableSlot? slot;
     // The slot of the variable if the value is only a reference to a variable bound by slot
     // (select="$v" without content), otherwise null
-    private readonly VariableSlot selectFrameSlot;
+    private readonly VariableSlot? selectFrameSlot;
 
     /// <summary>Create a variable or parameter definition.</summary>
     public VariableDef(XslElement element, VariableKind kind, XdmQName name, XPathExpr? select, SequenceConstructor? body, SeqType? @as, bool tunnel, bool required)
@@ -40,7 +40,7 @@ public sealed class VariableDef
         this.name = name;
         this.select = select;
         this.body = body;
-        this.@as = @as;
+        this.@as = @as!;
         this.tunnel = tunnel;
         this.required = required;
         this.selectFrameSlot = select != null &&
@@ -139,7 +139,7 @@ public sealed class VariableDef
                 {
                     // A temporary tree (XSLT 3.0 section 9.4)
                     IXdmNode doc = IXdmNode.CreateDocument();
-                    string @base = this.element.StaticBaseUri;
+                    string? @base = this.element.StaticBaseUri;
                     if (@base != null)
                         doc.BaseUri = @base;
                     ContentOutput @out = new ContentOutput(doc);

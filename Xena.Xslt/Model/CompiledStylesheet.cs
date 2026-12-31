@@ -51,23 +51,23 @@ public sealed class CompiledStylesheet : XsltExecutable
     private Dictionary<XdmQName, OutputDefinition> namedOutputs = new();
     private Dictionary<XdmQName, AttributeSet> attributeSets = new();
     private readonly SpaceRules spaceRules = new SpaceRules();
-    private GlobalContextItemDecl globalContextItem;
+    private GlobalContextItemDecl? globalContextItem;
     private Dictionary<object, object> extensionData = new();
     private readonly List<XslModule> modules = new();
     private bool package;
-    private IXdmSchemaSet schemaSet;
+    private IXdmSchemaSet? schemaSet;
     private bool stripInputTypeAnnotations;
     private readonly HashSet<XdmQName> exposedTemplates = new();
     private readonly HashSet<XdmQName> privateModes = new();
     private readonly HashSet<XdmQName> privateTemplates = new();
     private readonly HashSet<XdmQName> exposedModes = new();
-    private PackageModel packages;
+    private PackageModel? packages;
     private Dictionary<VariableDef, VariableDef> originalVariables = new();
     private Dictionary<VariableDef, VariableSlot> originalVariableSlots = new();
     private Dictionary<PackageUnit, Dictionary<XdmQName, VariableDef>> packageGlobals = new();
-    private HostScope hostScope;
+    private HostScope? hostScope;
     private bool hasResultDocument;
-    private Dictionary<XslElement, List<XPathExpr>> explainBodies;
+    private Dictionary<XslElement, List<XPathExpr>>? explainBodies;
 
     /// <summary>Create a new, empty compiled stylesheet. The compiler fills it.</summary>
     public CompiledStylesheet(FunctionLibrary functions, XslModule principalModule)
@@ -352,7 +352,7 @@ public sealed class CompiledStylesheet : XsltExecutable
     /// <summary>Set the global context item declaration.</summary>
     public void SetGlobalContextItem(GlobalContextItemDecl? decl)
     {
-        this.globalContextItem = decl;
+        this.globalContextItem = decl!;
     }
 
     /// <summary>
@@ -370,7 +370,7 @@ public sealed class CompiledStylesheet : XsltExecutable
     /// </summary>
     public void PutExtensionData(object key, object? value)
     {
-        this.extensionData.Put(key, value);
+        this.extensionData.Put(key, value!);
     }
 
     /// <summary>Get all user functions with a given name (all arities).</summary>
@@ -442,7 +442,7 @@ public sealed class CompiledStylesheet : XsltExecutable
             return "no (schema-aware)";
         if (this.hasResultDocument)
             return "no (xsl:result-document)";
-        string method = this.output.Method;
+        string? method = this.output.Method;
         if (method == null)
             return "no (no explicit output method; SAX results only)";
         if (!this.output.IsBuildTree(method))
@@ -461,7 +461,7 @@ public sealed class CompiledStylesheet : XsltExecutable
         bool fromNames = true;
         foreach (var def in defs)
         {
-            PatternFinalNames names = def.Match .Pattern .FinalNames;
+            PatternFinalNames? names = def.Match .Pattern .FinalNames;
             if (names == null)
                 fromNames = false;
         }
@@ -481,7 +481,7 @@ public sealed class CompiledStylesheet : XsltExecutable
     /// </summary>
     private void ExplainBody(XslElement element, ExplainNode parent)
     {
-        List<XPathExpr> exprs = this.explainBodies == null ? null : this.explainBodies.Get(element);
+        List<XPathExpr>? exprs = this.explainBodies == null ? null : this.explainBodies.Get(element);
         if (exprs == null)
         {
             parent.SetAttribute("body", "not kept (compile with XsltCompileOptions.setExplainBodies (true))");
@@ -489,8 +489,8 @@ public sealed class CompiledStylesheet : XsltExecutable
         }
         ExplainNode body = parent.AddChild("body");
         body.SetAttribute("expressions", exprs.Count.ToString(CultureInfo.InvariantCulture));
-        XslElement lastElement = null;
-        ExplainNode instruction = null;
+        XslElement? lastElement = null;
+        ExplainNode? instruction = null;
         foreach (var expr in exprs)
         {
             if (expr.Element != lastElement || instruction == null)
@@ -543,9 +543,9 @@ public sealed class CompiledStylesheet : XsltExecutable
         templateNames.Sort(static (a, b) => string.CompareOrdinal(a.EQName, b.EQName));
         foreach (var templateName in templateNames)
         {
-            Template template = this.namedTemplates.Get(templateName);
+            Template? template = this.namedTemplates.Get(templateName);
             // xsl:original is kept under a generated name besides the name of the overriding template
-            if (templateName.Equals(template.Name))
+            if (templateName.Equals(template!.Name))
                 ExplainTemplate(template, ret.AddChild("template").SetAttribute("name", templateName.EQName));
         }
         foreach (var function in this.functionsList)
@@ -555,7 +555,7 @@ public sealed class CompiledStylesheet : XsltExecutable
             node.SetAttribute("arity", function.Arity.ToString(CultureInfo.InvariantCulture));
             node.SetAttribute("pure", function.IsDeterministic ? "true" : "false");
             node.SetAttribute("run-independent", function.IsRunIndependentFunction ? "true" : "false");
-            List<XPathExpr> bodyExprs = function.BodyExpressions;
+            List<XPathExpr>? bodyExprs = function.BodyExpressions;
             if (bodyExprs == null)
             {
                 // Only the expressions of a body of pure-function instructions are kept anyway
@@ -583,7 +583,7 @@ public sealed class CompiledStylesheet : XsltExecutable
         List<XdmQName> keyNames = new(this.keys.KeySet());
         keyNames.Sort(static (a, b) => string.CompareOrdinal(a.EQName, b.EQName));
         foreach (var keyName in keyNames)
-            ExplainKey(keyName, this.keys.Get(keyName), ret);
+            ExplainKey(keyName, this.keys.Get(keyName)!, ret);
         return ret;
     }
 }

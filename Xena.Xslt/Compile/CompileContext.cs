@@ -33,8 +33,8 @@ public sealed class CompileContext
     {}
 
     private readonly StylesheetCompiler compiler;
-    private readonly Scope scope;
-    private readonly XdmQName hiddenGlobal;
+    private readonly Scope? scope;
+    private readonly XdmQName? hiddenGlobal;
 
     /// <summary>
     /// Create a context without a hidden global variable; used by
@@ -83,7 +83,7 @@ public sealed class CompileContext
     /// <summary>Look up the slot of a local variable in scope.</summary>
     public VariableSlot? GetVariableSlot(XdmQName name)
     {
-        for (Scope cur = this.scope; cur != null; cur = cur.Next)
+        for (Scope? cur = this.scope; cur != null; cur = cur.Next)
             if (cur.Name .Equals(name))
                 return cur.Slot;
         return null;
@@ -92,7 +92,7 @@ public sealed class CompileContext
     /// <summary>Look up the slot of a local variable that must be in scope.</summary>
     public VariableSlot GetVariableSlotOrThrow(XdmQName name)
     {
-        VariableSlot ret = GetVariableSlot(name);
+        VariableSlot? ret = GetVariableSlot(name);
         if (ret == null)
             throw new InvalidOperationException("The variable $" + name.EQName + " is not in scope");
         return ret;
@@ -119,7 +119,7 @@ public sealed class CompileContext
             HashSet<XdmQName> ret = new(this.compiler.GlobalVariableNames);
             if (this.hiddenGlobal != null)
                 ret.Remove(this.hiddenGlobal);
-            for (Scope cur = this.scope; cur != null; cur = cur.Next)
+            for (Scope? cur = this.scope; cur != null; cur = cur.Next)
                 ret.Add(cur.Name);
             return ret;
         }
@@ -140,7 +140,7 @@ public sealed class CompileContext
     private void SetXPath20Check(StaticContext staticCtx, XslElement el)
     {
         XsltCompileOptions options = this.compiler.Options;
-        IXsltCompileWarningListener listener = options.CompileWarningListener;
+        IXsltCompileWarningListener? listener = options.CompileWarningListener;
         if (listener == null || !options.IsWarnOnNewerLanguage)
             return;
         BigDecimal version = el.EffectiveVersion;
@@ -186,14 +186,14 @@ public sealed class CompileContext
             // hundreds of globals and thousands of expressions spent most of its
             // compilation copying them)
             List<XdmQName> locals = new();
-            for (Scope cur = this.scope; cur != null; cur = cur.Next)
+            for (Scope? cur = this.scope; cur != null; cur = cur.Next)
                 locals.Add(cur.Name);
             ret = StaticContexts.Create(el, this.compiler.GetFunctionLibraryFor(el), locals, this.compiler.GetDefaultDecimalFormat(el), this.compiler.GetDecimalFormats(el));
             ret.DeclareSharedVariables(this.compiler.GlobalVariableNameSnapshot, this.hiddenGlobal);
         }
         // The locals are bound by slot; innermost first, so that a shadowing one
         // wins
-        for (Scope cur = this.scope; cur != null; cur = cur.Next)
+        for (Scope? cur = this.scope; cur != null; cur = cur.Next)
             ret.DeclareFrameVariable(cur.Slot);
         ret.SetSchemaSet(this.compiler.Stylesheet .SchemaSet);
         if (IsXslt10Behaviour(el))
@@ -243,7 +243,7 @@ public sealed class CompileContext
     /// <summary>Compile the expression of a required attribute.</summary>
     public XPathExpr CompileRequiredExpression(XslElement el, string attr)
     {
-        string s = el.GetAttr(attr);
+        string? s = el.GetAttr(attr);
         if (s == null)
             throw XsltException.At(el, "XTSE0010", "xsl:" + el.LocalName + " requires the attribute " + attr);
         return CompileExpression(el, attr, s);
@@ -252,7 +252,7 @@ public sealed class CompileContext
     /// <summary>Compile the expression of an optional attribute.</summary>
     public XPathExpr? CompileOptionalExpression(XslElement el, string attr)
     {
-        string s = el.GetAttr(attr);
+        string? s = el.GetAttr(attr);
         return s == null ? null : CompileExpression(el, attr, s);
     }
 
@@ -303,7 +303,7 @@ public sealed class CompileContext
     /// <summary>Compile the attribute value template of an optional attribute.</summary>
     public Avt? CompileOptionalAvt(XslElement el, string attr)
     {
-        string s = el.GetAttr(attr);
+        string? s = el.GetAttr(attr);
         return s == null ? null : CompileAvt(el, attr, s);
     }
 
@@ -344,7 +344,7 @@ public sealed class CompileContext
     /// <summary>Resolve a QName-valued attribute.</summary>
     public XdmQName? ResolveQNameAttr(XslElement el, string attr, bool useDefaultNamespace)
     {
-        string s = el.GetAttr(attr);
+        string? s = el.GetAttr(attr);
         if (s == null)
             return null;
         return ResolveQName(el, s, useDefaultNamespace);
@@ -359,7 +359,7 @@ public sealed class CompileContext
         string s = lexical.JavaTrim();
         if (!XsltNames.IsEQName(s))
             throw XsltException.At(el, "XTSE0020", "'" + lexical + "' is not a valid QName");
-        XdmQName ret = el.ResolveQName(s, useDefaultNamespace);
+        XdmQName? ret = el.ResolveQName(s, useDefaultNamespace);
         if (ret == null)
             throw XsltException.At(el, "XTSE0280", "The prefix of '" + lexical + "' is not bound");
         return ret;
@@ -372,10 +372,10 @@ public sealed class CompileContext
     /// </summary>
     public static bool IsExpandText(AbstractXslNode node)
     {
-        XslElement start = node is XslElement el ? el : node.Parent;
+        XslElement? start = node is XslElement el ? el : node.Parent;
         if (start == null)
             return false;
-        string s = start.GetInheritedStandardAttr("expand-text");
+        string? s = start.GetInheritedStandardAttr("expand-text");
         return s != null && XsltNames.IsXsltTrue(s);
     }
 

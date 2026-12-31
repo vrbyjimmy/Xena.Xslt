@@ -27,9 +27,9 @@ public sealed class XsltContext
     // null while it is m_aDyn itself; only a cache: a context is used by one thread, and a lost
     // update only costs a new context. Kept apart from m_aDyn, so that the JIT can still remove a
     // context that does not escape
-    private DynamicContext lastExprDyn;
+    private DynamicContext? lastExprDyn;
     // m_aDyn with m_aInstrStatic, created on first use when m_aDyn has another static context
-    private DynamicContext instrDyn;
+    private DynamicContext? instrDyn;
 
     private XsltContext(Engine engine, DynamicContext dyn, StaticContext instrStatic)
     {
@@ -41,7 +41,7 @@ public sealed class XsltContext
 
     private DynamicContext GetBase()
     {
-        DynamicContext last = this.lastExprDyn;
+        DynamicContext? last = this.lastExprDyn;
         return last != null ? last : this.dyn;
     }
 
@@ -73,7 +73,7 @@ public sealed class XsltContext
             DynamicContext dyn = this.dyn;
             if (dyn.StaticContext == this.instrStatic)
                 return dyn;
-            DynamicContext ret = this.instrDyn;
+            DynamicContext? ret = this.instrDyn;
             if (ret == null)
             {
                 // Every dynamic context this one held differs only in the static context, so the view
@@ -95,7 +95,7 @@ public sealed class XsltContext
     /// </summary>
     public DynamicContext GetDynamicContextFor(StaticContext @static)
     {
-        DynamicContext last = this.lastExprDyn;
+        DynamicContext? last = this.lastExprDyn;
         // Optimisation: the expressions of a stylesheet mostly have equivalent static contexts, and a
         // derived context (template call, iteration, variable body) starts from the one kept here, so
         // only a change of the static context creates a dynamic context
@@ -131,7 +131,7 @@ public sealed class XsltContext
 
     private XsltContext WithFrameFor(VariableSlot slot)
     {
-        VariableFrame frame = this.dyn.Frame;
+        VariableFrame? frame = this.dyn.Frame;
         if (frame != null && frame.Layout == slot.Layout)
             return this;
         return new XsltContext(this.engine, GetBase().WithFrame(new VariableFrame(slot.Layout)), this.instrStatic);
@@ -146,7 +146,7 @@ public sealed class XsltContext
     public XsltContext WithSlotValue(VariableSlot slot, XdmSequence value)
     {
         XsltContext ret = WithFrameFor(slot);
-        ret.dyn.Frame .Set(slot, value);
+        ret.dyn.Frame! .Set(slot, value);
         return ret;
     }
 
@@ -157,7 +157,7 @@ public sealed class XsltContext
     public XsltContext WithLazySlotValue(VariableSlot slot, VariableFrame. AbstractLazyValue value)
     {
         XsltContext ret = WithFrameFor(slot);
-        ret.dyn.Frame .SetLazy(slot, value);
+        ret.dyn.Frame! .SetLazy(slot, value);
         return ret;
     }
 

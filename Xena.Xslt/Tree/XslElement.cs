@@ -18,13 +18,13 @@ public sealed class XslElement : AbstractXslNode
     public static readonly BigDecimal Version20 = BigDecimal.Parse("2.0");
 
     private readonly IXdmNode source;
-    private readonly XdmQName name;
+    private readonly XdmQName? name;
     private OrderedDictionary<XdmQName, string> attrs = new();
     private readonly List<AbstractXslNode> children = new();
     // Lazily built and never changed afterwards (callers get a copy); volatile because xsl:evaluate and
     // createStaticContext read it from concurrent transformations of one compiled stylesheet. Two threads may both
     // build it, with the same content.
-    private volatile OrderedDictionary<string, string> inScopeNamespaces;
+    private volatile OrderedDictionary<string, string>? inScopeNamespaces;
     // Import precedence and the lowest precedence of the modules imported by the
     // module of this declaration; only set on top-level elements
     private int precedence;
@@ -35,25 +35,25 @@ public sealed class XslElement : AbstractXslNode
         : base(module)
     {
         this.source = source;
-        this.name = source.Name;
+        this.name = source.Name!;
     }
 
     /// <summary>Get the parsed source element of this element.</summary>
     public IXdmNode Source => this.source;
 
     /// <summary>Get the name of this element.</summary>
-    public XdmQName Name => this.name;
+    public XdmQName Name => this.name!;
 
     /// <summary>Get the local name of this element.</summary>
-    public string LocalName => this.name.LocalName;
+    public string LocalName => this.name!.LocalName;
 
     /// <summary>Check whether this element is in the XSLT namespace.</summary>
-    public bool IsInXslNamespace => XsltNames.NsXsl.Equals(this.name.NamespaceUri);
+    public bool IsInXslNamespace => XsltNames.NsXsl.Equals(this.name!.NamespaceUri);
 
     /// <summary>Check whether this is the XSLT element with the given local name.</summary>
     public bool IsXsl(string localName)
     {
-        return IsInXslNamespace && this.name.LocalName .Equals(localName);
+        return IsInXslNamespace && this.name!.LocalName .Equals(localName);
     }
 
     public override int Line => this.source.Line;
@@ -90,9 +90,9 @@ public sealed class XslElement : AbstractXslNode
     /// </summary>
     public string? GetInheritedStandardAttr(string localName)
     {
-        for (XslElement cur = this; cur != null; cur = cur.Parent)
+        for (XslElement? cur = this; cur != null; cur = cur.Parent)
         {
-            string s = cur.GetStandardAttr(localName);
+            string? s = cur.GetStandardAttr(localName);
             if (s != null)
                 return s;
         }
@@ -102,7 +102,7 @@ public sealed class XslElement : AbstractXslNode
     /// <summary>Find the element that carries a standard attribute.</summary>
     public XslElement? GetStandardAttrOwner(string localName)
     {
-        for (XslElement cur = this; cur != null; cur = cur.Parent)
+        for (XslElement? cur = this; cur != null; cur = cur.Parent)
             if (cur.GetStandardAttr(localName) != null)
                 return cur;
         return null;
@@ -189,7 +189,7 @@ public sealed class XslElement : AbstractXslNode
     {
         get
         {
-            OrderedDictionary<string, string> ret = this.inScopeNamespaces;
+            OrderedDictionary<string, string>? ret = this.inScopeNamespaces;
             if (ret == null)
                 this.inScopeNamespaces = ret = this.source.GetInScopeNamespaces();
             return ret.Clone;
@@ -210,8 +210,8 @@ public sealed class XslElement : AbstractXslNode
     {
         get
         {
-            XslElement start = IsXsl("output") ? Parent : this;
-            string s = start == null ? null : start.GetInheritedStandardAttr("version");
+            XslElement? start = IsXsl("output") ? Parent : this;
+            string? s = start == null ? null : start.GetInheritedStandardAttr("version");
             if (s != null)
             {
                 string trimmed = s.JavaTrim();
@@ -255,14 +255,14 @@ public sealed class XslElement : AbstractXslNode
             string defaultUri = "";
             if (useDefaultNamespace)
             {
-                string @default = LookupNamespaceUri("");
+                string? @default = LookupNamespaceUri("");
                 if (@default != null)
                     defaultUri = @default;
             }
             return new XdmQName(defaultUri, s, "");
         }
         string prefix = s[0..n];
-        string uri = LookupNamespaceUri(prefix);
+        string? uri = LookupNamespaceUri(prefix);
         if (uri == null)
             return null;
         return new XdmQName(uri, s[(n + 1)..], prefix);
@@ -304,6 +304,6 @@ public sealed class XslElement : AbstractXslNode
 
     public override string ToString()
     {
-        return "<" + this.name.LexicalName + ">";
+        return "<" + this.name!.LexicalName + ">";
     }
 }

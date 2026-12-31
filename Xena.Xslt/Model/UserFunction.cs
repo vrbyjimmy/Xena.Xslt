@@ -31,14 +31,14 @@ public sealed class UserFunction : IXPathFunctionTraits
     private readonly XdmQName name;
     private readonly List<VariableDef> @params;
     private readonly SeqType @as;
-    private readonly string visibility;
+    private readonly string? visibility;
     // Set while compiling: the expressions of the body (null if it is not of the pure kind) and
     // whether the function is pure
-    private List<XPathExpr> bodyExpressions;
+    private List<XPathExpr>? bodyExpressions;
     private bool deterministic;
     // The values of the calls of a run-independent function by the memo key of their arguments,
     // shared by all runs of the stylesheet; null unless the function is run-independent
-    private System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue> runIndependentValues;
+    private System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue>? runIndependentValues;
     private SequenceConstructor body = SequenceConstructor.Empty;
     private bool memoize;
 
@@ -48,7 +48,7 @@ public sealed class UserFunction : IXPathFunctionTraits
         this.element = element;
         this.name = name;
         this.@params = new(@params);
-        this.@as = @as;
+        this.@as = @as!;
         this.visibility = visibility;
     }
 
@@ -229,7 +229,7 @@ public sealed class UserFunction : IXPathFunctionTraits
         for (int i = 0; i < this.@params.Count; ++i)
             ctx = ctx.WithSlotValue(this.@params.Get(i).SlotOrThrow, args.Get(i));
         SequenceOutput @out = new SequenceOutput();
-        IXsltTraceListener trace = ctx.Engine .TraceListener;
+        IXsltTraceListener? trace = ctx.Engine .TraceListener;
         ctx.Engine .EnterDepth();
         try
         {
@@ -264,12 +264,12 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         if (this.memoize)
         {
-            ArrayKey key = GetMemoKey(args, false);
+            ArrayKey? key = GetMemoKey(args, false);
             if (key != null)
             {
                 Dictionary<ArrayKey, XdmSequence> memo = caller.Engine
                     .GetRunData(this, () => new Dictionary<ArrayKey, XdmSequence>());
-                XdmSequence cached = memo.Get(key);
+                XdmSequence? cached = memo.Get(key);
                 if (cached != null)
                     return cached;
                 XdmSequence ret = InvokeImpl(caller, args);
@@ -293,7 +293,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         if ("abstract".Equals(this.visibility))
             throw new XPathException("XTDE3052", "The abstract function " + this.name.EQName + "#" + Arity + " was not overridden");
-        System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue> keptValues = this.runIndependentValues;
+        System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue>? keptValues = this.runIndependentValues;
         // A run with a trace listener reports every call it makes, independent of earlier runs
         if (keptValues != null && caller.Engine .TraceListener == null)
         {
@@ -301,19 +301,19 @@ public sealed class UserFunction : IXPathFunctionTraits
             // value in every run of the stylesheet with the same implicit timezone and default language
             // (SchXslt2 calls schxslt:numeric-severity ('info') at hundreds of call sites, each reached
             // about once per transformation); an error is not kept
-            ArrayKey key = GetMemoKey(args, true);
+            ArrayKey? key = GetMemoKey(args, true);
             if (key != null)
             {
                 // The run-wide settings, from the pattern context, which is never created anew
                 DynamicContext dyn = caller.Engine .PatternContext;
-                RunIndependentValue kept = keptValues.Get(key);
+                RunIndependentValue? kept = keptValues.Get(key);
                 if (kept != null && kept.IsValidFor(dyn))
                     return kept.Value;
                 XdmSequence ret = InvokeMemoized(caller, args);
                 // Bounded, as the arguments can come from the input of the runs
                 if (keptValues.Count < MaxRunIndependentValues)
                 {
-                    RunIndependentValue @new = RunIndependentValue.CreateIfShareable(ret, dyn);
+                    RunIndependentValue? @new = RunIndependentValue.CreateIfShareable(ret, dyn);
                     if (@new != null)
                         keptValues.Put(key, @new);
                 }
@@ -329,7 +329,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     /// </summary>
     public XdmSequence Call(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
+        XsltContext? xCtx = XsltContext.Of(ctx);
         if (xCtx == null)
             throw new XPathException("XPST0017", "The stylesheet function " + this.name.EQName + " is not available here");
         return Invoke(xCtx, args);

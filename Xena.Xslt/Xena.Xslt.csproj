@@ -4,7 +4,6 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Not every public member has a comment -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <Nullable>annotations</Nullable><!-- TEMP-PORT -->
   </PropertyGroup>
 
   <PropertyGroup>

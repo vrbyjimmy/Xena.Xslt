@@ -53,13 +53,13 @@ public sealed class ResultDocumentExtension : IXsltExtension
     /// <summary>The compiled instruction.</summary>
     private sealed class ResultDocumentInstruction : AbstractInstruction
     {
-        private readonly Avt href;
-        private readonly Avt format;
-        private readonly Avt parameterDocument;
+        private readonly Avt? href;
+        private readonly Avt? format;
+        private readonly Avt? parameterDocument;
         private OrderedDictionary<string, Avt> outputAttrs;
-        private readonly string useCharacterMaps;
+        private readonly string? useCharacterMaps;
         private readonly SequenceConstructor body;
-        private readonly ValidationRequest validation;
+        private readonly ValidationRequest? validation;
 
         internal ResultDocumentInstruction(XslElement element, Avt? href, Avt? format, Avt? parameterDocument, OrderedDictionary<string, Avt> outputAttrs, string? useCharacterMaps, SequenceConstructor body, ValidationRequest? validation)
             : base(element)
@@ -90,10 +90,10 @@ public sealed class ResultDocumentExtension : IXsltExtension
                 string format = this.format.Evaluate(ctx).JavaTrim();
                 if (!format.IsEmpty)
                 {
-                    XdmQName name = el.ResolveQName(format, false);
+                    XdmQName? name = el.ResolveQName(format, false);
                     if (name == null)
                         throw new XPathException("XTDE1460", "The format '" + format + "' is not a valid QName with a bound prefix");
-                    OutputDefinition named = sheet.GetNamedOutput(PackageModel.Qualify(el, name));
+                    OutputDefinition? named = sheet.GetNamedOutput(PackageModel.Qualify(el, name));
                     if (named == null)
                         throw new XPathException("XTDE1460", "There is no xsl:output declaration named " + name.EQName);
                     return named.Clone;
@@ -127,41 +127,41 @@ public sealed class ResultDocumentExtension : IXsltExtension
                 return;
             XslElement el = Element;
             string uri = href;
-            string @base = el.StaticBaseUri;
+            string? @base = el.StaticBaseUri;
             if (@base != null && FnUri.IsAbsoluteUri(@base))
                 uri = FnUri.ResolveUri(href, @base);
-            IXdmNode doc = ctx.DynamicContext .ResourceResolver .ResolveDocument(ResourceUri.Of(uri, href, @base));
+            IXdmNode? doc = ctx.DynamicContext .ResourceResolver .ResolveDocument(ResourceUri.Of(uri, href, @base));
             if (doc == null)
                 throw new XPathException("SEPM0017", "The serialization parameter document '" + uri + "' cannot be retrieved");
-            IXdmNode root = null;
+            IXdmNode? root = null;
             for (int i = 0; i < doc.ChildCount; ++i)
                 if (doc.GetChildAtIndex(i).IsElement)
                     root = doc.GetChildAtIndex(i);
             if (root == null ||
-                !SerializationParams.NsOutput.Equals(root.Name .NamespaceUri) ||
+                !SerializationParams.NsOutput.Equals(root.Name! .NamespaceUri) ||
                 !"serialization-parameters".Equals(root.Name .LocalName))
                 throw new XPathException("SEPM0017", "'" + uri + "' is not a serialization parameter document");
             Dictionary<string, string> attrs = new();
             for (int i = 0; i < root.ChildCount; ++i)
             {
                 IXdmNode param = root.GetChildAtIndex(i);
-                if (!param.IsElement || !SerializationParams.NsOutput.Equals(param.Name .NamespaceUri))
+                if (!param.IsElement || !SerializationParams.NsOutput.Equals(param.Name! .NamespaceUri))
                     continue;
                 if ("use-character-maps".Equals(param.Name .LocalName))
                 {
                     for (int j = 0; j < param.ChildCount; ++j)
                     {
                         IXdmNode map = param.GetChildAtIndex(j);
-                        IXdmNode @char = map.IsElement ? map.GetAttribute("", "character") : null;
-                        IXdmNode @string = map.IsElement ? map.GetAttribute("", "map-string") : null;
-                        if (@char != null && @string != null && @char.Value .CodePointCount(0, @char.Value .Length) == 1)
-                            def.AddInlineCharacterMapping(@char.Value .CodePointAt(0), @string.Value);
+                        IXdmNode? @char = map.IsElement ? map.GetAttribute("", "character") : null;
+                        IXdmNode? @string = map.IsElement ? map.GetAttribute("", "map-string") : null;
+                        if (@char != null && @string != null && @char.Value! .CodePointCount(0, @char.Value! .Length) == 1)
+                            def.AddInlineCharacterMapping(@char.Value .CodePointAt(0), @string.Value!);
                     }
                     continue;
                 }
-                IXdmNode value = param.GetAttribute("", "value");
+                IXdmNode? value = param.GetAttribute("", "value");
                 if (value != null)
-                    attrs.Put(param.Name .LocalName, value.Value);
+                    attrs.Put(param.Name.LocalName, value.Value!);
             }
             def.Merge(el, int.MaxValue, attrs);
         }
@@ -226,8 +226,8 @@ public sealed class ResultDocumentExtension : IXsltExtension
                     IXdmNode child = tree.GetChildAtIndex(i);
                     if (child.IsElement)
                     {
-                        XdmQName name = child.Name;
-                        if (!name.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant()))
+                        XdmQName? name = child.Name;
+                        if (!name!.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant()))
                             return SerializationParams.MethodHtml;
                         if (NsXhtml.Equals(name.NamespaceUri) && "html".Equals(name.LocalName))
                             return SerializationParams.MethodXhtml;
@@ -263,7 +263,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
         private void WritePrincipal(XsltContext ctx, IXsltOutput @out, OutputDefinition def)
         {
             Engine engine = ctx.Engine;
-            IXsltOutput target = engine.PrincipalOutput;
+            IXsltOutput? target = engine.PrincipalOutput;
             if (target == null)
                 target = @out;
             // Only allowed when the principal result has no other content: at the
@@ -283,7 +283,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
                 ContentOutput content = new ContentOutput(tree);
                 // Sequence normalisation puts the item separator into the tree as
                 // text (Serialization 3.1 section 2), where validation sees it
-                string separator = def.GetValue("item-separator");
+                string? separator = def.GetValue("item-separator");
                 for (int i = 0; i < contentBuffer.Count; ++i)
                 {
                     if (i > 0 && separator != null && !"#absent".Equals(separator))
@@ -313,9 +313,9 @@ public sealed class ResultDocumentExtension : IXsltExtension
             foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
                 customizer(sheet, def, @params);
             SerializationChecks.Check(@params, tree);
-            string separator = def.GetValue("item-separator");
+            string? separator = def.GetValue("item-separator");
             bool serializeRaw = tree == null || (separator != null && !"#absent".Equals(separator));
-            return XdmSerializer.Serialize(serializeRaw ? raw : XdmSequence.Of(tree), @params);
+            return XdmSerializer.Serialize(serializeRaw ? raw : XdmSequence.Of(tree!), @params);
         }
 
         /// <summary>
@@ -353,7 +353,7 @@ public sealed class ResultDocumentExtension : IXsltExtension
             }
 
             // The absolute URI of the result
-            string baseOutputUri = engine.Request .BaseOutputUri;
+            string? baseOutputUri = engine.Request .BaseOutputUri;
             if (!FnUri.IsValidUriReference(href))
                 throw new XPathException("XTDE0030", "The href '" + href + "' of xsl:result-document is not a valid URI reference");
             string absolute = "";
@@ -381,11 +381,11 @@ public sealed class ResultDocumentExtension : IXsltExtension
             XsltContext bodyCtx = ctx.With(Engine.CurrentOutputUri, absolute).With(SecondaryOutput, buffer);
             this.body.Execute(bodyCtx, buffer);
 
-            string declaredMethod = def.Method;
+            string? declaredMethod = def.Method;
             bool buildTree = def.IsBuildTree(declaredMethod != null ? declaredMethod
                 : SerializationParams.MethodXml);
             XdmSequence raw;
-            IXdmNode tree = null;
+            IXdmNode? tree = null;
             if (buildTree)
             {
                 List<IXdmItem> items = new();
@@ -439,11 +439,11 @@ public sealed class ResultDocumentExtension : IXsltExtension
             // output-version. use-character-maps is not an AVT.
             if ("version".Equals(attr) || "use-character-maps".Equals(attr))
                 continue;
-            Avt avt = ctx.CompileOptionalAvt(el, attr);
+            Avt? avt = ctx.CompileOptionalAvt(el, attr);
             if (avt != null)
                 outputAttrs.Put(attr, avt);
         }
-        Avt outputVersion = ctx.CompileOptionalAvt(el, "output-version");
+        Avt? outputVersion = ctx.CompileOptionalAvt(el, "output-version");
         if (outputVersion != null)
             outputAttrs.Put("version", outputVersion);
         // A constant value can be checked statically
@@ -452,13 +452,13 @@ public sealed class ResultDocumentExtension : IXsltExtension
             Avt avt = entry.Value;
             if (avt.IsConstant && (BooleanParams.Contains(entry.Key) || "html-version".Equals(entry.Key)))
             {
-                string value = avt.ConstantValue .JavaTrim();
+                string value = avt.ConstantValue! .JavaTrim();
                 if (BooleanParams.Contains(entry.Key) ? !XsltNames.IsXsltBooleanLexical(value)
                                                                                                               : !ResultDocumentInstruction.IsDecimal(value))
                     throw XsltException.At(el, "XTSE0020", "Invalid value '" + avt.ConstantValue + "' for the attribute " + entry.Key);
             }
         }
-        string useCharacterMaps = el.GetAttr("use-character-maps");
+        string? useCharacterMaps = el.GetAttr("use-character-maps");
         if (useCharacterMaps != null)
             foreach (var token in XsltNames.Tokenize(useCharacterMaps))
                 if (el.ResolveQName(token, false) == null)

@@ -93,7 +93,7 @@ public sealed class PackageVersion : IComparable<PackageVersion>
     /// </summary>
     public int CompareTo(PackageVersion? other)
     {
-        int n = Math.Max(this.parts.Length, other.parts.Length);
+        int n = Math.Max(this.parts.Length, other!.parts.Length);
         for (int i = 0; i < n; ++i)
         {
             long a = i < this.parts.Length ? parts[i] : 0;

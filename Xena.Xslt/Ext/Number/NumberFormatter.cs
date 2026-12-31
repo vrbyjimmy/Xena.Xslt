@@ -263,7 +263,7 @@ public sealed class NumberFormatter
     /// </summary>
     private static string FormatBigDecimal(BigInteger value, string token, string groupSep, int groupSize)
     {
-        int[] family = DigitFamily(token);
+        int[]? family = DigitFamily(token);
         string s = PadAndGroup(value.Abs().ToString(CultureInfo.InvariantCulture), family != null ? family[1] : 0, groupSep, groupSize);
         if (value.Signum < 0)
             s = "-" + s;
@@ -355,7 +355,7 @@ public sealed class NumberFormatter
     {
         string[] words = SpellEnglish(n).Split(' ');
         string last = words[words.Length - 1];
-        string ord = EnOrdinalWords.Get(last);
+        string? ord = EnOrdinalWords.Get(last);
         words[words.Length - 1] = ord != null ? ord : last + "th";
         return string.Join(" ", words);
     }
@@ -431,7 +431,7 @@ public sealed class NumberFormatter
             if (FormatWords.GetNativeLanguage(lang) != null && Math.Abs(n) < FormatWords.LangMax)
                 return FormatWords.Spell(n, token, !ordinal.IsEmpty, lang, "yes".Equals(ordinal) ? "" : ordinal);
         }
-        int[] family = DigitFamily(token);
+        int[]? family = DigitFamily(token);
         if (family != null)
         {
             string s = PadAndGroup(Math.Abs(n).ToString(CultureInfo.InvariantCulture), family[1], groupSep, groupSize);
@@ -444,14 +444,14 @@ public sealed class NumberFormatter
         if (token.CodePointCount(0, token.Length) == 1)
         {
             int cp = token.CodePointAt(0);
-            Family fam = FamilyIndex.Get(cp);
+            Family? fam = FamilyIndex.Get(cp);
             if (fam != null)
             {
                 long idx = n - fam.Start;
                 if (idx >= 0 && idx < fam.Glyphs .Length)
                     return new string(char.ConvertFromUtf32(fam.Glyphs[(int)idx]));
             }
-            int[] alphabet = AlphabetIndex.Get(cp);
+            int[]? alphabet = AlphabetIndex.Get(cp);
             if (alphabet != null)
                 return n > 0 ? FormatInteger.ToAlphabetic(n, alphabet) : n.ToString(CultureInfo.InvariantCulture);
         }

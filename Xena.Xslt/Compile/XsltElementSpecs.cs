@@ -45,7 +45,7 @@ public sealed class XsltElementSpecs
     /// <summary>Register the shape of one XSLT element.</summary>
     private static void AddImpl(string name, string attrs, string required, string childrenText, bool noText)
     {
-        HashSet<string> children = childrenText.IsEmpty ? null : "empty".Equals(childrenText) ? new() : Set(childrenText);
+        HashSet<string>? children = childrenText.IsEmpty ? null : "empty".Equals(childrenText) ? new() : Set(childrenText);
         Specs.Put(name, new Spec(Set(attrs), Set(required), children, noText));
     }
 

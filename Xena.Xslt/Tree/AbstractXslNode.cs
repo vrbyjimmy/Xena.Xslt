@@ -10,7 +10,7 @@ namespace Xena.Xslt.Tree;
 public abstract class AbstractXslNode
 {
     private readonly XslModule module;
-    private XslElement parent;
+    private XslElement? parent;
 
     /// <summary>Constructor.</summary>
     protected AbstractXslNode(XslModule module)
@@ -26,7 +26,7 @@ public abstract class AbstractXslNode
 
     internal void SetParent(XslElement? parent)
     {
-        this.parent = parent;
+        this.parent = parent!;
     }
 
     /// <summary>Get the source line of this node.</summary>

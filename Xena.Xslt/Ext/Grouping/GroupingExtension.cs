@@ -37,8 +37,8 @@ public sealed class GroupingExtension : IXsltExtension
     /// </summary>
     private static XdmSequence CurrentGroupImpl(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
-        XdmSequence ret = xCtx == null ? null : xCtx.Get(CurrentGroup);
+        XsltContext? xCtx = XsltContext.Of(ctx);
+        XdmSequence? ret = xCtx == null ? null : xCtx.Get(CurrentGroup);
         if (ret == null)
             throw new XPathException("XTDE1061", "current-group() is called when there is no current group");
         return ret;
@@ -52,8 +52,8 @@ public sealed class GroupingExtension : IXsltExtension
     /// </summary>
     private static XdmSequence CurrentGroupingKeyImpl(DynamicContext ctx, List<XdmSequence> args)
     {
-        XsltContext xCtx = XsltContext.Of(ctx);
-        XdmSequence ret = xCtx == null ? null : xCtx.Get(CurrentGroupingKey);
+        XsltContext? xCtx = XsltContext.Of(ctx);
+        XdmSequence? ret = xCtx == null ? null : xCtx.Get(CurrentGroupingKey);
         if (ret == null)
             throw new XPathException("XTDE1071", "current-grouping-key() is called when there is no current grouping key");
         return ret;

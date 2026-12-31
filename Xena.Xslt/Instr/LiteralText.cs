@@ -11,7 +11,7 @@ namespace Xena.Xslt.Instr;
 /// </summary>
 public sealed class LiteralText : IInstruction
 {
-    private readonly AbstractXslNode location;
+    private readonly AbstractXslNode? location;
     private readonly string text;
     private readonly bool disableOutputEscaping;
 

@@ -17,7 +17,7 @@ public sealed class TryScope
     /// <summary>The innermost xsl:try evaluation, kept in template and function calls.</summary>
     public static readonly XsltStateKey<TryScope> Key = new("try-scope", XsltStateScope.Kept);
 
-    private readonly TryScope parent;
+    private readonly TryScope? parent;
 
     private TryScope(TryScope? parent)
     {
@@ -32,7 +32,7 @@ public sealed class TryScope
 
     private bool Contains(TryScope? declared)
     {
-        for (TryScope cur = declared; cur != null; cur = cur.parent)
+        for (TryScope? cur = declared; cur != null; cur = cur.parent)
             if (cur == this)
                 return true;
         return false;
@@ -42,7 +42,7 @@ public sealed class TryScope
     public static bool IsDeclaredOutside(XsltContext ctx, XPathException ex)
     {
         TryScope @this = ctx.Get(Key);
-        for (Exception cur = ex; cur != null; cur = cur.InnerException)
+        for (Exception? cur = ex; cur != null; cur = cur.InnerException)
             if (cur is LazyVariableException lazy && (@this == null || !@this.Contains(lazy.Scope)))
                 return true;
         return false;

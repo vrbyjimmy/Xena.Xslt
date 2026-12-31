@@ -32,11 +32,11 @@ public sealed class PackageRegistry
         internal readonly int index;
         internal bool loaded;
         internal bool notPackage;
-        internal IXdmNode root;
-        internal string name;
-        internal string version;
+        internal IXdmNode? root;
+        internal string? name;
+        internal string? version;
         // Why the source could not be read, or null
-        internal string readError;
+        internal string? readError;
 
         internal KeyValuePair(XsltCompileOptions. PackageSource source, int index)
         {
@@ -104,7 +104,7 @@ public sealed class PackageRegistry
             : new FileResourceResolver(this.options.IsLoadExternalEntities);
         try
         {
-            IXdmNode doc = resolver.ResolveStylesheetModule(ResourceUri.Of(source.BaseUri));
+            IXdmNode? doc = resolver.ResolveStylesheetModule(ResourceUri.Of(source.BaseUri));
             if (doc != null && doc.IsDocument && doc.DocumentUri == null)
                 doc.DocumentUri = source.BaseUri;
             if (doc == null)
@@ -130,16 +130,16 @@ public sealed class PackageRegistry
         if (entry.loaded)
             return;
         entry.loaded = true;
-        IXdmNode root = ParseImpl(entry);
+        IXdmNode? root = ParseImpl(entry);
         if (root != null &&
-            XsltNames.NsXsl.Equals(root.Name .NamespaceUri) &&
+            XsltNames.NsXsl.Equals(root.Name! .NamespaceUri) &&
             "package".Equals(root.Name .LocalName))
         {
             entry.root = root;
-            IXdmNode name = root.GetAttribute("", "name");
-            IXdmNode version = root.GetAttribute("", "package-version");
-            entry.name = name == null ? null : name.Value .JavaTrim();
-            entry.version = version == null ? null : version.Value .JavaTrim();
+            IXdmNode? name = root.GetAttribute("", "name");
+            IXdmNode? version = root.GetAttribute("", "package-version");
+            entry.name = name == null ? null : name.Value!.JavaTrim();
+            entry.version = version == null ? null : version.Value!.JavaTrim();
         }
         else
             if (root != null)
@@ -153,14 +153,14 @@ public sealed class PackageRegistry
     /// <summary>Find a package by name and package-version ranges.</summary>
     public ResolvedPackage? Find(string name, PackageVersionRanges ranges)
     {
-        KeyValuePair best = null;
-        PackageVersion bestVersion = null;
+        KeyValuePair? best = null;
+        PackageVersion? bestVersion = null;
         foreach (var entry in this.entries)
         {
             Load(entry);
             if (entry.root == null || !name.Equals(entry.name))
                 continue;
-            PackageVersion version = PackageVersion.Parse(entry.version == null || entry.version.IsEmpty ? PackageVersion.DefaultVersion
+            PackageVersion? version = PackageVersion.Parse(entry.version == null || entry.version.IsEmpty ? PackageVersion.DefaultVersion
                 : entry.version);
             if (version == null || !ranges.Matches(version))
                 continue;
@@ -172,9 +172,9 @@ public sealed class PackageRegistry
         }
         if (best == null)
             return null;
-        string baseUri = best.source.BaseUri != null ? best.source.BaseUri : best.root.Root .DocumentUri;
+        string? baseUri = best.source.BaseUri != null ? best.source.BaseUri : best.root!.Root .DocumentUri;
         string key = baseUri != null ? baseUri : "#package" + best.index;
-        return new ResolvedPackage(key, name, bestVersion, best.root, baseUri);
+        return new ResolvedPackage(key, name, bestVersion!, best.root!, baseUri);
     }
 
     /// <summary>Resolve the package an xsl:use-package names.</summary>
@@ -182,12 +182,12 @@ public sealed class PackageRegistry
     {
         if (use.GetAttr("name") == null)
             throw XsltException.At(use, "XTSE0010", "xsl:use-package requires a name attribute");
-        string name = use.GetAttr("name").JavaTrim();
-        string rangesText = use.GetAttr("package-version") == null ? "*" : use.GetAttr("package-version").JavaTrim();
-        PackageVersionRanges ranges = PackageVersionRanges.Parse(rangesText);
+        string name = use.GetAttr("name")!.JavaTrim();
+        string rangesText = use.GetAttr("package-version") == null ? "*" : use.GetAttr("package-version")!.JavaTrim();
+        PackageVersionRanges? ranges = PackageVersionRanges.Parse(rangesText);
         if (ranges == null)
             throw XsltException.At(use, "XTSE0020", "'" + rangesText + "' is not a valid package-version range");
-        ResolvedPackage ret = Find(name, ranges);
+        ResolvedPackage? ret = Find(name, ranges);
         if (ret == null)
         {
             // Section 3.11.1 applied to packages: the resource supplied for the name

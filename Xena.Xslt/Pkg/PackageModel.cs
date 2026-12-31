@@ -29,7 +29,7 @@ public sealed class PackageModel
     private Dictionary<XslModule, PackageUnit> byModule = new();
     private Dictionary<string, List<PackageComponent>> exports = new();
     private readonly HashSet<string> acceptedExplicit = new();
-    private Dictionary<XslElement, PackageChecks.Exposure> exposures = new();
+    private Dictionary<XslElement, PackageChecks.Exposure?> exposures = new();
     private Dictionary<object, PackageUnit> scopes = new();
 
     /// <summary>
@@ -73,7 +73,7 @@ public sealed class PackageModel
     /// <summary>Get the package of an expression from the object registered for it.</summary>
     public PackageUnit GetUnitForScope(object? scope)
     {
-        PackageUnit ret = scope == null ? null : this.scopes.Get(scope);
+        PackageUnit? ret = scope == null ? null : this.scopes.Get(scope);
         return ret != null ? ret : Principal;
     }
 
@@ -101,7 +101,7 @@ public sealed class PackageModel
     /// </summary>
     public XdmQName QualifyForScope(object? scope, XdmQName name)
     {
-        XslModule module = GetUnitForScope(scope).PackageModule;
+        XslModule? module = GetUnitForScope(scope).PackageModule;
         return module == null ? name : QualifyImpl(module.PackageQualifier, name);
     }
 
@@ -109,7 +109,7 @@ public sealed class PackageModel
     public List<PackageUnit> Units => this.units;
 
     /// <summary>Get the principal package, the first unit created.</summary>
-    public PackageUnit Principal => this.units.FirstOrNull;
+    public PackageUnit Principal => this.units.FirstOrNull!;
 
     /// <summary>Check whether the compilation uses library packages.</summary>
     public bool IsMultiPackage => this.units.Count > 1;
@@ -117,7 +117,7 @@ public sealed class PackageModel
     /// <summary>Get the package a stylesheet node is written in.</summary>
     public PackageUnit GetUnit(AbstractXslNode node)
     {
-        PackageUnit ret = this.byModule.Get(node.Module);
+        PackageUnit? ret = this.byModule.Get(node.Module);
         return ret != null ? ret : Principal;
     }
 
@@ -180,22 +180,22 @@ public sealed class PackageModel
     /// </summary>
     public List<PackageComponent> GetExports(PackageUnit unit)
     {
-        List<PackageComponent> cached = this.exports.Get(unit.Key);
+        List<PackageComponent>? cached = this.exports.Get(unit.Key);
         if (cached != null)
             return cached;
-        XslElement root = unit.Root;
+        XslElement? root = unit.Root;
         List<PackageComponent> ret = new();
         if (root != null)
         {
-            PackageChecks.Exposure exposure = GetExposure(root);
+            PackageChecks.Exposure? exposure = GetExposure(root);
             Dictionary<string, XslElement> ownWinners = new();
             List<XslElement> all = GetTopLevelElements(unit);
             foreach (var child in all)
             {
-                PackageComponent comp = PackageChecks.GetComponent(child);
+                PackageComponent? comp = PackageChecks.GetComponent(child);
                 if (comp != null)
                 {
-                    XslElement prev = ownWinners.Get(comp.SymbolicName);
+                    XslElement? prev = ownWinners.Get(comp.SymbolicName);
                     if (prev == null || prev.Precedence < child.Precedence)
                         ownWinners.Put(comp.SymbolicName, child);
                 }
@@ -204,7 +204,7 @@ public sealed class PackageModel
             {
                 if (child.IsXsl("use-package"))
                 {
-                    PackageUnit used = null;
+                    PackageUnit? used = null;
                     foreach (var use in unit.Uses())
                         if (use.Element == child)
                             used = use.Used;
@@ -213,7 +213,7 @@ public sealed class PackageModel
                     List<PackageComponent> sub = GetExports(used);
                     foreach (var accept in child.GetXslChildren("accept"))
                     {
-                        string vis = accept.GetAttr("visibility") == null ? "" : accept.GetAttr("visibility").JavaTrim();
+                        string vis = accept.GetAttr("visibility") == null ? "" : accept.GetAttr("visibility")!.JavaTrim();
                         if (!PackageChecks.IsExposed(vis))
                             continue;
                         foreach (var subComp in sub)
@@ -222,11 +222,11 @@ public sealed class PackageModel
                     }
                     continue;
                 }
-                PackageComponent comp = PackageChecks.GetComponent(child);
+                PackageComponent? comp = PackageChecks.GetComponent(child);
                 if (comp == null || ownWinners.Get(comp.SymbolicName) != child)
                     continue;
                 if (exposure != null && exposure.ByElement .ContainsKey(child))
-                    comp = comp.WithVisibility(exposure.ByElement .Get(child));
+                    comp = comp.WithVisibility(exposure.ByElement .Get(child)!);
                 if (PackageChecks.IsExposed(comp.Visibility))
                     ret.Add(comp);
             }
@@ -271,7 +271,7 @@ public sealed class PackageModel
         {
             if (child.IsXsl("param"))
                 continue;
-            PackageComponent comp = PackageChecks.GetComponent(child);
+            PackageComponent? comp = PackageChecks.GetComponent(child);
             if (comp == null || ("mode".Equals(comp.Kind) && comp.Name == null))
                 continue;
             if (!exported.Contains(comp.SymbolicName))
@@ -287,7 +287,7 @@ public sealed class PackageModel
             foreach (var @override in subUse.Element.GetXslChildren("override"))
                 foreach (var decl in @override.ElementChildren)
                 {
-                    PackageComponent comp = PackageChecks.GetComponent(decl);
+                    PackageComponent? comp = PackageChecks.GetComponent(decl);
                     if (comp != null && PackageChecks.IsExposed(comp.Visibility))
                         overridden.Add(comp.SymbolicName);
                 }
@@ -363,7 +363,7 @@ public sealed class PackageModel
         HashSet<string> ownDeclared = new();
         foreach (var el in own)
         {
-            PackageComponent comp = PackageChecks.GetComponent(el);
+            PackageComponent? comp = PackageChecks.GetComponent(el);
             if (comp != null)
                 ownDeclared.Add(comp.SymbolicName);
         }
@@ -385,15 +385,15 @@ public sealed class PackageModel
         {
             if (IsOverride(el))
                 continue;
-            PackageComponent comp = PackageChecks.GetComponent(el);
+            PackageComponent? comp = PackageChecks.GetComponent(el);
             if (comp != null && !el.IsXsl("param") && visible.Contains(comp.SymbolicName))
                 throw XsltException.At(el, "XTSE3050", "The " + comp.Label + " is accepted from a used package and cannot be redeclared outside xsl:override");
             if (el.IsXsl("template") && el.HasAttr("match") && el.GetAttr("mode") != null)
-                foreach (var token in XsltNames.Tokenize(el.GetAttr("mode")))
+                foreach (var token in XsltNames.Tokenize(el.GetAttr("mode")!))
                 {
                     if (token.StartsWith("#", StringComparison.Ordinal))
                         continue;
-                    XdmQName mode = el.ResolveQName(token, false);
+                    XdmQName? mode = el.ResolveQName(token, false);
                     if (mode != null && visible.Contains(PackageComponent.GetSymbolicName("mode", mode, 0)))
                         throw XsltException.At(el, "XTSE3050", "The mode '" + token + "' comes from a used package; template rules are added to it with xsl:override");
                 }

@@ -17,14 +17,14 @@ namespace Xena.Xslt.Instr;
 public sealed class SortKeyDef
 {
     private readonly XslElement element;
-    private readonly XPathExpr select;
-    private readonly SequenceConstructor body;
-    private readonly Avt order;
-    private readonly Avt dataType;
-    private readonly Avt caseOrder;
-    private readonly Avt collation;
-    private readonly Avt lang;
-    private readonly Avt stable;
+    private readonly XPathExpr? select;
+    private readonly SequenceConstructor? body;
+    private readonly Avt? order;
+    private readonly Avt? dataType;
+    private readonly Avt? caseOrder;
+    private readonly Avt? collation;
+    private readonly Avt? lang;
+    private readonly Avt? stable;
     private readonly string defaultCollation;
     // An xsl:sort processed with XSLT 1.0 behaviour (XSLT 3.0 section 13.1.2)
     private readonly bool xslt10;
@@ -55,8 +55,8 @@ public sealed class SortKeyDef
     /// <summary>Compile the sort key of an element.</summary>
     public static SortKeyDef Compile(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileSequenceConstructor(el, el.Children) : null;
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileSequenceConstructor(el, el.Children) : null;
         if (body != null && body.IsEmpty)
         {
             // Neither select nor content: the sort key is the item itself
@@ -65,7 +65,7 @@ public sealed class SortKeyDef
         }
         // XTSE0020 for an invalid lang written without curly brackets (XTDE0030
         // is only for an attribute value template with expressions)
-        string lang = el.GetAttr("lang");
+        string? lang = el.GetAttr("lang");
         if (lang != null && lang.IndexOf('{') < 0 && !IsValidLang(lang.JavaTrim()))
             throw XsltException.At(el, "XTSE0020", "lang='" + lang + "' is not a valid language code");
         return new SortKeyDef(el, select, body, ctx.CompileOptionalAvt(el, "order"), ctx.CompileOptionalAvt(el, "data-type"), ctx.CompileOptionalAvt(el, "case-order"), ctx.CompileOptionalAvt(el, "collation"), ctx.CompileOptionalAvt(el, "lang"), ctx.CompileOptionalAvt(el, "stable"), StaticContexts.GetDefaultCollation(el), el.IsXsl("sort") && ctx.IsXslt10Behaviour(el));
@@ -109,7 +109,7 @@ public sealed class SortKeyDef
                 if (!"ascending".Equals(s))
                     throw new XPathException("XTDE0030", "order='" + s + "' is not ascending or descending");
         }
-        string dataType = null;
+        string? dataType = null;
         if (this.dataType != null)
         {
             string s = this.dataType.Evaluate(ctx).JavaTrim();
@@ -139,7 +139,7 @@ public sealed class SortKeyDef
             if (!XsltNames.IsXsltBooleanLexical(s))
                 throw new XPathException("XTDE0030", "stable='" + s + "' is not a boolean");
         }
-        string lang = null;
+        string? lang = null;
         if (this.lang != null)
         {
             lang = this.lang.Evaluate(ctx).JavaTrim();
@@ -160,12 +160,12 @@ public sealed class SortKeyDef
                     collationText += ";caseFirst=" + (caseOrder > 0 ? "upper" : "lower");
                 caseOrder = 0;
             }
-        ICollation collation;
+        ICollation? collation;
         if (CollationRegistry.CodepointUri.Equals(collationText))
             collation = null;
         else
         {
-            collation = CollationRegistry.GetCollation(collationText);
+            collation = CollationRegistry.GetCollation(collationText)!;
             if (collation == null)
                 throw new XPathException("XTDE1035", "The collation '" + collationText + "' is not supported");
         }
@@ -194,7 +194,7 @@ public sealed class SortKeyDef
         else
         {
             SequenceOutput @out = new SequenceOutput();
-            this.body.Execute(Engine.WithTemporaryOutputState(ctx), @out);
+            this.body!.Execute(Engine.WithTemporaryOutputState(ctx), @out);
             value = @out.Sequence;
         }
         XdmSequence atoms = Atomizer.Atomize(value);
@@ -318,10 +318,10 @@ public sealed class SortKeyDef
         /// <summary>Evaluate all sort keys for one item.</summary>
         public XdmAtomic[] ComputeKeys(XsltContext itemCtx)
         {
-            XdmAtomic[] ret = new XdmAtomic[this.settings.Length];
+            XdmAtomic?[] ret = new XdmAtomic?[this.settings.Length];
             for (int k = 0; k < this.settings.Length; ++k)
                 ret[k] = this.keys.Get(k).ComputeKey(itemCtx, this.settings[k]);
-            return ret;
+            return ret!;
         }
 
         /// <summary>Compare two key tuples computed with .computeKeys(XsltContext).</summary>
@@ -376,7 +376,7 @@ public sealed class SortKeyDef
             return seq;
         // The key values of item i at i * nKeys + k: one flat array, as a two-dimensional one allocates
         // an array per item
-        XdmAtomic[] values = new XdmAtomic[items * keysCount];
+        XdmAtomic?[] values = new XdmAtomic?[items * keysCount];
         XsltContext @base = ctx.WithState(ctx.State .WithCurrentRule(null, ctx.State .CurrentMode));
         for (int i = 0; i < items; ++i)
         {

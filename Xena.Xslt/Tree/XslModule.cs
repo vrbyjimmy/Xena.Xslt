@@ -9,9 +9,9 @@ namespace Xena.Xslt.Tree;
 /// </summary>
 public sealed class XslModule
 {
-    private readonly string uri;
+    private readonly string? uri;
     private readonly IXdmNode sourceDocument;
-    private XslElement root;
+    private XslElement? root;
     private bool simplified;
     private string packageQualifier = "";
 

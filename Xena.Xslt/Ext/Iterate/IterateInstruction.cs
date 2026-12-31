@@ -46,8 +46,8 @@ public sealed class IterateInstruction
     private readonly XPathExpr select;
     private readonly List<VariableDef> @params;
     private readonly SequenceConstructor body;
-    private readonly XPathExpr completionSelect;
-    private readonly SequenceConstructor completionBody;
+    private readonly XPathExpr? completionSelect;
+    private readonly SequenceConstructor? completionBody;
 
     private IterateInstruction(XPathExpr select, List<VariableDef> @params, SequenceConstructor body, XPathExpr? completionSelect, SequenceConstructor? completionBody)
     {
@@ -119,7 +119,7 @@ public sealed class IterateInstruction
         if (this.completionSelect != null)
             @out.AppendAll(this.completionSelect.Evaluate(doneCtx));
         else
-            this.completionBody.Execute(doneCtx, @out);
+            this.completionBody!.Execute(doneCtx, @out);
     }
 
     /// <summary>
@@ -160,7 +160,7 @@ public sealed class IterateInstruction
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         List<VariableDef> @params = new();
         CompileContext scope = ctx;
-        XslElement completion = null;
+        XslElement? completion = null;
         List<AbstractXslNode> bodyNodes = new();
         foreach (var node in el.Children)
         {
@@ -180,11 +180,11 @@ public sealed class IterateInstruction
             bodyNodes.Add(node);
         }
         SequenceConstructor body = scope.CompileSequenceConstructor(el, bodyNodes);
-        XPathExpr completionSelect = null;
-        SequenceConstructor completionBody = null;
+        XPathExpr? completionSelect = null;
+        SequenceConstructor? completionBody = null;
         if (completion != null)
         {
-            completionSelect = scope.CompileOptionalExpression(completion, "select");
+            completionSelect = scope.CompileOptionalExpression(completion, "select")!;
             if (completionSelect == null)
                 completionBody = scope.CompileContent(completion);
         }
@@ -195,13 +195,13 @@ public sealed class IterateInstruction
     /// <summary>Compile xsl:break.</summary>
     public static IInstruction CompileBreak(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             if (select != null)
                 rtOut.AppendAll(select.Evaluate(rtCtx));
             else
-                body.Execute(rtCtx, rtOut);
+                body!.Execute(rtCtx, rtOut);
             throw new BreakSignal();
         });
     }

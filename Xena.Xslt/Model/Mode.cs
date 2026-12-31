@@ -25,26 +25,26 @@ public sealed class Mode
     private bool failOnMultipleMatch;
     private bool warningOnNoMatch;
     private bool warningOnMultipleMatch;
-    private string visibility;
-    private string typed;
+    private string? visibility;
+    private string? typed;
     private bool streamable;
-    private XslElement declaration;
+    private XslElement? declaration;
     private readonly List<TemplateRule> rules = new();
     // The rule index (see getNamedRuleIndexes), null if the mode has none
-    private Dictionary<XdmQName, int[]> elementRules;
-    private Dictionary<XdmQName, int[]> attributeRules;
-    private int[] unnamedRules;
+    private Dictionary<XdmQName, int[]>? elementRules;
+    private Dictionary<XdmQName, int[]>? attributeRules;
+    private int[]? unnamedRules;
     // The unnamed rules that can match a node, by the ordinal of its kind
-    private int[] [] unnamedRulesByKind;
+    private int[][] unnamedRulesByKind = null!;
     // The unnamed rules whose patterns name the parent of the nodes they match, by that name
-    private Dictionary<XdmQName, int[]> parentRules;
+    private Dictionary<XdmQName, int[]>? parentRules;
     // The named rules of an element or attribute name merged with the unnamed rules of the node kind
     // (see getCandidateRuleIndexes)
-    private Dictionary<XdmQName, int[]> elementCandidates;
-    private Dictionary<XdmQName, int[]> attributeCandidates;
+    private Dictionary<XdmQName, int[]>? elementCandidates;
+    private Dictionary<XdmQName, int[]>? attributeCandidates;
     // Per rule position: the node kinds (bit 1 << ordinal) whose every node the pattern of the rule
     // matches without being matched, 0 if the pattern must be matched (see getMatchedKindMask)
-    private int[] matchedKindMasks;
+    private int[]? matchedKindMasks;
 
     /// <summary>Create a mode without rules and with the default properties.</summary>
     public Mode(XdmQName name)
@@ -100,7 +100,7 @@ public sealed class Mode
     /// <summary>Set the declared visibility of the mode.</summary>
     public void SetVisibility(string? s)
     {
-        this.visibility = s;
+        this.visibility = s!;
     }
 
     /// <summary>Get the declared value of the typed attribute.</summary>
@@ -183,7 +183,7 @@ public sealed class Mode
         this.elementRules = null;
         this.attributeRules = null;
         this.unnamedRules = null;
-        this.unnamedRulesByKind = null;
+        this.unnamedRulesByKind = null!;
         this.parentRules = null;
         this.elementCandidates = null;
         this.attributeCandidates = null;
@@ -197,7 +197,7 @@ public sealed class Mode
         {
             XsltPattern pattern = this.rules.Get(i).Pattern .Pattern;
             if (pattern.IsMatchedByNodeKind)
-                foreach (var kind in pattern.NodeKinds)
+                foreach (var kind in pattern.NodeKinds!)
                     matchedKindMasks[i] |= 1 << (int)kind;
         }
         this.matchedKindMasks = matchedKindMasks;
@@ -210,14 +210,14 @@ public sealed class Mode
         Array.Fill(unnamedRulesByKind, NoRules);
         for (int i = 0; i < this.rules.Count; ++i)
         {
-            PatternFinalNames names = this.rules.Get(i).Pattern .Pattern .FinalNames;
+            PatternFinalNames? names = this.rules.Get(i).Pattern .Pattern .FinalNames;
             if (names == null)
             {
                 unnamedRules = Append(unnamedRules, i);
                 // Optimisation: a rule whose pattern names the parent of the nodes it matches
                 // ("/ubl:Invoice/cbc:Note/*", the unknown element checks of Schematron) is only tested for
                 // nodes with such a parent
-                List<XdmQName> parentNames = this.rules.Get(i).Pattern .Pattern .ParentNames;
+                List<XdmQName>? parentNames = this.rules.Get(i).Pattern .Pattern .ParentNames;
                 if (parentNames != null)
                 {
                     // The name list is distinct, so a rule is added once per name
@@ -227,7 +227,7 @@ public sealed class Mode
                 }
                 // Optimisation: a rule whose pattern cannot match a node of a kind (text(), "/") is not
                 // tested for such nodes; the walk of the built-in rules otherwise tests them on every node
-                HashSet<XdmNodeKind> kinds = this.rules.Get(i).Pattern .Pattern .NodeKinds;
+                HashSet<XdmNodeKind>? kinds = this.rules.Get(i).Pattern .Pattern .NodeKinds;
                 foreach (var kind in allKinds)
                     if (kinds == null || kinds.Contains(kind))
                         unnamedRulesByKind[(int)kind] = Append(unnamedRulesByKind[(int)kind], i);
@@ -303,11 +303,11 @@ public sealed class Mode
             return null;
         if (item is IXdmNode node)
         {
-            Dictionary<XdmQName, int[]> map = node.IsElement ? elementRules
+            Dictionary<XdmQName, int[]>? map = node.IsElement ? elementRules
                 : node.IsAttribute ? attributeRules : null;
             if (map != null)
             {
-                int[] ret = map.Get(node.Name);
+                int[]? ret = map.Get(node.Name!);
                 if (ret != null)
                     return ret;
             }
@@ -323,12 +323,12 @@ public sealed class Mode
     {
         if (this.unnamedRules == null)
             return null;
-        if (this.parentRules.IsEmpty || !(item is IXdmNode node))
+        if (this.parentRules!.IsEmpty || !(item is IXdmNode node))
             return NoRules;
-        IXdmNode parent = node.Parent;
+        IXdmNode? parent = node.Parent;
         if (parent == null || !parent.IsElement)
             return NoRules;
-        int[] ret = this.parentRules.Get(parent.Name);
+        int[]? ret = this.parentRules!.Get(parent.Name!);
         return ret != null ? ret : NoRules;
     }
 
@@ -361,12 +361,12 @@ public sealed class Mode
         if (!(item is IXdmNode node))
             return this.unnamedRules;
         XdmNodeKind kind = node.Kind;
-        Dictionary<XdmQName, int[]> map = kind == XdmNodeKind.Element ? elementCandidates
+        Dictionary<XdmQName, int[]>? map = kind == XdmNodeKind.Element ? elementCandidates
             : kind == XdmNodeKind.Attribute ? attributeCandidates
             : null;
         if (map != null)
         {
-            int[] ret = map.Get(node.Name);
+            int[]? ret = map.Get(node.Name!);
             if (ret != null)
                 return ret;
         }
@@ -409,11 +409,11 @@ public sealed class Mode
     {
         if (this.unnamedRules == null)
             return;
-        if (this.matchedKindMasks[rule] != 0)
+        if (this.matchedKindMasks![rule] != 0)
             node.SetAttribute("match", "by node kind, the pattern is not matched");
-        string elements = GetIndexNames(this.elementRules, rule);
-        string attributes = GetIndexNames(this.attributeRules, rule);
-        string parents = GetIndexNames(this.parentRules, rule);
+        string elements = GetIndexNames(this.elementRules!, rule);
+        string attributes = GetIndexNames(this.attributeRules!, rule);
+        string parents = GetIndexNames(this.parentRules!, rule);
         if (!elements.IsEmpty || !attributes.IsEmpty)
         {
             node.SetAttribute("index", "by name");

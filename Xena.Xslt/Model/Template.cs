@@ -23,8 +23,8 @@ public sealed class Template
     {}
 
     private readonly XslElement element;
-    private readonly CompiledPattern pattern;
-    private readonly XdmQName name;
+    private readonly CompiledPattern? pattern;
+    private readonly XdmQName? name;
     private readonly List<XdmQName> modes;
     private readonly bool allModes;
     private readonly double? priority;
@@ -32,7 +32,7 @@ public sealed class Template
     private readonly int importLo;
     private readonly List<VariableDef> @params = new();
     private readonly SeqType @as;
-    private ContextItemDecl contextItem;
+    private ContextItemDecl? contextItem;
     private SequenceConstructor body = SequenceConstructor.Empty;
 
     /// <summary>
@@ -50,7 +50,7 @@ public sealed class Template
         this.priority = priority;
         this.precedence = element.Precedence;
         this.importLo = element.ImportLo;
-        this.@as = @as;
+        this.@as = @as!;
     }
 
     /// <summary>Get the declaring element.</summary>

@@ -85,7 +85,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     {
         internal XdmSequence? Get(Accumulator acc, bool after)
         {
-            XdmSequence[] pair = Values.Get(acc);
+            XdmSequence[]? pair = Values.Get(acc);
             return pair == null ? null : pair[after ? 1 : 0];
         }
     }
@@ -125,9 +125,9 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static Rule CompileRule(CompileContext ctx, XslElement el)
     {
-        CompiledPattern match = ctx.Compiler .CompileCheckedPattern(ctx, el, el.GetAttr("match"));
+        CompiledPattern match = ctx.Compiler .CompileCheckedPattern(ctx, el, el.GetAttr("match")!);
         bool end = false;
-        string phase = el.GetAttr("phase");
+        string? phase = el.GetAttr("phase");
         if (phase != null)
         {
             string s = phase.JavaTrim();
@@ -138,10 +138,10 @@ public sealed class AccumulatorExtension : IXsltExtension
                     throw XsltException.At(el, "XTSE0020", "phase='" + phase + "' must be start or end");
         }
         CompileContext ruleCtx = ctx.WithVariable(VarValue);
-        XPathExpr select = ruleCtx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ruleCtx.CompileOptionalExpression(el, "select");
         if (select != null && HasContent(el))
             throw XsltException.At(el, "XTSE0010", "xsl:accumulator-rule has both a select attribute and content");
-        SequenceConstructor body = select == null ? ruleCtx.CompileContent(el) : null;
+        SequenceConstructor? body = select == null ? ruleCtx.CompileContent(el) : null;
         return new Rule(match, end, select, body, ruleCtx.GetVariableSlotOrThrow(VarValue));
     }
 
@@ -149,7 +149,7 @@ public sealed class AccumulatorExtension : IXsltExtension
 
     private static List<T> GetList<T>(CompiledStylesheet sheet, object key)
     {
-        List<T> ret = (List<T>)sheet.GetExtensionData(key);
+        List<T>? ret = (List<T>)sheet.GetExtensionData(key)!;
         if (ret == null)
         {
             ret = new();
@@ -167,12 +167,12 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static void CompileAccumulator(CompileContext ctx, XslElement el)
     {
-        XdmQName name = PackageModel.Qualify(el, ctx.ResolveQName(el, el.GetAttr("name"), false));
+        XdmQName name = PackageModel.Qualify(el, ctx.ResolveQName(el, el.GetAttr("name")!, false));
         XPathExpr initial = ctx.CompileRequiredExpression(el, "initial-value");
-        string asText = el.GetAttr("as");
-        SeqType @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
+        string? asText = el.GetAttr("as");
+        SeqType? @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
         bool streamableFlag = false;
-        string streamableText = el.GetAttr("streamable");
+        string? streamableText = el.GetAttr("streamable");
         if (streamableText != null)
         {
             if (!XsltNames.IsXsltBooleanLexical(streamableText))
@@ -191,7 +191,7 @@ public sealed class AccumulatorExtension : IXsltExtension
 
     private static HashSet<XdmQName>? ResolveSet(List<XdmQName> names)
     {
-        return names.Contains(null) ? null : new(names);
+        return names.Contains(null!) ? null : new(names);
     }
 
     /// <summary>
@@ -221,15 +221,15 @@ public sealed class AccumulatorExtension : IXsltExtension
         Dictionary<XdmQName, Accumulator> byName = new();
         foreach (var acc in decls)
         {
-            Accumulator prev = byName.Get(acc.Name);
+            Accumulator? prev = byName.Get(acc.Name);
             if (prev == null || prev.Element.Precedence < acc.Element.Precedence)
                 byName.Put(acc.Name, acc);
         }
         // XTSE3350: two declarations with the same name and the highest precedence
         foreach (var acc in decls)
         {
-            Accumulator best = byName.Get(acc.Name);
-            if (best != acc && best.Element.Precedence == acc.Element.Precedence)
+            Accumulator? best = byName.Get(acc.Name);
+            if (best != acc && best!.Element.Precedence == acc.Element.Precedence)
                 throw XsltException.At(best.Element, "XTSE3350", "Duplicate xsl:accumulator " +
                     acc.Name .EQName +
                     " with the same import precedence");
@@ -239,7 +239,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         Dictionary<Mode, List<XdmQName>> modeNames = new();
         foreach (var mode in sheet.Modes().Values)
         {
-            XslElement decl = mode.Declaration;
+            XslElement? decl = mode.Declaration;
             if (decl != null && decl.HasAttr("use-accumulators"))
                 modeNames.Put(mode, RegisterUseAccumulators(ctx, decl));
         }
@@ -250,7 +250,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         Dictionary<Mode, HashSet<XdmQName>> modes = new();
         foreach (var entry in modeNames.EntrySet())
         {
-            HashSet<XdmQName> set = ResolveSet(entry.Value);
+            HashSet<XdmQName>? set = ResolveSet(entry.Value);
             modes.Put(entry.Key, set == null ? new(byName.KeySet()) : set);
         }
         sheet.PutExtensionData(KeyModes, modes);
@@ -264,7 +264,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     public static List<XdmQName> ParseUseAccumulators(CompileContext ctx, XslElement el)
     {
         List<XdmQName> ret = new();
-        string s = el.GetAttr("use-accumulators");
+        string? s = el.GetAttr("use-accumulators");
         if (s != null)
         {
             string[] tokens = XsltNames.Tokenize(s);
@@ -273,7 +273,7 @@ public sealed class AccumulatorExtension : IXsltExtension
                 {
                     if (tokens.Length > 1)
                         throw XsltException.At(el, "XTSE3300", "#all must be used alone in use-accumulators");
-                    ret.Add(null);
+                    ret.Add(null!);
                 }
                 else
                 {
@@ -361,7 +361,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static XdmSequence ApplyRule(Accumulator acc, IXdmNode node, XdmSequence value, bool end, XsltContext @base)
     {
         XsltContext focus = @base.WithFocus(node, 1, 1);
-        Rule chosen = null;
+        Rule? chosen = null;
         foreach (var rule in acc.Rules)
             if (rule.End == end && rule.Match.Matches(node, focus))
                 chosen = rule;
@@ -374,7 +374,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         else
         {
             SequenceOutput @out = new SequenceOutput();
-            chosen.Body .Execute(ruleCtx, @out);
+            chosen.Body! .Execute(ruleCtx, @out);
             result = @out.Sequence;
         }
         return Coerce(acc, result, ruleCtx);
@@ -427,7 +427,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static List<Accumulator> GetApplicable(CompiledStylesheet sheet, HashSet<XdmQName>? names)
     {
         List<Accumulator> ret = new();
-        Dictionary<XdmQName, Accumulator> byName = (Dictionary<XdmQName, Accumulator>)sheet.GetExtensionData(KeyByName);
+        Dictionary<XdmQName, Accumulator>? byName = (Dictionary<XdmQName, Accumulator>)sheet.GetExtensionData(KeyByName)!;
         if (byName != null)
             foreach (var acc in AccumulatorExtension.GetList<Accumulator>(sheet, KeyDecls))
                 if (byName.Get(acc.Name) == acc && (names == null || names.Contains(acc.Name)))
@@ -439,14 +439,14 @@ public sealed class AccumulatorExtension : IXsltExtension
 
     private static HashSet<XdmQName> GetModeAccumulators(CompiledStylesheet sheet, Mode mode)
     {
-        Dictionary<Mode, HashSet<XdmQName>> modes = (Dictionary<Mode, HashSet<XdmQName>>)sheet.GetExtensionData(KeyModes);
-        HashSet<XdmQName> ret = modes == null ? null : modes.Get(mode);
+        Dictionary<Mode, HashSet<XdmQName>>? modes = (Dictionary<Mode, HashSet<XdmQName>>)sheet.GetExtensionData(KeyModes)!;
+        HashSet<XdmQName>? ret = modes == null ? null : modes.Get(mode);
         return ret == null ? new() : ret;
     }
 
     private static bool HasAccumulators(CompiledStylesheet sheet)
     {
-        object decls = sheet.GetExtensionData(KeyDecls);
+        object? decls = sheet.GetExtensionData(KeyDecls);
         return decls is List<object> list && list.IsNotEmpty;
     }
 
@@ -474,13 +474,13 @@ public sealed class AccumulatorExtension : IXsltExtension
                     stack.Push(new IXdmNode[] { c.GetChildAtIndex(i), o.GetChildAtIndex(i) });
         }
         // Ancestors (fn:snapshot copies them too)
-        IXdmNode ca = copy.Parent;
-        IXdmNode oa = original.Parent;
+        IXdmNode? ca = copy.Parent;
+        IXdmNode? oa = original.Parent;
         while (ca != null && oa != null && ca.Kind == oa.Kind)
         {
             origins.Put(ca, oa);
-            ca = ca.Parent;
-            oa = oa.Parent;
+            ca = ca.Parent!;
+            oa = oa.Parent!;
         }
     }
 
@@ -491,7 +491,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         // Bounded: a copy of a copy of a copy ...
         for (int i = 0; i < 64 && ret is IXdmNode cur; ++i)
         {
-            object origin = data.origins.Get(cur);
+            object? origin = data.origins.Get(cur);
             if (origin == null)
                 break;
             ret = origin;
@@ -502,7 +502,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// <summary>Record the copies made by fn:copy-of or fn:snapshot.</summary>
     private static void RecordCopies(DynamicContext dyn, XdmSequence input, XdmSequence result)
     {
-        XsltContext ctx = XsltContext.Of(dyn);
+        XsltContext? ctx = XsltContext.Of(dyn);
         if (ctx == null || !HasAccumulators(ctx.Engine .Stylesheet) || input.Count != result.Count)
             return;
         for (int i = 0; i < input.Count; ++i)
@@ -519,7 +519,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static void WrapCopyFunction(FunctionLibrary lib, string localName, int arity)
     {
-        FunctionLibrary.FunctionDef def = lib.GetFunction(new XdmQName(XdmConstants.NsFn, localName), arity);
+        FunctionLibrary.FunctionDef? def = lib.GetFunction(new XdmQName(XdmConstants.NsFn, localName), arity);
         if (def == null)
             return;
         XPathFunction impl = def.Impl;
@@ -545,27 +545,27 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static IInstruction CompileCopyOf(InstructionCompiler core, CompileContext ctx, XslElement el)
     {
-        string copyAccumulators = el.GetAttr("copy-accumulators");
+        string? copyAccumulators = el.GetAttr("copy-accumulators");
         if (copyAccumulators == null || !XsltNames.IsXsltTrue(copyAccumulators))
-            return core(ctx, el);
+            return core(ctx, el)!;
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         bool copyNamespaces = !el.HasAttr("copy-namespaces") ||
             XsltNames.IsXsltTrue(el.GetAttr("copy-namespaces"));
-        string staticBase = el.StaticBaseUri;
+        string? staticBase = el.StaticBaseUri;
         // Schema-aware: validation as in the core xsl:copy-of
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.CopyOf);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.CopyOf);
         bool keepAnnotations = validation != null && !validation.IsStrip;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             foreach (var item in select.Evaluate(rtCtx))
                 if (item is IXdmNode node)
                 {
-                    if (keepAnnotations && validation.IsPreserve)
+                    if (keepAnnotations && validation!.IsPreserve)
                         ValidationRequest.CheckPreserveCopy(node, copyNamespaces);
                     IXdmNode copy = NodeCopier.CopyDeep(node, copyNamespaces, keepAnnotations);
                     if (copy.IsElement && copy.BaseUri == null)
                         copy.BaseUri = staticBase;
                     if (keepAnnotations)
-                        validation.Apply(copy);
+                        validation!.Apply(copy);
                     RecordCopy(rtCtx.Engine, copy, node);
                     rtOut.AppendNew(copy);
                 }
@@ -594,7 +594,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         if (colon < 0)
             return new XdmQName(s);
         string prefix = s[0..colon];
-        string uri = dyn.StaticContext .GetNamespaceUri(prefix);
+        string? uri = dyn.StaticContext .GetNamespaceUri(prefix);
         if (uri == null)
             throw new XPathException("XTDE3340", "The prefix of the accumulator name '" + name + "' is not bound");
         return new XdmQName(uri, s[(colon + 1)..], prefix);
@@ -604,7 +604,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static Mode? GetInitialMode(Engine engine)
     {
         CompiledStylesheet sheet = engine.Stylesheet;
-        XdmQName name = engine.Request .InitialMode;
+        XdmQName? name = engine.Request .InitialMode;
         if (name == null || (!name.HasNamespace && "#default".Equals(name.LocalName)))
             return sheet.GetMode(sheet.DefaultModeName);
         if (!name.HasNamespace && "#unnamed".Equals(name.LocalName))
@@ -617,7 +617,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         XsltTransformRequest request = engine.Request;
         if (request.InitialTemplate != null)
             return false;
-        XdmSequence selection = request.InitialMatchSelection;
+        XdmSequence? selection = request.InitialMatchSelection;
         if (selection != null)
         {
             foreach (var item in selection)
@@ -655,19 +655,19 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static XdmSequence Lookup(DynamicContext dyn, string nameText, bool after)
     {
-        XsltContext ctx = XsltContext.Of(dyn);
+        XsltContext? ctx = XsltContext.Of(dyn);
         if (ctx == null)
             throw new XPathException("XTDE3340", "There is no accumulator named '" + nameText + "'");
         CompiledStylesheet sheet = ctx.Engine .Stylesheet;
         XdmQName name = ResolveName(dyn, nameText);
         // Accumulators are local to a package
         if (sheet.IsMultiPackage)
-            name = sheet.Packages .QualifyForScope(dyn.StaticContext .FunctionLibrary, name);
-        Dictionary<XdmQName, Accumulator> byName = (Dictionary<XdmQName, Accumulator>)sheet.GetExtensionData(KeyByName);
-        Accumulator acc = byName == null ? null : byName.Get(name);
+            name = sheet.Packages! .QualifyForScope(dyn.StaticContext .FunctionLibrary, name);
+        Dictionary<XdmQName, Accumulator>? byName = (Dictionary<XdmQName, Accumulator>)sheet.GetExtensionData(KeyByName)!;
+        Accumulator? acc = byName == null ? null : byName.Get(name);
         if (acc == null)
             throw new XPathException("XTDE3340", "There is no accumulator named '" + nameText + "'");
-        IXdmItem item = ctx.ContextItem;
+        IXdmItem? item = ctx.ContextItem;
         // XSLT 3.0 section 18.2.4; also the case of a focus saved in a function
         // item over a streamed node, which is saved absent (section 10.3.6)
         if (item == null)
@@ -678,14 +678,14 @@ public sealed class AccumulatorExtension : IXsltExtension
             throw new XPathException("XTTE3360", "accumulator-" +
                 (after ? "after" : "before") +
                 "() requires a context node other than an attribute or namespace node");
-        Dictionary<Mode, HashSet<XdmQName>> modes = (Dictionary<Mode, HashSet<XdmQName>>)sheet.GetExtensionData(KeyModes);
+        Dictionary<Mode, HashSet<XdmQName>>? modes = (Dictionary<Mode, HashSet<XdmQName>>)sheet.GetExtensionData(KeyModes)!;
         RunData data = GetRunData(ctx.Engine);
         object originEntry = OriginOf(data, node);
-        FrozenValues frozen = originEntry is FrozenValues fv ? fv : null;
+        FrozenValues? frozen = originEntry is FrozenValues fv ? fv : null;
         // null: only the values frozen in a copy are known
-        IXdmNode origin = frozen != null ? frozen.Live : (IXdmNode)originEntry;
-        IXdmNode root = frozen != null ? frozen.Root : origin.Root;
-        TreeRestriction restriction = data.restrictions.Get(root);
+        IXdmNode? origin = frozen != null ? frozen.Live : (IXdmNode)originEntry;
+        IXdmNode root = frozen != null ? frozen.Root : origin!.Root;
+        TreeRestriction? restriction = data.restrictions.Get(root);
         if (restriction != null)
         {
             if (restriction.Names != null && !restriction.Names.Contains(name))
@@ -702,7 +702,7 @@ public sealed class AccumulatorExtension : IXsltExtension
                 // initial mode apply (XSLT 3.0 section 18.2.2), none if it does not say
                 if (IsInitialMatchTree(ctx.Engine, root))
                 {
-                    HashSet<XdmQName> allowed = modes.Get(GetInitialMode(ctx.Engine));
+                    HashSet<XdmQName>? allowed = modes.Get(GetInitialMode(ctx.Engine)!);
                     if (allowed == null || !allowed.Contains(name))
                         throw new XPathException("XTDE3362", "The accumulator " +
                             name.EQName +
@@ -711,12 +711,12 @@ public sealed class AccumulatorExtension : IXsltExtension
             }
         if (frozen != null)
         {
-            XdmSequence frozenValue = frozen.Get(acc, after);
+            XdmSequence? frozenValue = frozen.Get(acc, after);
             if (frozenValue != null)
                 return frozenValue;
         }
         Dictionary<IXdmNode, TreeValues> trees = data.values.ComputeIfAbsent(acc, k => new());
-        TreeValues values = trees.Get(root);
+        TreeValues? values = trees.Get(root);
         if (values == null)
         {
             values = new TreeValues();
@@ -732,7 +732,7 @@ public sealed class AccumulatorExtension : IXsltExtension
                 throw;
             }
         }
-        XdmSequence ret = origin == null ? null : (after ? values.after : values.before).Get(origin);
+        XdmSequence? ret = origin == null ? null : (after ? values.after : values.before).Get(origin);
         if (ret == null)
         {
             if (!values.done)
@@ -761,7 +761,7 @@ public sealed class AccumulatorExtension : IXsltExtension
             WrapCopyFunction(lib, "snapshot", 0);
             WrapCopyFunction(lib, "snapshot", 1);
         });
-        InstructionCompiler coreCopyOf = registry.GetInstructionCompiler("copy-of");
+        InstructionCompiler? coreCopyOf = registry.GetInstructionCompiler("copy-of");
         if (coreCopyOf != null)
             registry.ReplaceInstruction("copy-of", (ctx, el) => CompileCopyOf(coreCopyOf, ctx, el));
         registry.RegisterCompileFinisher(AccumulatorExtension.Finish);

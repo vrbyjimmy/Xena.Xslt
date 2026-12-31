@@ -18,8 +18,8 @@ public sealed class KeyDefinition
     private readonly XslElement element;
     private readonly XdmQName name;
     private readonly CompiledPattern match;
-    private readonly XPathExpr use;
-    private readonly SequenceConstructor body;
+    private readonly XPathExpr? use;
+    private readonly SequenceConstructor? body;
     private readonly bool composite;
     private readonly string collation;
     private readonly bool xslt10;

@@ -26,9 +26,9 @@ public sealed class XPathExpr
     private readonly AbstractCompiledExpr compiled;
     private readonly StaticContext staticContext;
     private readonly XslElement element;
-    private readonly XdmQName attributeName;
+    private readonly XdmQName? attributeName;
     // The description for the trace listener, created when first traced
-    private volatile XsltTraceExpression traceExpression;
+    private volatile XsltTraceExpression? traceExpression;
 
     /// <summary>Create an expression and compile it for evaluation with its static context.</summary>
     public XPathExpr(string source, IExpr expr, StaticContext staticContext, XslElement element, XdmQName? attributeName)
@@ -62,7 +62,7 @@ public sealed class XPathExpr
     /// </summary>
     private XsltTraceExpression GetTraceExpression()
     {
-        XsltTraceExpression ret = this.traceExpression;
+        XsltTraceExpression? ret = this.traceExpression;
         if (ret == null)
         {
             ret = new XsltTraceExpression(this.element.Name, this.attributeName, this.source, this.element.Module .Uri, this.element.Line, this.element.Column);
@@ -106,7 +106,7 @@ public sealed class XPathExpr
     /// </summary>
     public XdmSequence Evaluate(XsltContext ctx)
     {
-        IXsltTraceListener trace = ctx.Engine .ExpressionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine .ExpressionTraceListener;
         if (trace != null)
             return EvaluateTraced(ctx, trace);
         return XPathEvaluator.Evaluate(this.compiled, ctx.GetDynamicContextFor(this.staticContext));
@@ -139,7 +139,7 @@ public sealed class XPathExpr
     /// </summary>
     public bool EvaluateBoolean(XsltContext ctx)
     {
-        IXsltTraceListener trace = ctx.Engine .ExpressionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine .ExpressionTraceListener;
         if (trace != null)
             return EvaluateBooleanTraced(ctx, trace);
         return XPathEvaluator.EvaluateEffectiveBooleanValue(this.compiled, ctx.GetDynamicContextFor(this.staticContext));

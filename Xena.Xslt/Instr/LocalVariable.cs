@@ -30,7 +30,7 @@ public sealed class LocalVariable : IBindingInstruction
         private readonly LocalVariable owner;
         // The context of the declaration; set right after binding, released after
         // the evaluation
-        internal XsltContext ctx;
+        internal XsltContext? ctx;
 
         internal LazyValue(LocalVariable owner)
         {
@@ -40,7 +40,7 @@ public sealed class LocalVariable : IBindingInstruction
 
         protected override XdmSequence Compute(VariableFrame holder)
         {
-            XsltContext ctx = this.ctx.WithFrame(holder);
+            XsltContext? ctx = this.ctx!.WithFrame(holder);
             try
             {
                 if (this.owner.invariant)
@@ -75,23 +75,23 @@ public sealed class LocalVariable : IBindingInstruction
     /// <summary>The value of an invariant variable in one run (run data of the engine).</summary>
     private sealed class InvariantValue
     {
-        internal XdmSequence value;
+        internal XdmSequence? value;
     }
 
     private readonly VariableDef def;
     private readonly VariableSlot slot;
     // Set while compiling: the expressions of the value (null if the value is not of the kind that
     // can be invariant) and whether the value is the same everywhere in a transformation
-    private List<XPathExpr> valueExpressions;
+    private List<XPathExpr>? valueExpressions;
     private bool invariant;
     // Set while compiling: whether the value depends on nothing of the transformation
     private bool runIndependent;
     // The value of a run-independent variable, shared by all runs of the stylesheet (an immutable
     // value, written by whichever run computes it first); null before
-    private volatile RunIndependentValue runIndependentValue;
+    private volatile RunIndependentValue? runIndependentValue;
     // The value of a variable whose select is a literal (no "as", or one the literal matches without
     // conversion, and no content), the same object for every binding; null otherwise
-    private readonly XdmSequence constant;
+    private readonly XdmSequence? constant;
 
 
     private static XdmSequence? GetConstant(VariableDef def)
@@ -129,11 +129,11 @@ public sealed class LocalVariable : IBindingInstruction
         // transformation); the run-wide settings are read from the pattern context, which is never
         // created anew
         DynamicContext runCtx = ctx.Engine .PatternContext;
-        RunIndependentValue kept = this.runIndependentValue;
+        RunIndependentValue? kept = this.runIndependentValue;
         if (kept != null && kept.IsValidFor(runCtx))
             return kept.Value;
         XdmSequence ret = this.def.Evaluate(ctx);
-        RunIndependentValue @new = RunIndependentValue.CreateIfShareable(ret, runCtx);
+        RunIndependentValue? @new = RunIndependentValue.CreateIfShareable(ret, runCtx);
         if (@new != null)
             this.runIndependentValue = @new;
         return ret;
@@ -145,7 +145,7 @@ public sealed class LocalVariable : IBindingInstruction
     /// </summary>
     public void SetValueExpressions(List<XPathExpr>? exprs)
     {
-        this.valueExpressions = exprs;
+        this.valueExpressions = exprs!;
     }
 
 

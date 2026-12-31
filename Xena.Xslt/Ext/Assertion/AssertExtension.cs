@@ -87,9 +87,9 @@ public sealed class AssertExtension : IXsltExtension
     private static IInstruction CompileAssert(CompileContext ctx, XslElement el)
     {
         XPathExpr test = ctx.CompileRequiredExpression(el, "test");
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         SequenceConstructor body = ctx.CompileContent(el);
-        Avt errorCode = ctx.CompileOptionalAvt(el, "error-code");
+        Avt? errorCode = ctx.CompileOptionalAvt(el, "error-code");
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             bool passed;
             try
@@ -115,7 +115,7 @@ public sealed class AssertExtension : IXsltExtension
                 if (errorCode != null)
                 {
                     string s = XsltNames.TrimXmlWhitespace(errorCode.Evaluate(rtCtx));
-                    XdmQName resolved = XsltNames.IsEQName(s) ? el.ResolveQName(s, false) : null;
+                    XdmQName? resolved = XsltNames.IsEQName(s) ? el.ResolveQName(s, false) : null;
                     if (resolved != null)
                         code = resolved;
                 }

@@ -61,13 +61,13 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileValueOf(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
-        Avt sep = ctx.CompileOptionalAvt(el, "separator");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
+        Avt? sep = ctx.CompileOptionalAvt(el, "separator");
         bool doe = XsltNames.IsXsltTrue(el.GetAttr("disable-output-escaping"));
         bool firstItemOnly = select != null && sep == null && ctx.IsXslt10Behaviour(el);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
-            string value = firstItemOnly ? SimpleContent.GetFirstItemString(select.Evaluate(rtCtx))
+            string value = firstItemOnly ? SimpleContent.GetFirstItemString(select!.Evaluate(rtCtx))
                                                                                       : EvaluateValue(rtCtx, select, body, sep, false);
             IXdmNode text = IXdmNode.CreateText(value);
             if (doe)
@@ -100,7 +100,7 @@ public sealed class NodeInstructions
                         text.DisableOutputEscaping = true;
                     rtOut.AppendNew(text);
                 });
-            return new LiteralText(el, avt.ConstantValue, doe);
+            return new LiteralText(el, avt.ConstantValue!, doe);
         }
         return new LiteralText(el, textText, doe);
     }
@@ -138,7 +138,7 @@ public sealed class NodeInstructions
             throw new XPathException(nameCode, "'" + nameText + "' is not a valid " + (element ? "element" : "attribute") + " name");
         string prefix = "";
         string local = nameText;
-        string uri = null;
+        string? uri = null;
         if (nameText.StartsWith("Q{", StringComparison.Ordinal))
         {
             int n = nameText.IndexOf('}');
@@ -171,10 +171,10 @@ public sealed class NodeInstructions
                 if (!element && prefix.IsEmpty && "xmlns".Equals(local))
                     throw new XPathException("XTDE0855", "An attribute cannot be named xmlns");
                 if (prefix.IsEmpty)
-                    uri = element && el.LookupNamespaceUri("") != null ? el.LookupNamespaceUri("") : "";
+                    uri = element && el.LookupNamespaceUri("") != null ? el.LookupNamespaceUri("") : ""!;
                 else
                 {
-                    uri = "xml".Equals(prefix) ? XdmConstants.NsXml : el.LookupNamespaceUri(prefix);
+                    uri = "xml".Equals(prefix) ? XdmConstants.NsXml : el.LookupNamespaceUri(prefix)!;
                     if (uri == null)
                         throw new XPathException(element ? "XTDE0830" : "XTDE0860", "The prefix '" + prefix + "' is not bound");
                 }
@@ -187,7 +187,7 @@ public sealed class NodeInstructions
             prefix = "xml";
         if (NsXmlns.Equals(uri))
             throw new XPathException(element ? "XTDE0835" : "XTDE0865", "The namespace '" + uri + "' is reserved");
-        return new XdmQName(uri, local, prefix);
+        return new XdmQName(uri!, local, prefix);
     }
 
     /// <summary>
@@ -202,12 +202,12 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileElement(CompileContext ctx, XslElement el)
     {
-        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name"));
-        Avt @namespace = ctx.CompileOptionalAvt(el, "namespace");
+        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name")!);
+        Avt? @namespace = ctx.CompileOptionalAvt(el, "namespace");
         List<XdmQName> sets = CoreInstructions.GetUseAttributeSets(ctx, el, false);
         SequenceConstructor body = ctx.CompileContent(el);
         bool noInherit = el.HasAttr("inherit-namespaces") && !XsltNames.IsXsltTrue(el.GetAttr("inherit-namespaces"));
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Element);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Element);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XdmQName qName = ComputeName(rtCtx, el, name, @namespace, true);
             IXdmNode element = IXdmNode.CreateElement(qName);
@@ -232,12 +232,12 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileAttribute(CompileContext ctx, XslElement el)
     {
-        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name"));
-        Avt @namespace = ctx.CompileOptionalAvt(el, "namespace");
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
-        Avt sep = ctx.CompileOptionalAvt(el, "separator");
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Attribute);
+        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name")!);
+        Avt? @namespace = ctx.CompileOptionalAvt(el, "namespace");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
+        Avt? sep = ctx.CompileOptionalAvt(el, "separator");
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Attribute);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XdmQName qName = ComputeName(rtCtx, el, name, @namespace, false);
             string value = EvaluateValue(rtCtx, select, body, sep, false);
@@ -256,8 +256,8 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileComment(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string s = EvaluateValue(rtCtx, select, body, null, true);
             while (s.Contains("--"))
@@ -278,9 +278,9 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileProcessingInstruction(CompileContext ctx, XslElement el)
     {
-        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name"));
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name")!);
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string nameText = XsltNames.TrimXmlWhitespace(name.Evaluate(rtCtx));
             if (!XsltNames.IsNCName(nameText) || "xml".Equals(nameText, StringComparison.OrdinalIgnoreCase))
@@ -307,9 +307,9 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileNamespace(CompileContext ctx, XslElement el)
     {
-        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name"));
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        Avt name = ctx.CompileAvt(el, "name", el.GetAttr("name")!);
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string prefix = XsltNames.TrimXmlWhitespace(name.Evaluate(rtCtx));
             if ((!prefix.IsEmpty && !XsltNames.IsNCName(prefix)) || "xmlns".Equals(prefix))
@@ -333,8 +333,8 @@ public sealed class NodeInstructions
     private static IInstruction CompileDocument(CompileContext ctx, XslElement el)
     {
         SequenceConstructor body = ctx.CompileContent(el);
-        string @base = el.StaticBaseUri;
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Document);
+        string? @base = el.StaticBaseUri;
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Document);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             IXdmNode doc = IXdmNode.CreateDocument();
             if (@base != null)
@@ -372,15 +372,15 @@ public sealed class NodeInstructions
     /// </summary>
     private static IInstruction CompileCopy(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         bool copyNamespaces = !el.HasAttr("copy-namespaces") || XsltNames.IsXsltTrue(el.GetAttr("copy-namespaces"));
         List<XdmQName> sets = CoreInstructions.GetUseAttributeSets(ctx, el, false);
         SequenceConstructor body = ctx.CompileContent(el);
         bool noInherit = el.HasAttr("inherit-namespaces") && !XsltNames.IsXsltTrue(el.GetAttr("inherit-namespaces"));
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Copy);
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.Copy);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XsltContext ctx2 = rtCtx;
-            IXdmItem item;
+            IXdmItem? item;
             if (select != null)
             {
                 XdmSequence seq = select.Evaluate(rtCtx);
@@ -406,7 +406,7 @@ public sealed class NodeInstructions
             {
                 case XdmNodeKind.Document:
                 {
-                    IXsltOutput docOut = rtOut.DocumentContentOutput;
+                    IXsltOutput? docOut = rtOut.DocumentContentOutput;
                     if (docOut != null)
                         body.Execute(ctx2, docOut);
                     else
@@ -414,7 +414,7 @@ public sealed class NodeInstructions
                         IXdmNode doc = IXdmNode.CreateDocument();
                         NodeCopier.CopyUnparsedEntities(node, doc);
                         // The copy keeps the base URI of the original (base-uri-053)
-                        string docBase = FnAccessor.GetBaseUri(node);
+                        string? docBase = FnAccessor.GetBaseUri(node);
                         if (docBase != null)
                             doc.BaseUri = docBase;
                         body.Execute(ctx2, new ContentOutput(doc));
@@ -473,8 +473,8 @@ public sealed class NodeInstructions
     {
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
         bool copyNamespaces = !el.HasAttr("copy-namespaces") || XsltNames.IsXsltTrue(el.GetAttr("copy-namespaces"));
-        string staticBase = el.StaticBaseUri;
-        ValidationRequest validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.CopyOf);
+        string? staticBase = el.StaticBaseUri;
+        ValidationRequest? validation = ValidationRequest.Compile(ctx, el, ValidationRequest.Kind.CopyOf);
         // Schema-aware: copies keep their annotations (and schema ID properties)
         // until the request is applied; strip keeps the ID properties
         bool keepAnnotations = validation != null;
@@ -482,13 +482,13 @@ public sealed class NodeInstructions
             foreach (var item in select.Evaluate(rtCtx))
                 if (item is IXdmNode node)
                 {
-                    if (keepAnnotations && validation.IsPreserve)
+                    if (keepAnnotations && validation!.IsPreserve)
                         ValidationRequest.CheckPreserveCopy(node, copyNamespaces);
                     IXdmNode copy = NodeCopier.CopyDeep(node, copyNamespaces, keepAnnotations);
                     if (copy.IsElement && copy.BaseUri == null)
                         copy.BaseUri = staticBase;
                     if (keepAnnotations)
-                        validation.Apply(copy);
+                        validation!.Apply(copy);
                     rtOut.AppendNew(copy);
                 }
                 else

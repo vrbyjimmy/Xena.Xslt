@@ -17,7 +17,7 @@ namespace Xena.Xslt.Instr;
 /// </summary>
 public sealed class ConditionalContent : IInstruction
 {
-    private readonly AbstractXslNode location;
+    private readonly AbstractXslNode? location;
     private readonly IInstruction[] parts;
 
     /// <summary>
@@ -36,7 +36,7 @@ public sealed class ConditionalContent : IInstruction
         if (item is IXdmNode node)
         {
             if (node.IsText)
-                return node.Value .IsEmpty;
+                return node.Value! .IsEmpty;
             if (node.IsDocument)
                 return node.ChildCount == 0;
             return false;
@@ -77,7 +77,7 @@ public sealed class ConditionalContent : IInstruction
         List<XsltContext> contexts = new();
         bool empty = true;
         XsltContext cur = ctx;
-        IXsltTraceListener trace = ctx.Engine .InstructionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine .InstructionTraceListener;
         foreach (var part in this.parts)
         {
             ctx.Engine .Step();
@@ -86,9 +86,9 @@ public sealed class ConditionalContent : IInstruction
             contexts.Add(cur);
             // xsl:on-empty and xsl:on-non-empty are traced where they run
             bool traced = trace != null && !(part is OnEmptyInstruction);
-            XsltTraceInstruction info = traced ? SequenceConstructor.GetTraceInstruction(part, this.location) : null;
+            XsltTraceInstruction? info = traced ? SequenceConstructor.GetTraceInstruction(part, this.location) : null;
             if (info != null)
-                trace.OnInstructionEnter(info);
+                trace!.OnInstructionEnter(info);
             try
             {
                 if (part is IBindingInstruction binding)
@@ -109,7 +109,7 @@ public sealed class ConditionalContent : IInstruction
             finally
             {
                 if (info != null)
-                    trace.OnInstructionLeave(info);
+                    trace!.OnInstructionLeave(info);
             }
         }
         for (int i = 0; i < this.parts.Length; ++i)
@@ -121,10 +121,10 @@ public sealed class ConditionalContent : IInstruction
                 // scope at its position
                 if (marker.IsOnNonEmpty != empty)
                 {
-                    XsltTraceInstruction info = trace != null ? SequenceConstructor.GetTraceInstruction(marker, this.location)
+                    XsltTraceInstruction? info = trace != null ? SequenceConstructor.GetTraceInstruction(marker, this.location)
                                                                                                                         : null;
                     if (info != null)
-                        trace.OnInstructionEnter(info);
+                        trace!.OnInstructionEnter(info);
                     try
                     {
                         marker.Execute(contexts.Get(i), @out);
@@ -136,7 +136,7 @@ public sealed class ConditionalContent : IInstruction
                     finally
                     {
                         if (info != null)
-                            trace.OnInstructionLeave(info);
+                            trace!.OnInstructionLeave(info);
                     }
                 }
             }

@@ -55,7 +55,7 @@ public sealed class ControlInstructions
     {
         List<XPathExpr> tests = new();
         List<SequenceConstructor> bodies = new();
-        SequenceConstructor otherwise = null;
+        SequenceConstructor? otherwise = null;
         foreach (var child in el.ElementChildren)
             if (child.IsXsl("when"))
             {
@@ -65,7 +65,7 @@ public sealed class ControlInstructions
             else
                 if (child.IsXsl("otherwise"))
                     otherwise = ctx.CompileContent(child);
-        SequenceConstructor finalOtherwise = otherwise;
+        SequenceConstructor? finalOtherwise = otherwise;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             for (int i = 0; i < tests.Count; ++i)
             {
@@ -158,7 +158,7 @@ public sealed class ControlInstructions
     /// <summary>Resolve the mode attribute of xsl:apply-templates.</summary>
     private static Mode? ResolveApplyMode(CompileContext ctx, XslElement el)
     {
-        string mode = el.GetAttr("mode");
+        string? mode = el.GetAttr("mode");
         XdmQName name;
         if (mode == null)
             name = StylesheetCompiler.GetDefaultMode(el);
@@ -181,7 +181,7 @@ public sealed class ControlInstructions
     /// <summary>Get the current mode of the context.</summary>
     public static Mode GetCurrentMode(XsltContext ctx)
     {
-        Mode ret = ctx.State .CurrentMode;
+        Mode ret = ctx.State .CurrentMode!;
         if (ret != null)
             return ret;
         var sheet = ctx.Engine .Stylesheet;
@@ -205,9 +205,9 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileApplyTemplates(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = el.HasAttr("select") ? ctx.CompileExpression(el, "select", el.GetAttr("select"))
+        XPathExpr select = el.HasAttr("select") ? ctx.CompileExpression(el, "select", el.GetAttr("select")!)
                                                                                                         : ctx.CompileExpression(el, "select", "child::node()");
-        Mode mode = ResolveApplyMode(ctx, el);
+        Mode mode = ResolveApplyMode(ctx, el)!;
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
         List<VariableDef> @params = ctx.CompileWithParams(el);
         bool defaultSelect = !el.HasAttr("select");
@@ -237,7 +237,7 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileCallTemplate(CompileContext ctx, XslElement el)
     {
-        XdmQName name = ctx.Compiler .MapOriginalName(el, ctx.ResolveQName(el, el.GetAttr("name"), false));
+        XdmQName name = ctx.Compiler .MapOriginalName(el, ctx.ResolveQName(el, el.GetAttr("name")!, false));
         List<VariableDef> @params = ctx.CompileWithParams(el);
         List<XdmQName> nonTunnel = new();
         foreach (var param in @params)
@@ -246,7 +246,7 @@ public sealed class ControlInstructions
         ctx.Compiler .RegisterCallTemplate(el, name, nonTunnel);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             Engine engine = rtCtx.Engine;
-            Template template = engine.Stylesheet .GetNamedTemplate(name);
+            Template? template = engine.Stylesheet .GetNamedTemplate(name);
             if (template == null)
                 throw new XPathException("XTSE0650", "No template named " + name.EQName);
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
@@ -277,7 +277,7 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileSequence(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         if (select != null)
         {
             if (select.Expression is IExpr.ContextItemExpr)
@@ -309,18 +309,18 @@ public sealed class ControlInstructions
     private static IInstruction CompileAnalyzeString(CompileContext ctx, XslElement el)
     {
         XPathExpr select = ctx.CompileRequiredExpression(el, "select");
-        Avt regex = ctx.CompileAvt(el, "regex", el.GetAttr("regex"));
-        Avt flags = ctx.CompileOptionalAvt(el, "flags");
-        SequenceConstructor matching = null;
-        SequenceConstructor nonMatching = null;
+        Avt regex = ctx.CompileAvt(el, "regex", el.GetAttr("regex")!);
+        Avt? flags = ctx.CompileOptionalAvt(el, "flags");
+        SequenceConstructor? matching = null;
+        SequenceConstructor? nonMatching = null;
         foreach (var child in el.ElementChildren)
             if (child.IsXsl("matching-substring"))
                 matching = ctx.CompileContent(child);
             else
                 if (child.IsXsl("non-matching-substring"))
                     nonMatching = ctx.CompileContent(child);
-        SequenceConstructor finalMatching = matching;
-        SequenceConstructor finalNonMatching = nonMatching;
+        SequenceConstructor? finalMatching = matching;
+        SequenceConstructor? finalNonMatching = nonMatching;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XdmSequence input = Atomizer.Atomize(select.Evaluate(rtCtx));
             if (input.Count > 1)
@@ -341,7 +341,7 @@ public sealed class ControlInstructions
             }
             // Collect the parts first: position and size refer to all of them
             List<string> texts = new();
-            List<string[]> groups = new();
+            List<string[]?> groups = new();
             Matcher matcher = compiled.Matcher(rtCtx.DynamicContext, inputText);
             int last = 0;
             int from = 0;
@@ -355,7 +355,7 @@ public sealed class ControlInstructions
                     groups.Add(null);
                 }
                 string[] matchGroups = new string[groupCount + 1];
-                matchGroups[0] = matcher.Group();
+                matchGroups[0] = matcher.Group()!;
                 for (int g = 1; g <= groupCount; ++g)
                     matchGroups[g] = matcher.Group(compiled.GetNetGroup(g)) ?? "";
                 texts.Add(matchGroups[0]);
@@ -382,8 +382,8 @@ public sealed class ControlInstructions
             XsltState state = rtCtx.State .WithCurrentRule(null, rtCtx.State .CurrentMode);
             for (int i = 0; i < size; ++i)
             {
-                string[] matchGroups = groups.Get(i);
-                SequenceConstructor body = matchGroups != null ? finalMatching : finalNonMatching;
+                string[]? matchGroups = groups.Get(i);
+                SequenceConstructor? body = matchGroups != null ? finalMatching : finalNonMatching;
                 if (body == null)
                     continue;
                 XsltContext partCtx = rtCtx.WithState(state.WithRegexGroups(matchGroups))
@@ -400,9 +400,9 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompilePerformSort(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         List<SortKeyDef> sorts = ctx.CompileSortKeys(el);
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             XdmSequence items;
             if (select != null)
@@ -410,7 +410,7 @@ public sealed class ControlInstructions
             else
             {
                 SequenceOutput @out = new SequenceOutput();
-                body.Execute(rtCtx, @out);
+                body!.Execute(rtCtx, @out);
                 items = @out.Sequence;
             }
             rtOut.AppendAll(SortKeyDef.Sort(sorts, items, rtCtx));
@@ -446,7 +446,7 @@ public sealed class ControlInstructions
             if (item is IXdmNode node)
             {
                 if (node.IsAttribute)
-                    sb.Append(node.Name .LexicalName).Append("=\"").Append(node.Value).Append('"');
+                    sb.Append(node.Name! .LexicalName).Append("=\"").Append(node.Value).Append('"');
                 else
                     if (node.Kind == XdmNodeKind.Namespace)
                         sb.Append(node.Value);
@@ -483,10 +483,10 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileMessage(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
         SequenceConstructor body = ctx.CompileContent(el);
-        Avt terminate = ctx.CompileOptionalAvt(el, "terminate");
-        Avt errorCode = ctx.CompileOptionalAvt(el, "error-code");
+        Avt? terminate = ctx.CompileOptionalAvt(el, "terminate");
+        Avt? errorCode = ctx.CompileOptionalAvt(el, "error-code");
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             // The message is the sequence of the select value and the content; a
             // dynamic error in it does not end the transformation
@@ -507,7 +507,7 @@ public sealed class ControlInstructions
                 message = "Error in xsl:message: " + ex.Message;
             }
             bool terminateFlag = false;
-            XdmQName code = null;
+            XdmQName? code = null;
             try
             {
                 if (terminate != null)
@@ -525,7 +525,7 @@ public sealed class ControlInstructions
                         string s = XsltNames.TrimXmlWhitespace(errorCode.Evaluate(rtCtx));
                         // XSLT 3.0 section 23.1: an effective value that is not a valid
                         // EQName gives the default code XTMM9000
-                        XdmQName resolved = el.ResolveQName(s, false);
+                        XdmQName? resolved = el.ResolveQName(s, false);
                         if (resolved != null)
                             code = resolved;
                     }
@@ -540,7 +540,7 @@ public sealed class ControlInstructions
             }
             rtCtx.Engine .AddMessage(XsltMessageKind.Message, message, value, code, el);
             if (terminateFlag)
-                throw new XPathException(code, message, value);
+                throw new XPathException(code!, message, value);
         });
     }
 
@@ -568,7 +568,7 @@ public sealed class ControlInstructions
                 for (int i = 0; i < node.ChildCount; ++i)
                 {
                     IXdmNode child = node.GetChildAtIndex(i);
-                    if (!child.IsText || !child.Value .IsEmpty)
+                    if (!child.IsText || !child.Value! .IsEmpty)
                         return true;
                 }
                 return false;
@@ -576,7 +576,7 @@ public sealed class ControlInstructions
             // A zero-length namespace node stays, so that it raises its error
             if (node.Kind == XdmNodeKind.Namespace)
                 return true;
-            return !node.Value .IsEmpty;
+            return !node.Value! .IsEmpty;
         }
         if (item is XdmMap map)
             return !map.IsEmpty;
@@ -617,8 +617,8 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileOnEmpty(CompileContext ctx, XslElement el, bool onNonEmpty)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? ctx.CompileContent(el) : null;
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? ctx.CompileContent(el) : null;
         return new OnEmptyInstruction(el, onNonEmpty, select, body);
     }
 

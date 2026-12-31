@@ -28,11 +28,11 @@ public sealed class StaticContexts
     /// </summary>
     public static string GetDefaultCollation(XslElement el)
     {
-        XslElement owner = el.GetStandardAttrOwner("default-collation");
+        XslElement? owner = el.GetStandardAttrOwner("default-collation");
         if (owner == null)
             return CollationRegistry.CodepointUri;
-        string value = owner.GetStandardAttr("default-collation");
-        foreach (var token in XsltNames.Tokenize(value))
+        string? value = owner.GetStandardAttr("default-collation");
+        foreach (var token in XsltNames.Tokenize(value!))
         {
             string uri = CollationRegistry.ResolveUri(token, owner.StaticBaseUri);
             if (CollationRegistry.GetCollation(uri) != null)
@@ -59,7 +59,7 @@ public sealed class StaticContexts
             else
                 if (!"xml".Equals(entry.Key))
                     ret.DeclareNamespace(entry.Key, entry.Value);
-        string xpathDefault = el.GetInheritedStandardAttr("xpath-default-namespace");
+        string? xpathDefault = el.GetInheritedStandardAttr("xpath-default-namespace");
         if (xpathDefault != null)
             ret.SetDefaultElementNamespace(xpathDefault.JavaTrim());
         ret.SetBaseUri(el.StaticBaseUri);

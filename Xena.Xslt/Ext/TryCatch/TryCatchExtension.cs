@@ -112,7 +112,7 @@ public sealed class TryCatchExtension : IXsltExtension
             string prefix = token[0..(token.Length - 2)];
             if (!XsltNames.IsNCName(prefix))
                 throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid name test");
-            string uri = el.LookupNamespaceUri(prefix);
+            string? uri = el.LookupNamespaceUri(prefix);
             if (uri == null)
                 throw XsltException.At(el, "XTSE0280", "The prefix of '" + token + "' is not bound");
             return new NameTest(uri, null);
@@ -120,7 +120,7 @@ public sealed class TryCatchExtension : IXsltExtension
         if (!XsltNames.IsLexicalQName(token))
             throw XsltException.At(el, "XTSE0020", "'" + token + "' is not a valid name test");
         // An unprefixed name is in no namespace
-        XdmQName name = el.ResolveQName(token, false);
+        XdmQName? name = el.ResolveQName(token, false);
         if (name == null)
             throw XsltException.At(el, "XTSE0280", "The prefix of '" + token + "' is not bound");
         return new NameTest(name.NamespaceUri, name.LocalName);
@@ -136,7 +136,7 @@ public sealed class TryCatchExtension : IXsltExtension
     private static Catch CompileCatch(CompileContext ctx, XslElement el)
     {
         List<NameTest> tests = new();
-        string errors = el.GetAttr("errors");
+        string? errors = el.GetAttr("errors");
         if (errors == null)
             tests.Add(new NameTest(null, null));
         else
@@ -149,8 +149,8 @@ public sealed class TryCatchExtension : IXsltExtension
             catchCtx = catchCtx.WithVariable(ErrorVariables.Get(i));
             slots[i] = catchCtx.GetVariableSlotOrThrow(ErrorVariables.Get(i));
         }
-        XPathExpr select = catchCtx.CompileOptionalExpression(el, "select");
-        SequenceConstructor body = select == null ? catchCtx.CompileContent(el) : null;
+        XPathExpr? select = catchCtx.CompileOptionalExpression(el, "select");
+        SequenceConstructor? body = select == null ? catchCtx.CompileContent(el) : null;
         return new Catch(tests, select, body, slots);
     }
 
@@ -165,20 +165,20 @@ public sealed class TryCatchExtension : IXsltExtension
     /// </summary>
     private static XsltContext BindErrorVariables(XsltContext ctx, VariableSlot[] slots, XPathException ex, XslElement tryEl)
     {
-        string description = ex.Description;
-        XdmSequence value = ex.ErrorObject;
-        string module = null;
+        string? description = ex.Description;
+        XdmSequence? value = ex.ErrorObject;
+        string? module = null;
         int line = 0;
         int column = 0;
         if (ex is XsltException xEx && xEx.IsLocated)
         {
-            module = xEx.ModuleUri;
+            module = xEx.ModuleUri!;
             line = xEx.Line;
             column = xEx.Column;
         }
         else
         {
-            module = tryEl.Module .Uri;
+            module = tryEl.Module .Uri!;
             line = tryEl.Line;
             column = tryEl.Column;
         }
@@ -227,7 +227,7 @@ public sealed class TryCatchExtension : IXsltExtension
     {
         if (!(ex is XsltException xEx) || !xEx.IsLocated)
             return false;
-        HashSet<string> keys = (HashSet<string>)ctx.Engine .Stylesheet .GetExtensionData(KeyGlobalLocations);
+        HashSet<string>? keys = (HashSet<string>)ctx.Engine .Stylesheet .GetExtensionData(KeyGlobalLocations)!;
         return keys != null && keys.Contains(LocationKey(xEx.ModuleUri, xEx.Line, xEx.Column));
     }
 
@@ -258,8 +258,8 @@ public sealed class TryCatchExtension : IXsltExtension
     /// </summary>
     private static IInstruction CompileTry(CompileContext ctx, XslElement el)
     {
-        XPathExpr select = ctx.CompileOptionalExpression(el, "select");
-        string rollbackText = el.GetAttr("rollback-output");
+        XPathExpr? select = ctx.CompileOptionalExpression(el, "select");
+        string? rollbackText = el.GetAttr("rollback-output");
         bool rollbackFlag = rollbackText == null || XsltNames.IsXsltTrue(rollbackText);
         List<AbstractXslNode> bodyNodes = new();
         List<Catch> catches = new();
@@ -271,7 +271,7 @@ public sealed class TryCatchExtension : IXsltExtension
                     bodyNodes.Add(node);
         if (catches.IsEmpty)
             throw XsltException.At(el, "XTSE0010", "xsl:try requires at least one xsl:catch child");
-        SequenceConstructor body = select == null ? ctx.CompileSequenceConstructor(el, bodyNodes) : null;
+        SequenceConstructor? body = select == null ? ctx.CompileSequenceConstructor(el, bodyNodes) : null;
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             BufferedOutput buffer = new BufferedOutput();
             XsltContext bodyCtx = TryScope.Enter(rtCtx);
@@ -280,7 +280,7 @@ public sealed class TryCatchExtension : IXsltExtension
                 if (select != null)
                     ((IXsltOutput)buffer).AppendAll(select.Evaluate(bodyCtx));
                 else
-                    body.Execute(bodyCtx, buffer);
+                    body!.Execute(bodyCtx, buffer);
             }
             catch (XPathException ex)
             {
@@ -296,7 +296,7 @@ public sealed class TryCatchExtension : IXsltExtension
                         if (@catch.Select != null)
                             rtOut.AppendAll(@catch.Select .Evaluate(catchCtx));
                         else
-                            @catch.Body .Execute(catchCtx, rtOut);
+                            @catch.Body! .Execute(catchCtx, rtOut);
                         return;
                     }
                 throw;

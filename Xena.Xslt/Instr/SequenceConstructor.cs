@@ -17,7 +17,7 @@ public sealed class SequenceConstructor : IInstruction
     /// <summary>The empty sequence constructor.</summary>
     public static readonly SequenceConstructor Empty = new SequenceConstructor(null, new IInstruction[0]);
 
-    private readonly AbstractXslNode location;
+    private readonly AbstractXslNode? location;
     private readonly IInstruction[] instructions;
 
     /// <summary>Create a sequence constructor from its instructions.</summary>
@@ -68,7 +68,7 @@ public sealed class SequenceConstructor : IInstruction
         foreach (var instr in this.instructions)
         {
             engine.Step();
-            XsltTraceInstruction info = GetTraceInstruction(instr, this.location);
+            XsltTraceInstruction? info = GetTraceInstruction(instr, this.location);
             if (info != null)
                 trace.OnInstructionEnter(info);
             try
@@ -104,7 +104,7 @@ public sealed class SequenceConstructor : IInstruction
     public void Execute(XsltContext ctx, IXsltOutput @out)
     {
         Engine engine = ctx.Engine;
-        IXsltTraceListener trace = engine.InstructionTraceListener;
+        IXsltTraceListener? trace = engine.InstructionTraceListener;
         if (trace != null)
         {
             ExecuteTraced(ctx, @out, trace);

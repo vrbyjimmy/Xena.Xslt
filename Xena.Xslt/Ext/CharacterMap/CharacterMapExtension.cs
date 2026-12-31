@@ -36,7 +36,7 @@ public sealed class CharacterMapExtension : IXsltExtension
     /// </summary>
     private static Dictionary<XdmQName, CharacterMap> GetMaps(CompiledStylesheet sheet)
     {
-        object data = sheet.GetExtensionData(DataKey);
+        object? data = sheet.GetExtensionData(DataKey);
         if (data == null)
         {
             data = new Dictionary<XdmQName, CharacterMap>();
@@ -56,7 +56,7 @@ public sealed class CharacterMapExtension : IXsltExtension
         if (value != null)
             foreach (var token in XsltNames.Tokenize(value))
             {
-                XdmQName name = el.ResolveQName(token, false);
+                XdmQName? name = el.ResolveQName(token, false);
                 if (name == null)
                     throw XsltException.At(el, "XTSE0280", "'" + token + "' in use-character-maps is not a valid QName with a bound prefix");
                 ret.Add(PackageModel.Qualify(el, name));
@@ -75,9 +75,9 @@ public sealed class CharacterMapExtension : IXsltExtension
     /// </summary>
     private static void CompileCharacterMap(CompileContext ctx, XslElement el)
     {
-        XdmQName name = PackageModel.Qualify(el, ctx.ResolveQNameAttr(el, "name", false));
+        XdmQName name = PackageModel.Qualify(el, ctx.ResolveQNameAttr(el, "name", false)!);
         Dictionary<XdmQName, CharacterMap> maps = GetMaps(ctx.Stylesheet);
-        CharacterMap prev = maps.Get(name);
+        CharacterMap? prev = maps.Get(name);
         if (prev != null && prev.Precedence == el.Precedence)
             throw XsltException.At(el, "XTSE1580", "There are two xsl:character-map declarations named " +
                 name.EQName +
@@ -87,8 +87,8 @@ public sealed class CharacterMapExtension : IXsltExtension
         OrderedDictionary<int, string> mappings = new();
         foreach (var child in el.GetXslChildren("output-character"))
         {
-            string @char = child.GetAttr("character");
-            string @string = child.GetAttr("string");
+            string? @char = child.GetAttr("character");
+            string? @string = child.GetAttr("string");
             if (@char == null || @char.CodePointCount(0, @char.Length) != 1)
                 throw XsltException.At(child, "XTSE0020", "The character attribute of xsl:output-character must be a single character");
             mappings.Put((@char.CodePointAt(0)), @string == null ? "" : @string);
@@ -118,8 +118,8 @@ public sealed class CharacterMapExtension : IXsltExtension
                 object[] top = stack.Peek();
                 XdmQName name = (XdmQName)top[0];
                 int next = (int)top[1];
-                CharacterMap map = maps.Get(name);
-                if (next >= map.Uses.Count)
+                CharacterMap? map = maps.Get(name);
+                if (next >= map!.Uses.Count)
                 {
                     colour.Put(name, black);
                     stack.Pop();
@@ -162,7 +162,7 @@ public sealed class CharacterMapExtension : IXsltExtension
         // the stylesheet
         foreach (var module in sheet.Modules())
         {
-            XslElement root = module.Root;
+            XslElement? root = module.Root;
             if (root == null)
                 continue;
             Stack<XslElement> stack = new();
@@ -199,9 +199,9 @@ public sealed class CharacterMapExtension : IXsltExtension
             while (!stack.IsEmpty)
             {
                 object[] entry = stack.Peek();
-                CharacterMap map = maps.Get((XdmQName)entry[0]);
+                CharacterMap? map = maps.Get((XdmQName)entry[0]);
                 int next = (int)entry[1];
-                if (next < map.Uses.Count)
+                if (next < map!.Uses.Count)
                 {
                     entry[1] = (next + 1);
                     XdmQName dep = map.Uses.Get(next);

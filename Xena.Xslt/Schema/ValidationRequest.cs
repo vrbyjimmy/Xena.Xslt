@@ -58,9 +58,9 @@ public sealed class ValidationRequest
     private static readonly XdmQName UntypedAtomic = new XdmQName(XdmConstants.NsXs, "untypedAtomic", "xs");
 
     private readonly Mode mode;
-    private readonly IXdmTypeDefinition type;
+    private readonly IXdmTypeDefinition? type;
     // xs:untyped or xs:untypedAtomic as [xsl:]type (no type definitions)
-    private readonly string specialType;
+    private readonly string? specialType;
     private readonly Kind kind;
     private readonly IXdmSchemaSet schemaSet;
 
@@ -97,11 +97,11 @@ public sealed class ValidationRequest
         {
             // An unprefixed type name is in the default namespace for elements and
             // types
-            string @default = el.GetInheritedStandardAttr("xpath-default-namespace");
+            string? @default = el.GetInheritedStandardAttr("xpath-default-namespace");
             return new XdmQName(@default == null ? "" : @default.JavaTrim(), lexical);
         }
         string prefix = lexical[0..colon];
-        string uri = el.LookupNamespaceUri(prefix);
+        string? uri = el.LookupNamespaceUri(prefix);
         if (uri == null)
             throw XsltException.At(el, "XTSE0280", "The prefix '" + prefix + "' of type '" + type + "' is not bound");
         return new XdmQName(uri, lexical[(colon + 1)..], prefix);
@@ -123,17 +123,17 @@ public sealed class ValidationRequest
     /// </summary>
     public static ValidationRequest? Compile(CompileContext ctx, XslElement el, Kind kind)
     {
-        IXdmSchemaSet schemaSet = ctx.Stylesheet .SchemaSet;
+        IXdmSchemaSet? schemaSet = ctx.Stylesheet .SchemaSet;
         if (schemaSet == null)
             return null;
-        string validation = el.IsInXslNamespace ? el.GetAttr("validation") : el.GetAttribute(XsltNames.NsXsl, "validation");
-        string typeText = el.IsInXslNamespace ? el.GetAttr("type") : el.GetAttribute(XsltNames.NsXsl, "type");
+        string? validation = el.IsInXslNamespace ? el.GetAttr("validation") : el.GetAttribute(XsltNames.NsXsl, "validation");
+        string? typeText = el.IsInXslNamespace ? el.GetAttr("type") : el.GetAttribute(XsltNames.NsXsl, "type");
         if (typeText != null)
         {
             XdmQName name = ResolveTypeName(el, typeText);
             if (name.IsSameName(XdmConstants.NsXs, "untyped") || name.IsSameName(XdmConstants.NsXs, "untypedAtomic"))
                 return new ValidationRequest(Mode.Strip, null, name.LocalName, kind, schemaSet);
-            IXdmTypeDefinition type = schemaSet.GetTypeDefinition(name);
+            IXdmTypeDefinition? type = schemaSet.GetTypeDefinition(name);
             if (type == null)
                 throw XsltException.At(el, "XTSE1520", "type='" + typeText + "' names no type definition in the in-scope schema components");
             if (kind == Kind.Attribute && type.IsComplex)
@@ -158,7 +158,7 @@ public sealed class ValidationRequest
         // default-validation does not apply to xsl:source-document
         if (kind == Kind.SourceDocument)
             return null;
-        string @default = el.GetInheritedStandardAttr("default-validation");
+        string? @default = el.GetInheritedStandardAttr("default-validation");
         Mode mode = @default != null && "preserve".Equals(@default.JavaTrim()) ? Mode.Preserve : Mode.Strip;
         return new ValidationRequest(mode, null, null, kind, schemaSet);
     }
@@ -205,13 +205,13 @@ public sealed class ValidationRequest
     /// <summary>Check whether the typed value of a node is namespace-sensitive.</summary>
     public static bool IsNamespaceSensitive(IXdmNode node)
     {
-        XdmSchemaType schemaType = node.SchemaType;
+        XdmSchemaType? schemaType = node.SchemaType;
         if (schemaType == null)
             return false;
-        IXdmTypeDefinition def = schemaType.Definition;
+        IXdmTypeDefinition? def = schemaType.Definition;
         if (def != null)
             return def.IsNamespaceSensitive;
-        XdmQName @base = schemaType.AtomicBase;
+        XdmQName? @base = schemaType.AtomicBase;
         return @base != null && ("QName".Equals(@base.LocalName) || "NOTATION".Equals(@base.LocalName));
     }
 
@@ -300,7 +300,7 @@ public sealed class ValidationRequest
             return node;
         if (!node.IsDocument)
             return null;
-        IXdmNode ret = null;
+        IXdmNode? ret = null;
         foreach (var child in node.GetAllChildren())
             if (child.IsElement)
             {
@@ -309,7 +309,7 @@ public sealed class ValidationRequest
                 ret = child;
             }
             else
-                if (child.IsText && !child.Value .IsEmpty)
+                if (child.IsText && !child.Value! .IsEmpty)
                     return null;
         return ret;
     }
@@ -322,15 +322,15 @@ public sealed class ValidationRequest
     /// namespaces in scope on the element. Without an element only the empty
     /// prefix resolves (to no namespace).
     /// </summary>
-    private static Func<string, string?> GetNamespaceResolver(IXdmNode? element)
+    private static Func<string, string> GetNamespaceResolver(IXdmNode? element)
     {
         return prefix => {
             if (element == null)
-                return prefix.IsEmpty ? "" : null;
+                return prefix.IsEmpty ? "" : null!;
             if ("xml".Equals(prefix))
                 return XdmConstants.NsXml;
-            string uri = element.LookupNamespaceUri(prefix);
-            return uri == null && prefix.IsEmpty ? "" : uri;
+            string? uri = element.LookupNamespaceUri(prefix);
+            return (uri == null && prefix.IsEmpty ? "" : uri)!;
         };
     }
 
@@ -345,7 +345,7 @@ public sealed class ValidationRequest
     /// </summary>
     private static void ValidateAttributeValue(IXdmNode attr, IXdmTypeDefinition type)
     {
-        List<XdmTypedToken> tokens = type.Validate(attr.Value, GetNamespaceResolver(attr.Parent));
+        List<XdmTypedToken> tokens = type.Validate(attr.Value!, GetNamespaceResolver(attr.Parent));
         IXdmTypeDefinition valueType = tokens.Count == 1 && type.MemberTypes .IsNotEmpty ? tokens.Get(0).Type
                                                                                                                                                                                                                 : type;
         attr.TypeAnnotation = null;
@@ -398,7 +398,7 @@ public sealed class ValidationRequest
             SetAnyType(cur);
             foreach (var attr in cur.GetAllAttributes())
             {
-                IXdmAttributeDeclaration decl = this.schemaSet.GetAttributeDeclaration(attr.Name);
+                IXdmAttributeDeclaration? decl = this.schemaSet.GetAttributeDeclaration(attr.Name!);
                 if (decl != null)
                     ValidateAttributeValue(attr, decl.TypeDefinition);
                 else
@@ -407,7 +407,7 @@ public sealed class ValidationRequest
             foreach (var child in cur.GetAllChildren())
                 if (child.IsElement)
                 {
-                    if (this.schemaSet.GetElementDeclaration(child.Name) != null ||
+                    if (this.schemaSet.GetElementDeclaration(child.Name!) != null ||
                         child.GetAttribute(XdmConstants.NsXsi, "type") != null)
                         this.schemaSet.ValidateElement(child, null, false);
                     else
@@ -428,7 +428,7 @@ public sealed class ValidationRequest
     /// </summary>
     private void ValidateImpl(IXdmNode node, bool documentLevel)
     {
-        IXdmNode target = GetTarget(node);
+        IXdmNode? target = GetTarget(node);
         if (target == null)
         {
             if (node.IsDocument)
@@ -440,7 +440,7 @@ public sealed class ValidationRequest
         {
             if (target.IsAttribute)
             {
-                IXdmAttributeDeclaration attrDecl = this.schemaSet.GetAttributeDeclaration(target.Name);
+                IXdmAttributeDeclaration? attrDecl = this.schemaSet.GetAttributeDeclaration(target.Name!);
                 if (attrDecl == null)
                 {
                     if (strict)
@@ -452,7 +452,7 @@ public sealed class ValidationRequest
                 ValidateAttributeValue(target, attrDecl.TypeDefinition);
                 return;
             }
-            IXdmElementDeclaration decl = this.schemaSet.GetElementDeclaration(target.Name);
+            IXdmElementDeclaration? decl = this.schemaSet.GetElementDeclaration(target.Name!);
             if (decl == null && target.GetAttribute(XdmConstants.NsXsi, "type") == null)
             {
                 if (strict)
@@ -499,7 +499,7 @@ public sealed class ValidationRequest
                 node.TypeAnnotation = UntypedAtomic;
             return;
         }
-        IXdmNode target = GetTarget(node);
+        IXdmNode? target = GetTarget(node);
         if (target == null)
         {
             if (node.IsDocument)
@@ -510,7 +510,7 @@ public sealed class ValidationRequest
         {
             if (target.IsAttribute)
             {
-                if (this.type.IsComplex)
+                if (this.type!.IsComplex)
                     throw new XPathException("XTTE1535", "The type attribute refers to a complex type, but an attribute node is validated");
                 if (target.Parent == null && this.type.IsNamespaceSensitive)
                     throw new XPathException("XTTE1545", "A parentless attribute cannot be validated against a namespace-sensitive type");

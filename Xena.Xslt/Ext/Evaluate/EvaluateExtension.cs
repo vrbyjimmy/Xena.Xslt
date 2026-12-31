@@ -46,7 +46,7 @@ public sealed class EvaluateExtension : IXsltExtension
     /// </summary>
     private static bool IsPublic(UserFunction func)
     {
-        string s = func.Visibility;
+        string? s = func.Visibility;
         return "public".Equals(s) || "final".Equals(s);
     }
 
@@ -89,7 +89,7 @@ public sealed class EvaluateExtension : IXsltExtension
     private static StaticContext CreateStaticContext(XsltContext ctx, XslElement el, IXdmNode? namespaceNode, string? baseUri, IEnumerable<XdmQName> variables)
     {
         CompiledStylesheet sheet = ctx.Engine .Stylesheet;
-        FunctionLibrary lib = (FunctionLibrary)sheet.GetExtensionData(KeyLibrary);
+        FunctionLibrary? lib = (FunctionLibrary)sheet.GetExtensionData(KeyLibrary)!;
         StaticContext ret = StaticContexts.Create(el, lib != null ? lib : sheet.FunctionLibrary, variables, null, null);
         if (namespaceNode != null)
         {
@@ -139,13 +139,13 @@ public sealed class EvaluateExtension : IXsltExtension
     private static IInstruction CompileEvaluate(CompileContext ctx, XslElement el)
     {
         XPathExpr xPath = ctx.CompileRequiredExpression(el, "xpath");
-        XPathExpr contextItem = ctx.CompileOptionalExpression(el, "context-item");
-        XPathExpr namespaceContext = ctx.CompileOptionalExpression(el, "namespace-context");
-        XPathExpr withParams = ctx.CompileOptionalExpression(el, "with-params");
-        Avt baseUri = ctx.CompileOptionalAvt(el, "base-uri");
-        Avt schemaAware = ctx.CompileOptionalAvt(el, "schema-aware");
-        string asText = el.GetAttr("as");
-        SeqType @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
+        XPathExpr? contextItem = ctx.CompileOptionalExpression(el, "context-item");
+        XPathExpr? namespaceContext = ctx.CompileOptionalExpression(el, "namespace-context");
+        XPathExpr? withParams = ctx.CompileOptionalExpression(el, "with-params");
+        Avt? baseUri = ctx.CompileOptionalAvt(el, "base-uri");
+        Avt? schemaAware = ctx.CompileOptionalAvt(el, "schema-aware");
+        string? asText = el.GetAttr("as");
+        SeqType? @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
         List<VariableDef> @params = ctx.CompileWithParams(el);
         ctx.Stylesheet .PutExtensionData(KeyLibrary, true);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
@@ -161,7 +161,7 @@ public sealed class EvaluateExtension : IXsltExtension
             // The variables of the target expression; with-params wins
             OrderedDictionary<XdmQName, XdmSequence> vars = new();
             foreach (var param in ParamValue.Evaluate(@params, rtCtx))
-                vars.Put(param.Name, param.Value());
+                vars.Put(param.Name, param.Value()!);
             if (withParams != null)
             {
                 XdmSequence mapSeq = withParams.Evaluate(rtCtx);
@@ -176,7 +176,7 @@ public sealed class EvaluateExtension : IXsltExtension
                 }
             }
             // The namespace context
-            IXdmNode namespaceNode = null;
+            IXdmNode? namespaceNode = null;
             if (namespaceContext != null)
             {
                 XdmSequence ns = namespaceContext.Evaluate(rtCtx);
@@ -184,10 +184,10 @@ public sealed class EvaluateExtension : IXsltExtension
                     throw new XPathException("XTTE3170", "The namespace-context attribute of xsl:evaluate must select a single node");
                 namespaceNode = node;
             }
-            string baseUriText = null;
+            string? baseUriText = null;
             if (baseUri != null)
             {
-                string @static = el.StaticBaseUri;
+                string? @static = el.StaticBaseUri;
                 string s = baseUri.Evaluate(rtCtx);
                 baseUriText = @static == null ? s : FnUri.ResolveUri(s, @static);
             }
@@ -207,7 +207,7 @@ public sealed class EvaluateExtension : IXsltExtension
                 throw new XPathException("XTDE3160", "The xsl:evaluate expression '" + exprText + "' has a static error: " + ex.Message, ex);
             }
             // The focus
-            IXdmItem focus = null;
+            IXdmItem? focus = null;
             if (contextItem != null)
             {
                 XdmSequence items = contextItem.Evaluate(rtCtx);

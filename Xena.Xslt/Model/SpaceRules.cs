@@ -79,7 +79,7 @@ public sealed class SpaceRules
     /// </summary>
     public bool IsStripped(XdmQName elementName)
     {
-        Rule best = null;
+        Rule? best = null;
         foreach (var rule in this.rules)
             if (rule.Matches(elementName))
                 if (best == null ||

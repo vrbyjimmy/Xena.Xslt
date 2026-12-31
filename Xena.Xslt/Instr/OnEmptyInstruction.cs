@@ -13,8 +13,8 @@ namespace Xena.Xslt.Instr;
 public sealed class OnEmptyInstruction : AbstractInstruction
 {
     private readonly bool onNonEmpty;
-    private readonly XPathExpr select;
-    private readonly SequenceConstructor body;
+    private readonly XPathExpr? select;
+    private readonly SequenceConstructor? body;
 
     /// <summary>Create an xsl:on-empty or xsl:on-non-empty instruction.</summary>
     public OnEmptyInstruction(XslElement element, bool onNonEmpty, XPathExpr? select, SequenceConstructor? body)
@@ -39,6 +39,6 @@ public sealed class OnEmptyInstruction : AbstractInstruction
         if (this.select != null)
             @out.AppendAll(this.select.Evaluate(ctx));
         else
-            this.body.Execute(ctx, @out);
+            this.body!.Execute(ctx, @out);
     }
 }

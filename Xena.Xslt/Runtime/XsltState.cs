@@ -24,20 +24,20 @@ public sealed class XsltState
     private sealed record Slot(XsltStateKey Key, object? Value, Slot? Next)
     {}
 
-    private readonly TemplateRule currentRule;
+    private readonly TemplateRule? currentRule;
     private readonly Mode currentMode;
-    private readonly Tunnel tunnel;
-    private readonly string[] regexGroups;
-    private readonly Slot slots;
+    private readonly Tunnel? tunnel;
+    private readonly string[]? regexGroups;
+    private readonly Slot? slots;
     // The state of a stylesheet function called in this state, computed on first use; immutable
-    private volatile XsltState functionCallState;
+    private volatile XsltState? functionCallState;
     // The state at the start of a template invoked in this state, computed on first use; immutable
-    private volatile XsltState templateCallState;
+    private volatile XsltState? templateCallState;
 
     private XsltState(TemplateRule? currentRule, Mode? currentMode, Tunnel? tunnel, string[]? regexGroups, Slot? slots)
     {
         this.currentRule = currentRule;
-        this.currentMode = currentMode;
+        this.currentMode = currentMode!;
         this.tunnel = tunnel;
         this.regexGroups = regexGroups;
         this.slots = slots;
@@ -45,14 +45,14 @@ public sealed class XsltState
 
     private static bool IsChangedByFilter(Slot slots, bool templateCall)
     {
-        for (Slot cur = slots; cur != null; cur = cur.Next)
+        for (Slot? cur = slots; cur != null; cur = cur.Next)
         {
             XsltStateScope scope = cur.Key.Scope;
             if (scope != XsltStateScope.Kept && !(templateCall && scope == XsltStateScope.ClearedInFunctions))
                 return true;
             // All slots before this one are kept, so a key among them shadows this binding
-            for (Slot prev = slots; prev != cur; prev = prev.Next)
-                if (prev.Key == cur.Key)
+            for (Slot? prev = slots; prev != cur; prev = prev.Next)
+                if (prev!.Key == cur.Key)
                     return true;
         }
         return false;
@@ -77,7 +77,7 @@ public sealed class XsltState
             return slots;
         List<Slot> kept = new();
         bool changed = false;
-        for (Slot cur = slots; cur != null; cur = cur.Next)
+        for (Slot? cur = slots; cur != null; cur = cur.Next)
         {
             XsltStateScope scope = cur.Key.Scope;
             bool keep = scope == XsltStateScope.Kept ||
@@ -97,7 +97,7 @@ public sealed class XsltState
         }
         if (!changed)
             return slots;
-        Slot ret = null;
+        Slot? ret = null;
         for (int i = kept.Count - 1; i >= 0; --i)
         {
             Slot slot = kept.Get(i);
@@ -125,7 +125,7 @@ public sealed class XsltState
     /// <summary>Get the value of a tunnel parameter.</summary>
     public XdmSequence? GetTunnelParam(XdmQName name)
     {
-        for (Tunnel cur = this.tunnel; cur != null; cur = cur.Next)
+        for (Tunnel? cur = this.tunnel; cur != null; cur = cur.Next)
             if (cur.Name .Equals(name))
                 return cur.Value;
         return null;
@@ -137,7 +137,7 @@ public sealed class XsltState
         get
         {
             OrderedDictionary<XdmQName, XdmSequence> ret = new();
-            for (Tunnel cur = this.tunnel; cur != null; cur = cur.Next)
+            for (Tunnel? cur = this.tunnel; cur != null; cur = cur.Next)
                 if (!ret.ContainsKey(cur.Name))
                     ret.Put(cur.Name, cur.Value);
             return ret;
@@ -162,7 +162,7 @@ public sealed class XsltState
     /// <summary>Get the value of an extension slot.</summary>
     public T Get<T>(XsltStateKey<T> key)
     {
-        for (Slot cur = this.slots; cur != null; cur = cur.Next)
+        for (Slot? cur = this.slots; cur != null; cur = cur.Next)
             if (cur.Key == key)
                 return (T)cur.Value!;
         return default!;
@@ -171,7 +171,7 @@ public sealed class XsltState
     /// <summary>Check whether an extension slot is bound.</summary>
     public bool IsSet(XsltStateKey key)
     {
-        for (Slot cur = this.slots; cur != null; cur = cur.Next)
+        for (Slot? cur = this.slots; cur != null; cur = cur.Next)
             if (cur.Key == key)
                 return true;
         return false;
@@ -184,7 +184,7 @@ public sealed class XsltState
     {
         // Replace a binding of the same key at the head, so repeated updates do not
         // grow the list
-        Slot rest = this.slots != null && this.slots.Key == key ? slots.Next : this.slots;
+        Slot? rest = this.slots != null && this.slots.Key == key ? slots.Next : this.slots;
         return new XsltState(this.currentRule, this.currentMode, this.tunnel, this.regexGroups, new Slot(key, value, rest));
     }
 
@@ -201,10 +201,10 @@ public sealed class XsltState
     {
         // Optimisation: the templates an xsl:apply-templates invokes for its items start in the same
         // state, which keeps that start state instead of filtering the slots per invocation
-        XsltState ret = this.templateCallState;
+        XsltState? ret = this.templateCallState;
         if (ret == null)
         {
-            Slot slots = FilterSlots(this.slots, true);
+            Slot? slots = FilterSlots(this.slots, true);
             if (slots == this.slots)
                 ret = this;
             else
@@ -219,10 +219,10 @@ public sealed class XsltState
     {
         // Optimisation: the calls of a loop are made in the same state, which keeps the state of their
         // bodies instead of filtering the slots and creating it per call
-        XsltState ret = this.functionCallState;
+        XsltState? ret = this.functionCallState;
         if (ret == null)
         {
-            Slot slots = FilterSlots(this.slots, false);
+            Slot? slots = FilterSlots(this.slots, false);
             if (slots == null)
                 ret = Empty;
             else
