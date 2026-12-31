@@ -24,8 +24,9 @@ internal sealed class HostSchemaSets
     /// <summary>Gets the schema set of the host schema for a namespace.</summary>
     /// <param name="namespace">The namespace, "" for no namespace.</param>
     /// <returns>The compiled host schema, or <c>null</c> if the host offers none for the namespace or it does not compile.</returns>
+    // PublicationOnly: an unexpected exception is not kept, the next run tries again
     public IXdmSchemaSet? GetSchemaSet(string @namespace) =>
-        this.byNamespace.GetOrAdd(@namespace, ns => new Lazy<IXdmSchemaSet?>(() => this.Compile(ns))).Value;
+        this.byNamespace.GetOrAdd(@namespace, ns => new Lazy<IXdmSchemaSet?>(() => this.Compile(ns), LazyThreadSafetyMode.PublicationOnly)).Value;
 
     private IXdmSchemaSet? Compile(string @namespace)
     {

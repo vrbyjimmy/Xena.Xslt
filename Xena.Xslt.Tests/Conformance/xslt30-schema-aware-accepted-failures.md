@@ -3,7 +3,7 @@
 Schema-aware processor (`XSLT30_SCHEMA_AWARE=true`; no streaming or backwards compatibility claimed), with Xena.Xsd as schema
 processor (it compiles imported schemas as XSD 1.1): 9,299 of 9,310 applicable cases pass, 11 fail (2026-12-31; phoxtrot, of which
 this is a port, fails 8). The run claims schema-awareness in both directions: the cases that need it run, and the cases written for a
-processor without it are skipped (`XSLT30SchemaUnawareCasesTest` checks that they pass without the claim). The default run (basic
+processor without it are skipped (`XSLT30SchemaUnawareCasesTest` checks that none of them fails without the claim). The default run (basic
 processor) and its failures are in `xslt30-accepted-failures.md`.
 
 Every failing case is named here in backticks under a heading with its status and reason. `XSLT30Test` run with

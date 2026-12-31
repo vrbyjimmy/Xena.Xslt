@@ -115,7 +115,7 @@ var stylesheet = XsltCompiler.Compile("""
 Console.WriteLine(stylesheet.Transform(new XsltTransformRequest()).PrincipalSerialized); // <total>12.50</total>
 ```
 
-An element that is not valid (`<total>much</total>`) raises `XTTE1510`. Schemas can also be given by the application: `XsltCompileOptions.HostSchemas()` lists the schema documents used for an `xsl:import-schema` without a location, and for validating elements and attributes of a namespace the stylesheet does not import.
+An element that is not valid (`<total>much</total>`) raises `XTTE1510`. Schemas can also be given by the application: `XsltCompileOptions.HostSchemas()` lists schema documents by namespace. They are used for an `xsl:import-schema` that gives no usable location, and for validating elements and attributes that the imported schemas do not declare.
 
 ## Not supported
 

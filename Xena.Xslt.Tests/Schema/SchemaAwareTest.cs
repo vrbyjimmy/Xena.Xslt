@@ -203,6 +203,46 @@ public sealed class SchemaAwareTest
             result.Replace("=none", "none"));
     }
 
+    /// <summary>The host schema in strict and lax validation of elements and attributes; one that does not compile counts as none.</summary>
+    [TestMethod]
+    [DataRow("<h:h xmlns:h='urn:host' xsl:validation='strict'>x</h:h>", true, "XTTE1510")]
+    [DataRow("<h:h xmlns:h='urn:host' xsl:validation='lax'>5</h:h>", true, "true")]
+    [DataRow("<h:h xmlns:h='urn:host' xsl:validation='lax'>x</h:h>", true, "XTTE1515")]
+    [DataRow("<h:h xmlns:h='urn:host' xsl:validation='strict'>5</h:h>", false, "XTTE1512")]
+    [DataRow("<xsl:attribute name='h:a' namespace='urn:host' xmlns:h='urn:host' validation='strict'>5</xsl:attribute>", true, "true")]
+    [DataRow("<xsl:attribute name='h:a' namespace='urn:host' xmlns:h='urn:host' validation='strict'>x</xsl:attribute>", true, "XTTE1510")]
+    [DataRow("<xsl:attribute name='h:a' namespace='urn:host' xmlns:h='urn:host' validation='strict'>5</xsl:attribute>", false, "XTTE1512")]
+    public void HostSchemaOfElementsAndAttributes(string constructed, bool compiles, string expected)
+    {
+        var directory = Directory.CreateTempSubdirectory("xena-host-schema").FullName;
+        try
+        {
+            var xsd = Path.Combine(directory, "host.xsd");
+            File.WriteAllText(xsd, "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' targetNamespace='urn:host'>" +
+                "<xs:element name='h' type='" + (compiles ? "xs:integer" : "xs:unknown") + "'/><xs:attribute name='a' type='xs:integer'/></xs:schema>");
+            var options = new XsltCompileOptions().SetSchemaAware(true);
+            // No namespace: the one of the schema document
+            options.HostSchemas().Add(new XsltCompileOptions.HostSchema(null, new Uri(xsd).AbsoluteUri));
+            var executable = XsltCompiler.Compile(Sheet + Schema + Template("<xsl:variable name='v' as='node()'>" + constructed +
+                "</xsl:variable><xsl:value-of select='data($v) instance of xs:integer'/>") + End, options);
+            string actual;
+            try
+            {
+                actual = executable.Transform(new XsltTransformRequest()).PrincipalSerialized;
+            }
+            catch (XPathException ex)
+            {
+                actual = ex.Code;
+            }
+
+            Assert.AreEqual(expected, actual);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
     [TestMethod]
     public void HostSchemaInValidation()
     {
