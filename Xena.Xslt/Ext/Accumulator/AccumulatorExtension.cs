@@ -447,7 +447,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static bool HasAccumulators(CompiledStylesheet sheet)
     {
         object? decls = sheet.GetExtensionData(KeyDecls);
-        return decls is List<object> list && list.IsNotEmpty;
+        return decls is System.Collections.ICollection { Count: > 0 };
     }
 
 

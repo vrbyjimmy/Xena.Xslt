@@ -100,30 +100,32 @@ internal static class CollectionExtensions
 
     extension<TKey, TValue>(IDictionary<TKey, TValue> map)
         where TKey : notnull
+        where TValue : class?
     {
-        /// <summary>The value of a key, or the default if there is none.</summary>
-        [return: MaybeNull]
-        public TValue Get(TKey key) => map.TryGetValue(key, out var ret) ? ret : default;
+        /// <summary>The value of a key, or <c>null</c> if there is none.</summary>
+        public TValue? Get(TKey key) => map.TryGetValue(key, out var ret) ? ret : null;
 
-        /// <summary>Set the value of a key; the previous value, or the default if there was none.</summary>
-        [return: MaybeNull]
-        public TValue Put(TKey key, TValue value)
+        /// <summary>Set the value of a key; the previous value, or <c>null</c> if there was none.</summary>
+        public TValue? Put(TKey key, TValue value)
         {
             map.TryGetValue(key, out var ret);
             map[key] = value;
             return ret;
         }
 
-        /// <summary>Set the value of a key that has none; the existing value, or the default if it was set.</summary>
-        [return: MaybeNull]
-        public TValue PutIfAbsent(TKey key, TValue value)
+        /// <summary>Set the value of a key that has none; the existing value, or <c>null</c> if it was set.</summary>
+        public TValue? PutIfAbsent(TKey key, TValue value)
         {
             if (map.TryGetValue(key, out var ret))
                 return ret;
             map[key] = value;
-            return default;
+            return null;
         }
+    }
 
+    extension<TKey, TValue>(IDictionary<TKey, TValue> map)
+        where TKey : notnull
+    {
         /// <summary>The value of a key, computed and set first if there is none.</summary>
         public TValue ComputeIfAbsent(TKey key, Func<TKey, TValue> factory)
         {

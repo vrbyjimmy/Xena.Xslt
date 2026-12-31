@@ -1261,7 +1261,7 @@ public sealed class Engine
                 List<object> key = new();
                 foreach (var atom in atoms)
                     key.Add(GetKeyValue((XdmAtomic)atom, collation));
-                AddToIndex(index, key, node);
+                AddToIndex(index, new ArrayKey(key.ToArray()), node);
             }
             else
                 foreach (var atom in atoms)
@@ -1504,7 +1504,7 @@ public sealed class Engine
             List<object> key = new();
             foreach (var atom in atoms)
                 key.Add(GetKeyValue((XdmAtomic)atom, collation));
-            ret = index.Get(key);
+            ret = index.Get(new ArrayKey(key.ToArray()));
         }
         else
         {

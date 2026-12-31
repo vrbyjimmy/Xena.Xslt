@@ -96,19 +96,19 @@ public sealed class ElementValidator
         BoolAvtAttrs.Put("assert", ["terminate"]);
         BoolAvtAttrs.Put("sort", ["stable"]);
 
-        SelectExclusive.Put("attribute", new object[] { "XTSE0840", new() });
-        SelectExclusive.Put("value-of", new object[] { "XTSE0870", new() });
-        SelectExclusive.Put("processing-instruction", new object[] { "XTSE0880", new() });
-        SelectExclusive.Put("comment", new object[] { "XTSE0940", new() });
+        SelectExclusive.Put("attribute", new object[] { "XTSE0840", new HashSet<string>() });
+        SelectExclusive.Put("value-of", new object[] { "XTSE0870", new HashSet<string>() });
+        SelectExclusive.Put("processing-instruction", new object[] { "XTSE0880", new HashSet<string>() });
+        SelectExclusive.Put("comment", new object[] { "XTSE0940", new HashSet<string>() });
         SelectExclusive.Put("namespace", new object[] { "XTSE0910", new HashSet<string> { "fallback" } });
-        SelectExclusive.Put("sort", new object[] { "XTSE1015", new() });
+        SelectExclusive.Put("sort", new object[] { "XTSE1015", new HashSet<string>() });
         SelectExclusive.Put("perform-sort", new object[] { "XTSE1040", new HashSet<string> { "sort", "fallback" } });
-        SelectExclusive.Put("break", new object[] { "XTSE3125", new() });
-        SelectExclusive.Put("on-completion", new object[] { "XTSE3125", new() });
+        SelectExclusive.Put("break", new object[] { "XTSE3125", new HashSet<string>() });
+        SelectExclusive.Put("on-completion", new object[] { "XTSE3125", new HashSet<string>() });
         SelectExclusive.Put("try", new object[] { "XTSE3140", new HashSet<string> { "catch", "fallback" } });
-        SelectExclusive.Put("catch", new object[] { "XTSE3150", new() });
+        SelectExclusive.Put("catch", new object[] { "XTSE3150", new HashSet<string>() });
         SelectExclusive.Put("sequence", new object[] { "XTSE3185", new HashSet<string> { "fallback" } });
-        SelectExclusive.Put("merge-key", new object[] { "XTSE3200", new() });
+        SelectExclusive.Put("merge-key", new object[] { "XTSE3200", new HashSet<string>() });
 
         string[] top = { "stylesheet", "transform", "package" };
         AllowedParents.Put("sort", ["for-each", "for-each-group", "apply-templates", "perform-sort"]);
