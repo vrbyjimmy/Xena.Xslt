@@ -10,7 +10,7 @@ namespace Xena.Xslt.Runtime;
 /// a finished tree, so the bindings of all ancestors are known. Afterwards the
 /// nodes of the tree are numbered in document order.
 /// </summary>
-public sealed class NamespaceFixup
+internal sealed class NamespaceFixup
 {
     private static readonly NamespaceFixup Instance = new NamespaceFixup();
 
@@ -29,7 +29,7 @@ public sealed class NamespaceFixup
     /// The <code>xml</code> prefix is never declared. A prefix the element
     /// already declares with a non-empty URI is left alone; an empty
     /// declaration (an undeclaration, e.g. from
-    /// .applyNoInherit(IXdmNode)) is replaced. An element in no
+    /// <c>ApplyNoInherit</c>) is replaced. An element in no
     /// namespace whose default namespace is inherited gets
     /// <code>xmlns=""</code>.
     /// </summary>
@@ -66,14 +66,14 @@ public sealed class NamespaceFixup
         if (own != null && !own.Equals(uri))
             return true;
         XdmQName? elName = element.Name;
-        if (elName!.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
+        if (elName!.Prefix.Equals(prefix) && !elName.NamespaceUri.Equals(uri))
             return true;
         // Another attribute with this prefix and a different URI
         int attrs = element.AttributeCount;
         for (int i = 0; i < attrs; ++i)
         {
             XdmQName? other = element.GetAttributeAtIndex(i).Name;
-            if (other!.Prefix .Equals(prefix) && !other.NamespaceUri .Equals(uri))
+            if (other!.Prefix.Equals(prefix) && !other.NamespaceUri.Equals(uri))
                 return true;
         }
         return false;
@@ -96,7 +96,7 @@ public sealed class NamespaceFixup
             return name;
         // Reuse a prefix declared for the URI on the element, else make one up
         foreach (var entry in declared)
-            if (!entry.Key .IsEmpty && entry.Value .Equals(uri))
+            if (!entry.Key.IsEmpty && entry.Value.Equals(uri))
                 return new XdmQName(uri, name.LocalName, entry.Key);
         string @base = prefix.IsEmpty ? "ns" : prefix;
         int n = 0;
@@ -119,21 +119,21 @@ public sealed class NamespaceFixup
     {
         var declared = element.GetDeclaredNamespaces();
         // The binding of the element's own name is a namespace node of it too
-        if (!declared.ContainsKey(element.Name! .Prefix) && !"xml".Equals(element.Name .Prefix))
-            declared.Put(element.Name .Prefix, element.Name .NamespaceUri);
+        if (!declared.ContainsKey(element.Name!.Prefix) && !"xml".Equals(element.Name.Prefix))
+            declared.Put(element.Name.Prefix, element.Name.NamespaceUri);
         for (int i = 0; i < element.ChildCount; ++i)
         {
             IXdmNode child = element.GetChildAtIndex(i);
             if (!child.IsElement)
                 continue;
             foreach (var entry in declared)
-                if (!entry.Value .IsEmpty && child.GetDeclaredNamespaceUri(entry.Key) == null)
+                if (!entry.Value.IsEmpty && child.GetDeclaredNamespaceUri(entry.Key) == null)
                     child.DeclareNamespace(entry.Key, "");
         }
     }
 
     /// <summary>
-    /// Fix the namespaces of one element, as .finish(IXdmNode) does for
+    /// Fix the namespaces of one element, as <c>Finish</c> does for
     /// every element of a tree: the names of the element and its attributes are
     /// declared where they are not bound.
     /// </summary>

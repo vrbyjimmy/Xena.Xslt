@@ -8,10 +8,10 @@ namespace Xena.Xslt.Runtime;
 /// An output that records what a sequence constructor writes, including which
 /// nodes are new, so it can be inspected and then replayed into the real
 /// output (xsl:on-empty, xsl:where-populated, xsl:try with rollback, ...). New
-/// nodes are not finished until they are replayed or .getSequence() is
+/// nodes are not finished until they are replayed or <c>GetSequence</c> is
 /// called.
 /// </summary>
-public sealed class BufferedOutput : IXsltOutput
+internal sealed class BufferedOutput : IXsltOutput
 {
     private readonly List<IXdmItem> items = new();
     private readonly List<bool> @new = new();

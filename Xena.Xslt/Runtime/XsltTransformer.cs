@@ -27,17 +27,17 @@ namespace Xena.Xslt.Runtime;
 /// not schema-aware, the method is stated by the unnamed xsl:output, no
 /// xsl:result-document could redirect the principal output, a tree is built,
 /// and the serialization parameters do not need content not seen yet
-/// (XdmIncrementalSerializer.isSupported(SerializationParams)).
+/// (<c>XdmIncrementalSerializer.IsSupported</c>).
 /// Otherwise the tree is built in full and then written, with the same
 /// characters as the returned string.
 ///
-/// The principal result tree can also be passed to a SAX content handler. It is
+/// The principal result tree can also be passed to an XmlWriter. It is
 /// then passed on while it is built under the same conditions, except that the
 /// method and the serialization parameters do not matter (only that a tree is
 /// built); otherwise the tree is built in full and then passed on. The events
 /// are the same either way.
 /// </summary>
-public sealed class XsltTransformer
+internal sealed class XsltTransformer
 {
     private static readonly XdmQName InitialTemplate = new XdmQName(XsltNames.NsXsl, "initial-template");
     private const string NsXhtml = "http://www.w3.org/1999/xhtml";
@@ -52,7 +52,7 @@ public sealed class XsltTransformer
     private Engine? engine;
 
     /// <summary>
-    /// Prepare one run; nothing happens before .run() or a
+    /// Prepare one run; nothing happens before <c>Run</c> or a
     /// <code>runTo</code> method is called.
     /// </summary>
     public XsltTransformer(CompiledStylesheet sheet, XsltTransformRequest request)
@@ -81,14 +81,14 @@ public sealed class XsltTransformer
         // A template of a used package is an entry point only if the principal
         // package accepted it explicitly
         if (this.sheet.IsMultiPackage &&
-            !this.sheet.Packages! .IsInPrincipal(template.Element) &&
-            !this.sheet.Packages .IsAcceptedExplicitly(PackageComponent.GetSymbolicName("template", template.Name, 0)))
+            !this.sheet.Packages!.IsInPrincipal(template.Element) &&
+            !this.sheet.Packages.IsAcceptedExplicitly(PackageComponent.GetSymbolicName("template", template.Name, 0)))
             return false;
         // An explicit name in xsl:expose takes precedence over the declared
         // visibility (XSLT 3.0 section 3.5.3.1)
         if (this.sheet.PrivateTemplates().Contains(template.Name!))
             return false;
-        string? vis = template.Element .GetAttr("visibility");
+        string? vis = template.Element.GetAttr("visibility");
         if (vis != null)
             return "public".Equals(vis.JavaTrim()) || "final".Equals(vis.JavaTrim());
         return this.sheet.ExposedTemplates().Contains(null!) || this.sheet.ExposedTemplates().Contains(template.Name!);
@@ -102,7 +102,7 @@ public sealed class XsltTransformer
     /// the lower-case "html" in the XHTML namespace gives the xhtml method,
     /// unless the tree is the implicit principal result of a stylesheet whose
     /// principal module has an outermost element with effective version 1.0
-    /// (any value below 2.0, see XslElement.isXslt10Version()), which
+    /// (any value below 2.0, see <c>XslElement.IsXslt10Version</c>), which
     /// gives xml; everything else (another element, a non-whitespace text
     /// before it, no element at all, no tree) gives xml.
     /// </summary>
@@ -115,7 +115,7 @@ public sealed class XsltTransformer
                 if (child.IsElement)
                 {
                     XdmQName? name = child.Name;
-                    if (!name!.HasNamespace && "html".Equals(name.LocalName .ToLowerInvariant()))
+                    if (!name!.HasNamespace && "html".Equals(name.LocalName.ToLowerInvariant()))
                         return SerializationParams.MethodHtml;
                     if (NsXhtml.Equals(name.NamespaceUri) && "html".Equals(name.LocalName) && xhtmlAllowed)
                         return SerializationParams.MethodXhtml;
@@ -144,7 +144,7 @@ public sealed class XsltTransformer
             IXdmNode wanted = path.Get(level);
             IXdmNode? found = null;
             if (wanted.IsAttribute)
-                found = copy.GetAttribute(wanted.Name! .NamespaceUri, wanted.Name .LocalName)!;
+                found = copy.GetAttribute(wanted.Name!.NamespaceUri, wanted.Name.LocalName)!;
             else
                 if (wanted.Kind == XdmNodeKind.Namespace)
                 {
@@ -182,7 +182,7 @@ public sealed class XsltTransformer
     /// Map a node to its counterpart in the whitespace-stripped copy of its tree
     /// (xsl:strip-space). Only trees rooted at a document node are stripped; the
     /// stripped copy of each root is made once by
-    /// Engine.stripWhitespace(IXdmNode) and cached in the map. If
+    /// <c>Engine.StripWhitespace</c> and cached in the map. If
     /// stripping leaves the tree unchanged (the same root is returned), the node
     /// itself is used.
     /// </summary>
@@ -211,7 +211,7 @@ public sealed class XsltTransformer
         IXdmItem? globalItem = suppliedItem;
         if (globalItem is IXdmNode node)
             globalItem = ToStripped(engine, strippedRoots, node)!;
-        CompiledStylesheet.GlobalContextItemDecl? gci = engine.Stylesheet .GlobalContextItem;
+        CompiledStylesheet.GlobalContextItemDecl? gci = engine.Stylesheet.GlobalContextItem;
         if (gci != null)
         {
             if ("required".Equals(gci.Use) && globalItem == null)
@@ -230,7 +230,7 @@ public sealed class XsltTransformer
 
     /// <summary>
     /// Set up the global context item of a new engine from the global context
-    /// item of its request, as IXdmItem)
+    /// item of its request, as <c>Run</c>
     /// does for a transformation: stripping, the xsl:global-context-item checks,
     /// registration as source document and the check of the global parameters.
     /// This is the start-up shared with hosts that evaluate their own XPath
@@ -238,7 +238,7 @@ public sealed class XsltTransformer
     /// </summary>
     public static IXdmItem? InitGlobalContextItem(Engine engine, Dictionary<IXdmNode, IXdmNode> strippedRoots)
     {
-        return InitGlobalContextItemImpl(engine, strippedRoots, engine.Request .GlobalContextItem);
+        return InitGlobalContextItemImpl(engine, strippedRoots, engine.Request.GlobalContextItem);
     }
 
 
@@ -276,7 +276,7 @@ public sealed class XsltTransformer
             !mode.IsUnnamed &&
             !modeName.Equals(this.sheet.DefaultModeName) &&
             mode.Declaration == null &&
-            mode.Rules().ContainsNone(x => !x.Template .IsAllModes))
+            mode.Rules().ContainsNone(x => !x.Template.IsAllModes))
             throw new XsltException("XTDE0045", "The initial mode " + modeName.EQName + " is not declared", null, 0, 0);
         string? vis = mode.Visibility;
         if (explicitMode &&
@@ -318,7 +318,7 @@ public sealed class XsltTransformer
     private SerializationParams CreateSerializationParamsImpl(OutputDefinition outputDef, string method)
     {
         SerializationParams ret = outputDef.CreateSerializationParams(method);
-        foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
+        foreach (var customizer in XsltExtensionRegistry.Instance.AllOutputCustomizers)
             customizer(this.sheet, outputDef, ret);
         return ret;
     }
@@ -364,7 +364,7 @@ public sealed class XsltTransformer
     }
 
     /// <summary>
-    /// Create the drain for the SAX target when the principal result tree can be
+    /// Create the drain for an XmlWriter when the principal result tree can be
     /// passed on while it is built: not schema-aware, no xsl:result-document
     /// anywhere and an output definition that builds a tree (for the xml method
     /// if it states none). Unlike ._createDrain(ResultTarget) neither the
@@ -472,9 +472,9 @@ public sealed class XsltTransformer
             if (func == null)
                 throw new XsltException("XTDE0041", "There is no public function " + name.EQName + "#" + arity, null, 0, 0);
             List<XdmSequence> args = new();
-            var def = this.sheet.FunctionLibrary .GetFunction(name, arity);
+            var def = this.sheet.FunctionLibrary.GetFunction(name, arity);
             for (int i = 0; i < arity; ++i)
-                args.Add(SequenceTypeMatcher.Convert(this.request.FunctionArgs().Get(i), def!.ParamTypes .Get(i), ctx.DynamicContext, "XPTY0004"));
+                args.Add(SequenceTypeMatcher.Convert(this.request.FunctionArgs().Get(i), def!.ParamTypes.Get(i), ctx.DynamicContext, "XPTY0004"));
             principal!.AppendAll(func.Invoke(engine.CreateRootContext(), args));
         }
         else
@@ -482,7 +482,7 @@ public sealed class XsltTransformer
             {
                 Template? template = this.sheet.GetNamedTemplate(this.request.InitialTemplate);
                 if (template == null || !IsPublic(template))
-                    throw new XsltException("XTDE0040", "There is no template named " + this.request.InitialTemplate .EQName, null, 0, 0);
+                    throw new XsltException("XTDE0040", "There is no template named " + this.request.InitialTemplate.EQName, null, 0, 0);
                 engine.CallTemplate(ctx, template, GetTemplateParams(this.request), principal!);
             }
             else
@@ -504,14 +504,14 @@ public sealed class XsltTransformer
                 else
                 {
                     Mode mode = ResolveInitialMode();
-                    engine.ApplyTemplates(ctx.WithState(ctx.State .WithCurrentRule(null, mode)), matchSelection, mode, GetTemplateParams(this.request), principal!);
+                    engine.ApplyTemplates(ctx.WithState(ctx.State.WithCurrentRule(null, mode)), matchSelection, mode, GetTemplateParams(this.request), principal!);
                 }
             }
 
         if (this.drain != null)
         {
             this.drain.Finish();
-            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults .Clone, engine.MessageTexts, WithOverridesImpl(this.sheet.Output).Method, false);
+            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults.Clone, engine.MessageTexts, WithOverridesImpl(this.sheet.Output).Method, false);
         }
 
         // The principal result; an xsl:result-document without href may have
@@ -551,13 +551,13 @@ public sealed class XsltTransformer
             raw = buffer!.Sequence;
         // XSLT 3.0 section 26.1: the implicit result of a 1.0 stylesheet is never
         // xhtml by default
-        XslElement? principalRoot = this.sheet.PrincipalModule .Root;
+        XslElement? principalRoot = this.sheet.PrincipalModule.Root;
         bool xhtmlAllowed = engine.PrincipalOutputDefinition != null ||
             principalRoot == null ||
             !principalRoot.IsXslt10Version;
         string method = declaredMethod != null ? declaredMethod : DetectMethod(tree, xhtmlAllowed);
         if (rawOnly)
-            return new XsltTransformResult(raw, null, "", engine.SecondaryResults .Clone, engine.MessageTexts, method, false);
+            return new XsltTransformResult(raw, null, "", engine.SecondaryResults.Clone, engine.MessageTexts, method, false);
         if (this.xmlTarget != null)
         {
             // The complete tree goes to the handlers, with the events of the drain
@@ -566,12 +566,12 @@ public sealed class XsltTransformer
             var sink = new XmlWriterResultSink(this.xmlTarget);
             sink.WriteNode(tree);
             sink.Finish();
-            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults .Clone, engine.MessageTexts, method, false);
+            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults.Clone, engine.MessageTexts, method, false);
         }
         // Shortcut: a caller that only uses the tree (a DOM result) gets no
         // serialization it would never read
         if (target == null && this.request.IsPrincipalTreeOnly)
-            return new XsltTransformResult(raw, tree, "", engine.SecondaryResults .Clone, engine.MessageTexts, method, false);
+            return new XsltTransformResult(raw, tree, "", engine.SecondaryResults.Clone, engine.MessageTexts, method, false);
         SerializationParams @params = CreateSerializationParamsImpl(outputDef, method);
         SerializationChecks.Check(@params, tree);
         // With an item separator the raw sequence is serialized, so that the
@@ -581,10 +581,10 @@ public sealed class XsltTransformer
         if (target != null)
         {
             XdmSerializer.Serialize(toSerialize, @params, target.Open(@params));
-            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults .Clone, engine.MessageTexts, method, @params.IsIndent);
+            return new XsltTransformResult(XdmSequence.Empty, null, "", engine.SecondaryResults.Clone, engine.MessageTexts, method, @params.IsIndent);
         }
         string serialized = XdmSerializer.Serialize(toSerialize, @params);
-        return new XsltTransformResult(raw, tree, serialized, engine.SecondaryResults .Clone, engine.MessageTexts, method, @params.IsIndent);
+        return new XsltTransformResult(raw, tree, serialized, engine.SecondaryResults.Clone, engine.MessageTexts, method, @params.IsIndent);
     }
 
     /// <summary>
@@ -625,7 +625,7 @@ public sealed class XsltTransformer
 
     /// <summary>
     /// Run the transformation on the thread the request selects
-    /// (XsltTransformRequest.getThreading()), by default a worker thread
+    /// (<c>XsltTransformRequest.GetThreading</c>), by default a worker thread
     /// with a large stack.
     /// </summary>
     public XsltTransformResult Run()
@@ -673,8 +673,8 @@ public sealed class XsltTransformer
 
     /// <summary>
     /// Run the transformation on the thread the request selects and pass the
-    /// principal result tree to SAX handlers (see the class description for when
-    /// it is passed on while it is built). A SAXException of a handler
+    /// principal result tree to an XmlWriter (see the class description for when
+    /// it is passed on while it is built). An exception of the writer
     /// stops the transformation at once and is thrown as it is.
     /// </summary>
     public XsltTransformResult RunTo(XmlWriter writer)
@@ -709,7 +709,7 @@ public sealed class XsltTransformer
     /// <summary>
     /// Run the transformation on the thread the request selects and write
     /// the serialized principal result to a writer, with the characters
-    /// .run() would return. The writer is flushed, not closed.
+    /// <c>Run</c> would return. The writer is flushed, not closed.
     /// </summary>
     public XsltTransformResult RunTo(TextWriter writer)
     {

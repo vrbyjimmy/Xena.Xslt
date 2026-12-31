@@ -12,7 +12,7 @@ namespace Xena.Xslt.Model;
 /// priority, then declaration order), and the properties of its xsl:mode
 /// declaration. Filled by the compiler and immutable afterwards.
 /// </summary>
-public sealed class Mode
+internal sealed class Mode
 {
     /// <summary>The name used for the unnamed mode.</summary>
     public static readonly XdmQName Unnamed = new XdmQName(XsltNames.NsXsl, "unnamed");
@@ -167,12 +167,12 @@ public sealed class Mode
     /// <summary>
     /// Build the rule index from the sorted rules: the positions of the rules
     /// whose pattern names the elements or attributes it can match
-    /// (com.helger.phoxtrot.xpath.pattern.XsltPattern.getFinalNames()),
+    /// (<c>XsltPattern.GetFinalNames</c>),
     /// by these names, and the positions of all other rules: for nodes those whose
     /// pattern names the parent of the nodes it matches
-    /// (com.helger.phoxtrot.xpath.pattern.XsltPattern.getParentNames())
+    /// (<c>XsltPattern.GetParentNames</c>)
     /// by these names, the rest split by the node kinds their patterns can match
-    /// (com.helger.phoxtrot.xpath.pattern.XsltPattern.getNodeKinds()).
+    /// (<c>XsltPattern.GetNodeKinds</c>).
     /// Every array is in ascending order. A mode with fewer than
     /// .MIN_INDEXED_RULES rules gets no index.
     /// </summary>
@@ -195,7 +195,7 @@ public sealed class Mode
         int[] matchedKindMasks = new int[this.rules.Count];
         for (int i = 0; i < this.rules.Count; ++i)
         {
-            XsltPattern pattern = this.rules.Get(i).Pattern .Pattern;
+            XsltPattern pattern = this.rules.Get(i).Pattern.Pattern;
             if (pattern.IsMatchedByNodeKind)
                 foreach (var kind in pattern.NodeKinds!)
                     matchedKindMasks[i] |= 1 << (int)kind;
@@ -210,14 +210,14 @@ public sealed class Mode
         Array.Fill(unnamedRulesByKind, NoRules);
         for (int i = 0; i < this.rules.Count; ++i)
         {
-            PatternFinalNames? names = this.rules.Get(i).Pattern .Pattern .FinalNames;
+            PatternFinalNames? names = this.rules.Get(i).Pattern.Pattern.FinalNames;
             if (names == null)
             {
                 unnamedRules = Append(unnamedRules, i);
                 // Optimisation: a rule whose pattern names the parent of the nodes it matches
                 // ("/ubl:Invoice/cbc:Note/*", the unknown element checks of Schematron) is only tested for
                 // nodes with such a parent
-                List<XdmQName>? parentNames = this.rules.Get(i).Pattern .Pattern .ParentNames;
+                List<XdmQName>? parentNames = this.rules.Get(i).Pattern.Pattern.ParentNames;
                 if (parentNames != null)
                 {
                     // The name list is distinct, so a rule is added once per name
@@ -227,7 +227,7 @@ public sealed class Mode
                 }
                 // Optimisation: a rule whose pattern cannot match a node of a kind (text(), "/") is not
                 // tested for such nodes; the walk of the built-in rules otherwise tests them on every node
-                HashSet<XdmNodeKind>? kinds = this.rules.Get(i).Pattern .Pattern .NodeKinds;
+                HashSet<XdmNodeKind>? kinds = this.rules.Get(i).Pattern.Pattern.NodeKinds;
                 foreach (var kind in allKinds)
                     if (kinds == null || kinds.Contains(kind))
                         unnamedRulesByKind[(int)kind] = Append(unnamedRulesByKind[(int)kind], i);
@@ -253,7 +253,7 @@ public sealed class Mode
 
     /// <summary>
     /// Append a template rule. The order is irrelevant until
-    /// .sortRules() runs.
+    /// <c>SortRules</c> runs.
     /// </summary>
     public void AddRule(TemplateRule rule)
     {
@@ -291,10 +291,10 @@ public sealed class Mode
 
     /// <summary>
     /// The rules of the index whose pattern names the item: for an element or
-    /// attribute the positions (in .rules()) of the rules whose pattern
+    /// attribute the positions (in <c>Rules</c>) of the rules whose pattern
     /// can match only elements or attributes of the given names and names that
     /// of the item; empty for any other item. Together with
-    /// .getUnnamedRuleIndexes(IXdmItem) and .getParentRuleIndexes(IXdmItem) they are all rules that can match the
+    /// <c>GetUnnamedRuleIndexes</c> and <c>GetParentRuleIndexes</c> they are all rules that can match the
     /// item.
     /// </summary>
     public int[]? GetNamedRuleIndexes(IXdmItem item)
@@ -336,7 +336,7 @@ public sealed class Mode
     /// Get the rules of the index whose pattern names no element or attribute and
     /// can match the item: for a node those whose pattern can match a node of its
     /// kind and names no parent
-    /// (.getParentRuleIndexes(IXdmItem)), for any other item all of
+    /// (<c>GetParentRuleIndexes</c>), for any other item all of
     /// them.
     /// </summary>
     public int[]? GetUnnamedRuleIndexes(IXdmItem item)
@@ -350,9 +350,9 @@ public sealed class Mode
 
     /// <summary>
     /// The rules of the index that can match the item, except those of
-    /// .getParentRuleIndexes(IXdmItem): the union of
-    /// .getNamedRuleIndexes(IXdmItem) and
-    /// .getUnnamedRuleIndexes(IXdmItem), merged when the index was built.
+    /// <c>GetParentRuleIndexes</c>: the union of
+    /// <c>GetNamedRuleIndexes</c> and
+    /// <c>GetUnnamedRuleIndexes</c>, merged when the index was built.
     /// </summary>
     public int[]? GetCandidateRuleIndexes(IXdmItem item)
     {
@@ -375,7 +375,7 @@ public sealed class Mode
 
     /// <summary>
     /// The node kinds a rule matches without matching its pattern: a rule whose pattern is decided by
-    /// the node kind alone (XsltPattern.isMatchedByNodeKind(), as <code>@*|node()</code>)
+    /// the node kind alone (<c>XsltPattern.IsMatchedByNodeKind</c>, as <code>@*|node()</code>)
     /// matches every node of a kind in this mask and no other item. Kept with the rule index, so only
     /// for a mode that has one.
     /// </summary>
@@ -398,7 +398,7 @@ public sealed class Mode
         List<string> names = new();
         foreach (var entry in index.EntrySet())
             if (ContainsImpl(entry.Value, rule))
-                names.Add(entry.Key .EQName);
+                names.Add(entry.Key.EQName);
         // The index is a hash map: sort for a stable explanation
         names.Sort(string.CompareOrdinal);
         return string.Join(" ", names);
@@ -459,7 +459,7 @@ public sealed class Mode
             ruleNode.SetAttribute("priority", JavaNumberText.DoubleToString(rule.Priority));
             ruleNode.SetAttribute("precedence", rule.Precedence.ToString(CultureInfo.InvariantCulture));
             ExplainIndex(i, ruleNode);
-            rule.Pattern .Pattern .Explain(ruleNode);
+            rule.Pattern.Pattern.Explain(ruleNode);
             templateExplainer(rule.Template, ruleNode);
         }
         return ret;

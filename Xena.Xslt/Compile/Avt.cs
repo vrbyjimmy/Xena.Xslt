@@ -10,7 +10,7 @@ namespace Xena.Xslt.Compile;
 /// value of each expression is atomized and its items joined with a single space (XSLT 3.0 section
 /// 5.6.1).
 /// </summary>
-public sealed class Avt
+internal sealed class Avt
 {
     private readonly object[] parts;
     private readonly bool textValueTemplate;
@@ -39,7 +39,7 @@ public sealed class Avt
     /// </summary>
     private string EvaluatePart(XPathExpr expr, XsltContext ctx)
     {
-        if (!this.textValueTemplate && expr.StaticContext .IsXPath10Compatibility)
+        if (!this.textValueTemplate && expr.StaticContext.IsXPath10Compatibility)
             return SimpleContent.GetFirstItemString(expr.Evaluate(ctx));
         return SimpleContent.Join(expr.Evaluate(ctx), " ");
     }

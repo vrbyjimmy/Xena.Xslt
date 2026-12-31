@@ -13,7 +13,7 @@ namespace Xena.Xslt.Ext.Merge;
 /// The merge family (XSLT 3.0 section 15): xsl:merge, fn:current-merge-group()
 /// and fn:current-merge-key().
 /// </summary>
-public sealed class MergeExtension : IXsltExtension
+internal sealed class MergeExtension : IXsltExtension
 {
     /// <summary>
     /// The current merge group; not set means absent. Cleared in template and

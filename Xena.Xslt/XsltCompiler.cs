@@ -43,7 +43,7 @@ public sealed class XsltCompiler
     /// <summary>
     /// Compile from an already parsed stylesheet document (e.g. an embedded
     /// stylesheet element or a stylesheet built in memory). The compilation runs
-    /// on the thread XsltCompileOptions.getThreading() selects, by
+    /// on the thread <c>XsltCompileOptions.GetThreading</c> selects, by
     /// default a worker thread with a large stack (see LargeStackRunner;
     /// in place when already on one), so deeply nested stylesheets and
     /// expressions do not overflow the caller's stack.

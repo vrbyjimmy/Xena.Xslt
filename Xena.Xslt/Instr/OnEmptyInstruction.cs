@@ -10,7 +10,7 @@ namespace Xena.Xslt.Instr;
 /// sequence constructor is wrapped in a ConditionalContent that decides
 /// whether these are evaluated.
 /// </summary>
-public sealed class OnEmptyInstruction : AbstractInstruction
+internal sealed class OnEmptyInstruction : AbstractInstruction
 {
     private readonly bool onNonEmpty;
     private readonly XPathExpr? select;

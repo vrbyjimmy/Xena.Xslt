@@ -15,7 +15,7 @@ namespace Xena.Xslt.Instr;
 /// instructions contribute, otherwise everything except the xsl:on-empty
 /// instructions.
 /// </summary>
-public sealed class ConditionalContent : IInstruction
+internal sealed class ConditionalContent : IInstruction
 {
     private readonly AbstractXslNode? location;
     private readonly IInstruction[] parts;
@@ -36,13 +36,13 @@ public sealed class ConditionalContent : IInstruction
         if (item is IXdmNode node)
         {
             if (node.IsText)
-                return node.Value! .IsEmpty;
+                return node.Value!.IsEmpty;
             if (node.IsDocument)
                 return node.ChildCount == 0;
             return false;
         }
         if (item is XdmAtomic atomic)
-            return atomic.Lexical .IsEmpty;
+            return atomic.Lexical.IsEmpty;
         if (item is XdmArray array)
         {
             foreach (var member in array.Members())
@@ -61,7 +61,7 @@ public sealed class ConditionalContent : IInstruction
     /// the context at the position of every instruction is remembered. Every
     /// instruction counts one step against the execution budget. Then the result
     /// is written in document order: if any buffered item is not vacuous (see
-    /// .isDeemedEmpty(IXdmItem)), the buffers are replayed and the
+    /// <c>IsDeemedEmpty</c>), the buffers are replayed and the
     /// xsl:on-non-empty instructions are evaluated in their place; otherwise the
     /// buffers are discarded and only the xsl:on-empty instructions are
     /// evaluated. A conditional instruction runs with the variables in scope at
@@ -77,10 +77,10 @@ public sealed class ConditionalContent : IInstruction
         List<XsltContext> contexts = new();
         bool empty = true;
         XsltContext cur = ctx;
-        IXsltTraceListener? trace = ctx.Engine .InstructionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine.InstructionTraceListener;
         foreach (var part in this.parts)
         {
-            ctx.Engine .Step();
+            ctx.Engine.Step();
             BufferedOutput buffer = new BufferedOutput();
             buffers.Add(buffer);
             contexts.Add(cur);
@@ -102,7 +102,7 @@ public sealed class ConditionalContent : IInstruction
                                 empty = false;
                     }
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (XsltException.NeedsLocation(ex, part.Location != null ? part.Location : this.location))
             {
                 throw XsltException.Locate(ex, part.Location != null ? part.Location : this.location);
             }
@@ -129,7 +129,7 @@ public sealed class ConditionalContent : IInstruction
                     {
                         marker.Execute(contexts.Get(i), @out);
                     }
-                    catch (XPathException ex)
+                    catch (XPathException ex) when (XsltException.NeedsLocation(ex, marker.Location))
                     {
                         throw XsltException.Locate(ex, marker.Location);
                     }

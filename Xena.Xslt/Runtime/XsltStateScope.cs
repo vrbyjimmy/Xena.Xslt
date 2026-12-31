@@ -2,7 +2,7 @@
 namespace Xena.Xslt.Runtime;
 
 /// <summary>What happens to a slot value when control passes to another component.</summary>
-public enum XsltStateScope
+internal enum XsltStateScope
 {
     /// <summary>Kept in template invocations and stylesheet function calls.</summary>
     Kept,

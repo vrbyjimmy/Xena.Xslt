@@ -21,7 +21,7 @@ namespace Xena.Xslt.Fn;
 /// and at run time current, key, document, regex-group, current-output-uri,
 /// unparsed-entity-uri/-public-id, copy-of, snapshot and stream-available.
 /// </summary>
-public sealed class XsltFunctions
+internal sealed class XsltFunctions
 {
     /// <summary>The system properties in the XSLT namespace.</summary>
     private static readonly string[] SystemProperties = { "version",
@@ -121,7 +121,7 @@ public sealed class XsltFunctions
         // Schema-awareness is a property of the stylesheet: its static contexts
         // carry the in-scope schema definitions
         if (XsltNames.NsXsl.Equals(name.NamespaceUri) && "is-schema-aware".Equals(name.LocalName))
-            value = ctx.StaticContext .SchemaSet != null ? "yes" : "no";
+            value = ctx.StaticContext.SchemaSet != null ? "yes" : "no";
         // The XSD version of the built-in datatypes is the one of the static
         // context (schemas compiled by the schema provider may use another one)
         if (XsltNames.NsXsl.Equals(name.NamespaceUri) && "xsd-version".Equals(name.LocalName))
@@ -185,7 +185,7 @@ public sealed class XsltFunctions
         bool schemaAware = sc.SchemaSet != null;
         bool ret = XsltNames.NsXsl.Equals(name.NamespaceUri) &&
             ((XsltElementSpecs.IsKnown(local) && (schemaAware || !"import-schema".Equals(local))) ||
-            XsltExtensionRegistry.Instance .IsImplemented(local));
+            XsltExtensionRegistry.Instance.IsImplemented(local));
         return XdmSequence.Of(XdmAtomic.Bool(ret));
     }
 
@@ -221,7 +221,7 @@ public sealed class XsltFunctions
             if (sc.SchemaSet != null)
             {
                 // A type of the imported schemas
-                ret = sc.SchemaSet .GetTypeDefinition(name) != null;
+                ret = sc.SchemaSet.GetTypeDefinition(name) != null;
             }
         return XdmSequence.Of(XdmAtomic.Bool(ret));
     }
@@ -291,7 +291,7 @@ public sealed class XsltFunctions
         if (args.Count > 2)
         {
             top = (IXdmNode)args.Get(2).Get(0);
-            if (!top.Root .IsDocument)
+            if (!top.Root.IsDocument)
                 throw new XPathException("XTDE1270", "The third argument of key() is not in a tree rooted at a document node");
         }
         else
@@ -337,7 +337,7 @@ public sealed class XsltFunctions
             }
             else
             {
-                @base = fixedBaseFlag ? fixedBaseText : ctx.StaticContext .BaseUri!;
+                @base = fixedBaseFlag ? fixedBaseText : ctx.StaticContext.BaseUri!;
                 refs.Add(Atomizer.GetStringValue(item));
             }
             foreach (var @ref in refs)
@@ -369,7 +369,7 @@ public sealed class XsltFunctions
     private static XdmSequence RegexGroup(DynamicContext ctx, List<XdmSequence> args)
     {
         XsltContext? xCtx = XsltContext.Of(ctx);
-        string[]? groups = xCtx == null ? null : xCtx.State .RegexGroups;
+        string[]? groups = xCtx == null ? null : xCtx.State.RegexGroups;
         long n = ClampToLong(((XdmAtomic)args.Get(0).Get(0)).BigIntegerValue);
         if (groups == null || n < 0 || n >= groups.Length || groups[(int)n] == null)
             return XdmSequence.Of(XdmAtomic.String(""));
@@ -523,9 +523,9 @@ public sealed class XsltFunctions
         if (start == node)
             return startCopy;
         if (node.IsAttribute)
-            return startCopy.GetAttribute(node.Name! .NamespaceUri, node.Name .LocalName)!;
+            return startCopy.GetAttribute(node.Name!.NamespaceUri, node.Name.LocalName)!;
         foreach (var ns in startCopy.GetNamespaceNodes())
-            if (ns.StringValue .Equals(node.StringValue) && Equals(ns.Name, node.Name))
+            if (ns.StringValue.Equals(node.StringValue) && Equals(ns.Name, node.Name))
                 return ns;
         return startCopy;
     }
@@ -641,7 +641,7 @@ public sealed class XsltFunctions
             uri = href;
         else
         {
-            string? @base = ctx.StaticContext .BaseUri;
+            string? @base = ctx.StaticContext.BaseUri;
             if (@base == null || !FnUri.IsAbsoluteUri(@base))
                 return XdmSequence.Of(XdmAtomic.Bool(false));
             uri = FnUri.ResolveUri(href, @base);
@@ -650,7 +650,7 @@ public sealed class XsltFunctions
         try
         {
             text = ctx.ResourceResolver
-                .ResolveText(ResourceUri.Of(uri, href, ctx.StaticContext .BaseUri), null);
+                .ResolveText(ResourceUri.Of(uri, href, ctx.StaticContext.BaseUri), null);
         }
         catch (XPathException)
         {

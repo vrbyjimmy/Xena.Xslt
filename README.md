@@ -1,4 +1,4 @@
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://www.apache.org/licenses/LICENSE-2.0) [![NuGet](https://img.shields.io/nuget/v/Xena.Xslt)](https://www.nuget.org/packages/Xena.Xslt)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://www.apache.org/licenses/LICENSE-2.0) [![NuGet: Xena.Xslt](https://img.shields.io/nuget/v/Xena.Xslt?label=Xena.Xslt)](https://www.nuget.org/packages/Xena.Xslt)
 
 # Xena.Xslt
 
@@ -17,7 +17,7 @@
 *   **XSLT 1.0 stylesheets** run with backwards compatible behaviour (XSLT 3.0 section 3.9), and the EXSLT Common functions `exsl:node-set` and `exsl:object-type` are there.
 *   **Checked against the W3C suite:** the xslt30-test conformance suite is part of the tests, see [Conformance](#conformance).
 *   **Compile once, run many times:** an `IXsltExecutable` is immutable and can be used from several threads at once.
-*   **Safe by default:** documents, text and collections are read only through a resolver you set, and external entities only when you allow them. For stylesheets you do not trust, set `SetMaxSteps`, `SetMaxDepth` and `SetInterrupt` on the request.
+*   **Safe by default:** documents, text and collections are read only through a resolver you set, and external entities only when you allow them. Exceptions: `xsl:include`, `xsl:import` and packages given only by a location are read from local files, as are the schema documents of `xsl:import-schema` when schema-awareness is on (switch that off with `SetReadLocalSchemaFiles(false)`); with external entities allowed, `XmlUrlResolver` may also fetch http(s) URIs. For stylesheets you do not trust, set `SetMaxSteps`, `SetMaxDepth` and `SetInterrupt` on the request; a recursion too deep for the stack of the thread fails with XPDY0130 instead of ending the process.
 *   **Diagnostics:** messages (`xsl:message`, `xsl:assert`) and compile warnings go to listeners you set; a trace listener sees templates, functions, instructions and variables; `Explain()` shows how a stylesheet was compiled.
 
 ---

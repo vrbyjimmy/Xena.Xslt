@@ -17,7 +17,7 @@ namespace Xena.Xslt.Ext.Assertion;
 /// test raises the dynamic error XTMM9001 (or the code named by error-code)
 /// whose error object is the constructed message.
 /// </summary>
-public sealed class AssertExtension : IXsltExtension
+internal sealed class AssertExtension : IXsltExtension
 {
     private static readonly XdmQName Xtmm9001 = new XdmQName(XPathException.ErrorNamespace, "XTMM9001", "err");
 
@@ -124,10 +124,10 @@ public sealed class AssertExtension : IXsltExtension
             {
                 // The message is still output, then the error of error-code ends the
                 // transformation
-                rtCtx.Engine .AddMessage(XsltMessageKind.Assertion, message, value, code, el);
+                rtCtx.Engine.AddMessage(XsltMessageKind.Assertion, message, value, code, el);
                 throw;
             }
-            rtCtx.Engine .AddMessage(XsltMessageKind.Assertion, message, value, code, el);
+            rtCtx.Engine.AddMessage(XsltMessageKind.Assertion, message, value, code, el);
             throw new XPathException(code, message.IsEmpty ? "xsl:assert failed" : message, value);
         });
     }

@@ -9,7 +9,7 @@ namespace Xena.Xslt.Model;
 /// highest import precedence, then the highest priority, then the last one
 /// wins.
 /// </summary>
-public sealed class SpaceRules
+internal sealed class SpaceRules
 {
     /// <summary>
     /// One name test of an elements attribute: a QName, <code>*</code>
@@ -75,7 +75,7 @@ public sealed class SpaceRules
     /// comparison). The compiler reports a strip/preserve conflict between
     /// otherwise equal name tests at the same precedence (XTSE0270), so the tie
     /// break only matters between equal rules. xml:space on the source is not
-    /// looked at here; the caller (com.helger.phoxtrot.xslt.runtime.WhitespaceStripper) handles it.
+    /// looked at here; the caller (WhitespaceStripper) handles it.
     /// </summary>
     public bool IsStripped(XdmQName elementName)
     {

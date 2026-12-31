@@ -16,7 +16,7 @@ namespace Xena.Xslt.Pkg;
 /// An upper bound "to V.*" admits every version that is less than or equal to
 /// some version matching the prefix V.*.
 /// </summary>
-public sealed class PackageVersionRanges
+internal sealed class PackageVersionRanges
 {
     /// <summary>
     /// One PackageVersionRange. Exactly one shape is set: <code>any</code> for

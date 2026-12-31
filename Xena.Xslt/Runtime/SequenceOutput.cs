@@ -9,7 +9,7 @@ namespace Xena.Xslt.Runtime;
 /// nodes are finished (namespace fixup, document order) when they are appended,
 /// since they become visible as items immediately.
 /// </summary>
-public sealed class SequenceOutput : IXsltOutput
+internal sealed class SequenceOutput : IXsltOutput
 {
     private readonly XdmSequence.Builder items = new XdmSequence.Builder();
 
@@ -33,7 +33,7 @@ public sealed class SequenceOutput : IXsltOutput
 
     /// <summary>
     /// Finish the new node right away (namespace fixup and document order
-    /// numbering via NamespaceFixup.finish(IXdmNode)) and keep it as an
+    /// numbering via <c>NamespaceFixup.Finish</c>) and keep it as an
     /// item.
     /// </summary>
     public void AppendNew(IXdmNode node)

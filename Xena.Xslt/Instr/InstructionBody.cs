@@ -4,4 +4,4 @@ using Xena.Xslt.Runtime;
 namespace Xena.Xslt.Instr;
 
 /// <summary>The run-time behaviour of a CompiledInstruction.</summary>
-public delegate void InstructionBody(XsltContext ctx, IXsltOutput @out);
+internal delegate void InstructionBody(XsltContext ctx, IXsltOutput @out);

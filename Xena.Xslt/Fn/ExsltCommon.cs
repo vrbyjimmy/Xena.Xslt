@@ -17,7 +17,7 @@ namespace Xena.Xslt.Fn;
 /// <code>exsl:document</code> is not provided (<code>xsl:result-document</code>
 /// replaces it).
 /// </summary>
-public sealed class ExsltCommon
+internal sealed class ExsltCommon
 {
     /// <summary>The namespace URI of EXSLT - Common.</summary>
     public const string NsExsltCommon = "http://exslt.org/common";

@@ -9,7 +9,7 @@ namespace Xena.Xslt.Instr;
 /// immutable (a compiled stylesheet is used by several threads at once); all
 /// run-time state lives in the XsltContext and the engine.
 /// </summary>
-public interface IInstruction
+internal interface IInstruction
 {
     /// <summary>Execute the instruction.</summary>
     void Execute(XsltContext ctx, IXsltOutput @out);

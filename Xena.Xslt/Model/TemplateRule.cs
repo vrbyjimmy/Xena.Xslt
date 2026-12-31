@@ -9,7 +9,7 @@ namespace Xena.Xslt.Model;
 /// alternative, XSLT 3.0 section 6.4), its priority and its position in the
 /// declaration order.
 /// </summary>
-public sealed class TemplateRule
+internal sealed class TemplateRule
 {
     private readonly Template template;
     private readonly CompiledPattern pattern;
@@ -42,6 +42,6 @@ public sealed class TemplateRule
 
     public override string ToString()
     {
-        return "rule " + this.pattern.Pattern .Source + " priority " + this.priority + " precedence " + Precedence;
+        return "rule " + this.pattern.Pattern.Source + " priority " + this.priority + " precedence " + Precedence;
     }
 }

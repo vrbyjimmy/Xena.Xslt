@@ -22,7 +22,7 @@ namespace Xena.Xslt.Model;
 /// this class runs the body with an absent focus and converts the result to the
 /// declared type (XTTE0780).
 /// </summary>
-public sealed class UserFunction : IXPathFunctionTraits
+internal sealed class UserFunction : IXPathFunctionTraits
 {
     /// <summary>The maximum number of call values a run-independent function keeps for all runs.</summary>
     private const int MaxRunIndependentValues = 256;
@@ -78,7 +78,7 @@ public sealed class UserFunction : IXPathFunctionTraits
 
     /// <summary>
     /// Set the expressions of the body, as collected while it was compiled, for the decision whether
-    /// the function is pure (com.helger.phoxtrot.xslt.compile.FunctionPurity). Only while
+    /// the function is pure (FunctionPurity). Only while
     /// compiling.
     /// </summary>
     public void SetBodyExpressions(List<XPathExpr>? exprs)
@@ -97,7 +97,7 @@ public sealed class UserFunction : IXPathFunctionTraits
 
     /// <summary>
     /// A pure stylesheet function (as decided by
-    /// com.helger.phoxtrot.xslt.compile.FunctionPurity): its calls may be kept per
+    /// FunctionPurity): its calls may be kept per
     /// transformation by the evaluator. Kept calls are not reported to a trace listener and count no
     /// steps, as with <code>cache="yes"</code>.
     /// </summary>
@@ -105,9 +105,9 @@ public sealed class UserFunction : IXPathFunctionTraits
 
     /// <summary>
     /// Set whether the function is run-independent: pure, and its value depends on nothing of the
-    /// transformation (see com.helger.phoxtrot.xslt.compile.FunctionPurity), so that the
+    /// transformation (see FunctionPurity), so that the
     /// values of its calls with atomic arguments are kept for all runs of the stylesheet. Only while
-    /// compiling, after .setDeterministic(boolean).
+    /// compiling, after <c>SetDeterministic</c>.
     /// </summary>
     public void SetRunIndependent(bool runIndependent)
     {
@@ -117,7 +117,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     public bool IsRunIndependentFunction => this.runIndependentValues != null;
 
     /// <summary>
-    /// A run-independent function (see .isRunIndependent()) is run-independent in every
+    /// A run-independent function (see <c>IsRunIndependent</c>) is run-independent in every
     /// evaluation of a transformation without a trace listener: a call site with literal arguments
     /// then keeps the value of the call for all runs of the stylesheet. A run with a trace listener
     /// reports every call it makes, independent of earlier runs.
@@ -193,7 +193,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     /// </summary>
     private void ExecuteTraced(XsltContext ctx, SequenceOutput @out, IXsltTraceListener trace)
     {
-        XsltTraceFunction info = new XsltTraceFunction(this.name, this.@params.Count, this.element.Module .Uri, this.element.Line, this.element.Column);
+        XsltTraceFunction info = new XsltTraceFunction(this.name, this.@params.Count, this.element.Module.Uri, this.element.Line, this.element.Column);
         trace.OnFunctionEnter(info);
         try
         {
@@ -208,7 +208,7 @@ public sealed class UserFunction : IXPathFunctionTraits
 
     private XsltException.FunctionFrameInfo GetFunctionFrame()
     {
-        return new XsltException.FunctionFrameInfo(this.name, Arity, this.element.Module .Uri, this.element.Line, this.element.Column);
+        return new XsltException.FunctionFrameInfo(this.name, Arity, this.element.Module.Uri, this.element.Line, this.element.Column);
     }
 
     /// <summary>
@@ -225,12 +225,12 @@ public sealed class UserFunction : IXPathFunctionTraits
     {
         // Optimisation: the context of the body is created once, with the frame of the parameters
         // (they share the layout of the body), so binding them changes the frame in place
-        XsltContext ctx = caller.ForCall(null, 0, 0, caller.State .ForFunctionCall(), this.@params.IsEmpty ? null : this.@params[0].SlotOrThrow .Layout);
+        XsltContext ctx = caller.ForCall(null, 0, 0, caller.State.ForFunctionCall(), this.@params.IsEmpty ? null : this.@params[0].SlotOrThrow.Layout);
         for (int i = 0; i < this.@params.Count; ++i)
             ctx = ctx.WithSlotValue(this.@params.Get(i).SlotOrThrow, args.Get(i));
         SequenceOutput @out = new SequenceOutput();
-        IXsltTraceListener? trace = ctx.Engine .TraceListener;
-        ctx.Engine .EnterDepth();
+        IXsltTraceListener? trace = ctx.Engine.TraceListener;
+        ctx.Engine.EnterDepth();
         try
         {
             if (trace == null)
@@ -238,13 +238,13 @@ public sealed class UserFunction : IXPathFunctionTraits
             else
                 ExecuteTraced(ctx, @out, trace);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsFunctionFrame(ex))
         {
             throw XsltException.WithFunctionFrame(ex, GetFunctionFrame());
         }
         finally
         {
-            ctx.Engine .LeaveDepth();
+            ctx.Engine.LeaveDepth();
         }
         XdmSequence result = @out.Sequence;
         if (this.@as == null)
@@ -253,7 +253,7 @@ public sealed class UserFunction : IXPathFunctionTraits
         {
             return SequenceTypeMatcher.Convert(result, this.@as, ctx.DynamicContext, "XTTE0780");
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, this.element))
         {
             throw XsltException.Locate(ex, this.element);
         }
@@ -287,7 +287,7 @@ public sealed class UserFunction : IXPathFunctionTraits
     /// (the run data of the engine) under the key built from the arguments;
     /// arguments that cannot form a key are evaluated without the cache.
     /// The calls of a run-independent function with atomic arguments are kept
-    /// for all runs of the stylesheet (see .setRunIndependent(boolean)).
+    /// for all runs of the stylesheet (see <c>SetRunIndependent</c>).
     /// </summary>
     public XdmSequence Invoke(XsltContext caller, List<XdmSequence> args)
     {
@@ -295,7 +295,7 @@ public sealed class UserFunction : IXPathFunctionTraits
             throw new XPathException("XTDE3052", "The abstract function " + this.name.EQName + "#" + Arity + " was not overridden");
         System.Collections.Concurrent.ConcurrentDictionary<ArrayKey, RunIndependentValue>? keptValues = this.runIndependentValues;
         // A run with a trace listener reports every call it makes, independent of earlier runs
-        if (keptValues != null && caller.Engine .TraceListener == null)
+        if (keptValues != null && caller.Engine.TraceListener == null)
         {
             // Optimisation: a call of a run-independent function with atomic arguments has the same
             // value in every run of the stylesheet with the same implicit timezone and default language
@@ -305,7 +305,7 @@ public sealed class UserFunction : IXPathFunctionTraits
             if (key != null)
             {
                 // The run-wide settings, from the pattern context, which is never created anew
-                DynamicContext dyn = caller.Engine .PatternContext;
+                DynamicContext dyn = caller.Engine.PatternContext;
                 RunIndependentValue? kept = keptValues.Get(key);
                 if (kept != null && kept.IsValidFor(dyn))
                     return kept.Value;

@@ -12,7 +12,7 @@ namespace Xena.Xslt.Runtime;
 /// SEPM0004, SESU0013 for the html method, SEPM0016 for doctype-public,
 /// SERE0014 and SERE0015.
 /// </summary>
-public sealed class SerializationChecks
+internal sealed class SerializationChecks
 {
     private static readonly SerializationChecks Instance = new SerializationChecks();
 
@@ -29,7 +29,7 @@ public sealed class SerializationChecks
         if (version == null && @params.Version != null)
             try
             {
-                version = BigDecimal.Parse(@params.Version .JavaTrim());
+                version = BigDecimal.Parse(@params.Version.JavaTrim());
             }
             catch (Exception ex) when (ex is FormatException or OverflowException)
             {
@@ -66,7 +66,7 @@ public sealed class SerializationChecks
         while (!stack.IsEmpty)
         {
             IXdmNode cur = stack.Pop();
-            if (cur.Kind == XdmNodeKind.ProcessingInstruction && cur.Value! .IndexOf('>') >= 0)
+            if (cur.Kind == XdmNodeKind.ProcessingInstruction && cur.Value!.IndexOf('>') >= 0)
                 throw new XPathException("SERE0015", "The html output method cannot write '>' in a processing instruction");
             if (checkC1)
             {
@@ -110,7 +110,7 @@ public sealed class SerializationChecks
             bool ok;
             try
             {
-                ok = BigDecimal.Parse(@params.Version .JavaTrim()).CompareTo(BigDecimal.One) >= 0;
+                ok = BigDecimal.Parse(@params.Version.JavaTrim()).CompareTo(BigDecimal.One) >= 0;
             }
             catch (Exception ex) when (ex is FormatException or OverflowException)
             {

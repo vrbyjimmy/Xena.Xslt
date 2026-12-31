@@ -19,7 +19,7 @@ namespace Xena.Xslt.Ext.Grouping;
 /// group-starting-with and group-ending-with, composite keys, collations and
 /// sorting of the groups.
 /// </summary>
-public sealed class ForEachGroupInstruction
+internal sealed class ForEachGroupInstruction
 {
     /// <summary>The grouping attribute in use (XSLT 3.0 section 14.1).</summary>
     private enum Mode
@@ -277,7 +277,7 @@ public sealed class ForEachGroupInstruction
                     ret.Add(target);
                 }
                 target.items.Add(item);
-                ctx.DynamicContext .CheckInterrupt();
+                ctx.DynamicContext.CheckInterrupt();
                 continue;
             }
             // Each distinct key value: the item joins one group per value
@@ -300,7 +300,7 @@ public sealed class ForEachGroupInstruction
                     finalTarget.items.Add(item);
                 }
             }
-            ctx.DynamicContext .CheckInterrupt();
+            ctx.DynamicContext.CheckInterrupt();
         }
         return ret;
     }
@@ -348,7 +348,7 @@ public sealed class ForEachGroupInstruction
     /// </summary>
     private DynamicContext GetPatternContext(XsltContext ctx)
     {
-        return ctx.DynamicContext .WithStaticContext(this.patternSC!).WithHostState(ctx.State .ForFunctionCall());
+        return ctx.DynamicContext.WithStaticContext(this.patternSC!).WithHostState(ctx.State.ForFunctionCall());
     }
 
     /// <summary>
@@ -455,7 +455,7 @@ public sealed class ForEachGroupInstruction
                 groups = FormPatternGroups(pop, ctx);
                 break;
         }
-        XsltContext @base = ctx.WithState(ctx.State .WithCurrentRule(null, ctx.State .CurrentMode));
+        XsltContext @base = ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode));
         if (this.sorts.IsNotEmpty && groups.Count > 0)
             groups = SortGroups(groups, ctx, @base);
         int size = groups.Count;
@@ -494,7 +494,7 @@ public sealed class ForEachGroupInstruction
                 {
                     pattern = XsltPatternParser.Parse(patternText, patternSC);
                 }
-                catch (XPathException ex)
+                catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
                 {
                     throw XsltException.Locate(ex, el);
                 }

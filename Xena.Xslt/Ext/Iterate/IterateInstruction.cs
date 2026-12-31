@@ -17,7 +17,7 @@ namespace Xena.Xslt.Ext.Iterate;
 /// the core), so they leave the current iteration by an exception that the
 /// innermost xsl:iterate catches.
 /// </summary>
-public sealed class IterateInstruction
+internal sealed class IterateInstruction
 {
     /// <summary>Thrown by xsl:next-iteration; carries the new parameter values.</summary>
     private sealed class NextIterationSignal : Exception
@@ -79,7 +79,7 @@ public sealed class IterateInstruction
         {
             VariableDef param = this.@params.Get(i);
             if (param.IsRequired)
-                throw new XPathException("XTDE0700", "The parameter $" + param.Name .EQName + " of xsl:iterate has no value");
+                throw new XPathException("XTDE0700", "The parameter $" + param.Name.EQName + " of xsl:iterate has no value");
             ret[i] = param.Evaluate(init);
             init = init.WithSlotValue(param.SlotOrThrow, ret[i]);
         }
@@ -99,7 +99,7 @@ public sealed class IterateInstruction
             {
                 XdmQName name = ex.names[n];
                 for (int p = 0; p < values.Length; ++p)
-                    if (this.@params.Get(p).Name .Equals(name))
+                    if (this.@params.Get(p).Name.Equals(name))
                         values[p] = this.@params.Get(p).Convert(ex.values[n], iterCtx);
             }
         }
@@ -143,13 +143,13 @@ public sealed class IterateInstruction
         // in place instead of creating a new frame and context, as a loop does once its body has a
         // frame (a slot is written again only when its previous binding is out of scope)
         XsltContext @base = BindParams(ctx.WithState(ctx.State
-            .WithCurrentRule(null, ctx.State .CurrentMode)), values);
+            .WithCurrentRule(null, ctx.State.CurrentMode)), values);
         int size = items.Count;
         for (int i = 0; i < size; ++i)
         {
             if (Iterate(BindParams(@base.WithFocus(items.Get(i), i + 1, size), values), values, @out))
                 return;
-            ctx.DynamicContext .CheckInterrupt();
+            ctx.DynamicContext.CheckInterrupt();
         }
         CompleteImpl(@base, values, @out);
     }

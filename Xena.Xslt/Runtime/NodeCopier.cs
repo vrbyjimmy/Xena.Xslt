@@ -8,7 +8,7 @@ namespace Xena.Xslt.Runtime;
 /// Copies nodes the way xsl:copy-of does: deep, without type annotations,
 /// iteratively (the depth of a tree never threatens the Java stack).
 /// </summary>
-public sealed class NodeCopier
+internal sealed class NodeCopier
 {
     private static readonly NodeCopier Instance = new NodeCopier();
 
@@ -79,7 +79,7 @@ public sealed class NodeCopier
         IReadOnlyDictionary<string, string> namespaces = allInScope ? source.GetInScopeNamespaces()
             : source.DeclaredNamespaces;
         foreach (var entry in namespaces)
-            if (!"xml".Equals(entry.Key) && !(allInScope && entry.Value .IsEmpty))
+            if (!"xml".Equals(entry.Key) && !(allInScope && entry.Value.IsEmpty))
                 copy.DeclareNamespace(entry.Key, entry.Value);
     }
 
@@ -128,7 +128,7 @@ public sealed class NodeCopier
 
     /// <summary>
     /// Deep copy of a node (XSLT 3.0 section 11.9.2, the deep copy of
-    /// xsl:copy-of). The root copy is made by .copyShallow(IXdmNode);
+    /// xsl:copy-of). The root copy is made by <c>CopyShallow</c>;
     /// a document or element root keeps the base URI of the original unless the
     /// element carries its own <code>xml:base</code>. Attributes, text, comment,
     /// processing instruction and namespace nodes are returned without further

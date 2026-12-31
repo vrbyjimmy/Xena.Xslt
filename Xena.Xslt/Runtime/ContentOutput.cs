@@ -15,7 +15,7 @@ namespace Xena.Xslt.Runtime;
 /// after children are XTDE0410, in a document node XTDE0420, function items
 /// and maps XTDE0450.
 /// </summary>
-public sealed class ContentOutput : IXsltOutput
+internal sealed class ContentOutput : IXsltOutput
 {
     private IXdmNode parent;
     private readonly bool document;
@@ -135,7 +135,7 @@ public sealed class ContentOutput : IXsltOutput
     {
         XdmQName? old = this.parent.Name;
         var declared = this.parent.GetDeclaredNamespaces();
-        string @base = old!.Prefix .IsEmpty ? "ns" : old.Prefix;
+        string @base = old!.Prefix.IsEmpty ? "ns" : old.Prefix;
         int n = 0;
         string newText;
         do
@@ -144,7 +144,7 @@ public sealed class ContentOutput : IXsltOutput
         } while (declared.ContainsKey(newText));
         IXdmNode @new = IXdmNode.CreateElement(new XdmQName(old.NamespaceUri, old.LocalName, newText));
         foreach (var entry in declared)
-            if (!entry.Key .Equals(old.Prefix))
+            if (!entry.Key.Equals(old.Prefix))
                 @new.DeclareNamespace(entry.Key, entry.Value);
         @new.DeclareNamespace(newText, old.NamespaceUri);
         for (int i = 0; i < this.parent.AttributeCount; ++i)
@@ -166,7 +166,7 @@ public sealed class ContentOutput : IXsltOutput
     private void AddNamespace(IXdmNode ns)
     {
         CheckAttributeOrNamespace("namespace");
-        string prefix = ns.Name == null ? "" : ns.Name .LocalName;
+        string prefix = ns.Name == null ? "" : ns.Name.LocalName;
         string? uri = ns.Value;
         if ("xml".Equals(prefix) && XdmConstants.NsXml.Equals(uri))
             return;
@@ -178,7 +178,7 @@ public sealed class ContentOutput : IXsltOutput
         string? own = this.parent.GetDeclaredNamespaceUri(prefix);
         if (own != null && !own.IsEmpty && !own.Equals(uri))
             throw new XPathException("XTDE0430", "Two namespace nodes for prefix '" + prefix + "' with different URIs");
-        if (elName!.Prefix .Equals(prefix) && !elName.NamespaceUri .Equals(uri))
+        if (elName!.Prefix.Equals(prefix) && !elName.NamespaceUri.Equals(uri))
             RenameElementPrefix();
         this.parent.DeclareNamespace(prefix, uri!);
     }
@@ -215,7 +215,7 @@ public sealed class ContentOutput : IXsltOutput
                 if (node.DisableOutputEscaping)
                 {
                     // Kept as a node of its own, so that the flag is not merged away
-                    if (!node.Value! .IsEmpty)
+                    if (!node.Value!.IsEmpty)
                     {
                         IXdmNode text = IXdmNode.CreateText(node.Value!);
                         text.DisableOutputEscaping = true;
@@ -337,7 +337,7 @@ public sealed class ContentOutput : IXsltOutput
     /// {@inheritDoc}
     ///
     /// The node ends a run of atomic values (no separating space). The drain is
-    /// involved as in .append(IXdmItem).
+    /// involved as in <c>Append</c>.
     /// </summary>
     public void AppendNew(IXdmNode node)
     {
@@ -350,7 +350,7 @@ public sealed class ContentOutput : IXsltOutput
     }
 
     /// <summary>
-    /// Append new attributes, as .appendNew(IXdmNode) does for each of them in order, for the
+    /// Append new attributes, as <c>AppendNew</c> does for each of them in order, for the
     /// literal attributes of a literal result element. The caller guarantees what makes the result the
     /// same as that of the attribute by attribute path: the attributes were just constructed, are
     /// parentless, are in no namespace and without a prefix (no namespace fixup can rename them, none
@@ -383,7 +383,7 @@ public sealed class ContentOutput : IXsltOutput
     ///
     /// The text is merged with adjacent text (an empty string adds nothing) and
     /// ends a run of atomic values. The drain is involved as in
-    /// .append(IXdmItem).
+    /// <c>Append</c>.
     /// </summary>
     public void AppendText(string text)
     {
@@ -463,7 +463,7 @@ public sealed class ContentOutput : IXsltOutput
 
     /// <summary>
     /// Create the output for the content of a new element that an instruction
-    /// appends to a target output with IXsltOutput.appendNew(IXdmNode)
+    /// appends to a target output with <c>IXsltOutput.AppendNew</c>
     /// once it is complete, with nothing else appended to that target in
     /// between. If the target is part of a principal result that is written
     /// while it is built (ResultDrain), the element is written while it
@@ -493,7 +493,7 @@ public sealed class ContentOutput : IXsltOutput
 
     /// <summary>
     /// Finish the tree rooted at the parent: namespace fixup and document order
-    /// (via NamespaceFixup.finish(IXdmNode)). Call this only for a tree root (document nodes, parentless elements kept
+    /// (via <c>NamespaceFixup.Finish</c>). Call this only for a tree root (document nodes, parentless elements kept
     /// as items).
     /// </summary>
     public void FinishTree()

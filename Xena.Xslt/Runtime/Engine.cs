@@ -21,14 +21,14 @@ namespace Xena.Xslt.Runtime;
 /// messages, secondary results and the execution budget (XPDY0130 when the number of instructions or
 /// the nesting depth exceeds the limits).
 /// </summary>
-public sealed class Engine
+internal sealed class Engine
 {
     /// <summary>The current output URI (fn:current-output-uri).</summary>
     public static readonly XsltStateKey<string> CurrentOutputUri = new("current-output-uri", XsltStateScope.ClearedInFunctions);
 
     /// <summary>
     /// Default maximum number of executed instructions, used when the request sets none (see
-    /// XsltTransformRequest.setMaxSteps(long)).
+    /// <c>XsltTransformRequest.SetMaxSteps</c>).
     /// </summary>
     public const long DefaultMaxSteps = 20_000_000L;
     /// <summary>Default maximum nesting depth of templates and functions.</summary>
@@ -111,7 +111,7 @@ public sealed class Engine
     /// request (a nested <code>fn:transform</code>) or a new one with the requested limits; a
     /// non-positive limit means the default, a maximum number of steps of
     /// XsltTransformRequest.UNLIMITED_STEPS means no step limit and a maximum depth of
-    /// XsltTransformRequest.UNLIMITED_DEPTH no depth limit. The dynamic context gets the
+    /// XsltTransformRequest<c>UnlimitedDepth</c> no depth limit. The dynamic context gets the
     /// function library of the stylesheet, the static base URI of the principal module, the current
     /// date/time and interrupt of the request, a resolver that applies xsl:strip-space to every
     /// document it returns, and this engine as resolver of global variables. Two contexts are derived
@@ -137,7 +137,7 @@ public sealed class Engine
         sc.SetFunctionLibrary(sheet.FunctionLibrary);
         XslModule principal = sheet.PrincipalModule;
         if (principal.Root != null)
-            sc.SetBaseUri(principal.Root .StaticBaseUri);
+            sc.SetBaseUri(principal.Root.StaticBaseUri);
         DynamicContext dyn = new DynamicContext(sc);
         dyn.SetHost(this);
         if (request.CurrentDateTime != null)
@@ -237,7 +237,7 @@ public sealed class Engine
         this.budget.EnterDepth();
     }
 
-    /// <summary>Leave a template or function invocation: the counterpart of .enterDepth().</summary>
+    /// <summary>Leave a template or function invocation: the counterpart of <c>EnterDepth</c>.</summary>
     public void LeaveDepth()
     {
         this.budget.LeaveDepth();
@@ -255,7 +255,7 @@ public sealed class Engine
         DynamicContext? last = this.lastPatternDyn;
         // Optimisation: the patterns of a stylesheet mostly have equivalent static contexts, so a match
         // creates no context
-        if (last != null && last.StaticContext .IsRunTimeEquivalent(@static))
+        if (last != null && last.StaticContext.IsRunTimeEquivalent(@static))
             return last;
         DynamicContext ret = this.patternDyn.WithStaticContext(@static);
         this.lastPatternDyn = ret;
@@ -299,7 +299,7 @@ public sealed class Engine
     /// state; the global context item is the focus (with no current item) unless it is absent, the
     /// declaration belongs to a used library package rather than the principal one, or it is a
     /// variable (not a parameter) while global variables are evaluated without focus (see
-    /// .setGlobalVariablesWithoutFocus(boolean)). A declaration in xsl:override sees the value
+    /// <c>SetGlobalVariablesWithoutFocus</c>). A declaration in xsl:override sees the value
     /// of the declaration it overrides as <code>$xsl:original</code>. For a parameter the value
     /// supplied in the request is converted to the declared type; with no supplied value a required
     /// parameter raises XTDE0050 and any other falls back to its default (the select expression or
@@ -308,17 +308,17 @@ public sealed class Engine
     private XdmSequence EvaluateGlobal(VariableDef def)
     {
         XdmQName name = def.Name;
-        string? visibility = def.Element .GetAttr("visibility");
+        string? visibility = def.Element.GetAttr("visibility");
         if (visibility != null && "abstract".Equals(visibility.JavaTrim()))
             throw XsltException.At(def.Element, "XTDE3052", "The abstract variable $" + name.EQName + " was not overridden");
         XsltContext ctx = CreateRootContext().WithState(XsltState.Empty);
         // A global of a used library package has no global context item
         if (this.globalContextItem != null &&
-            (!this.sheet.IsMultiPackage || this.sheet.Packages! .IsInPrincipal(def.Element)) &&
+            (!this.sheet.IsMultiPackage || this.sheet.Packages!.IsInPrincipal(def.Element)) &&
             !(this.globalVariablesWithoutFocus && def.Kind != VariableKind.GlobalParam))
         {
             // The global context item is the focus, but there is no current item
-            ctx = new XsltContext(this, ctx.WithFocus(this.globalContextItem, 1, 1).DynamicContext .WithCurrentItem(null));
+            ctx = new XsltContext(this, ctx.WithFocus(this.globalContextItem, 1, 1).DynamicContext.WithCurrentItem(null));
         }
         VariableDef? original = this.sheet.OriginalVariables().Get(def);
         if (original != null)
@@ -349,7 +349,7 @@ public sealed class Engine
         if (trace == null)
             return EvaluateGlobal(def);
         XslElement el = def.Element;
-        XsltTraceVariable info = new XsltTraceVariable(def.Name, def.Kind == VariableKind.GlobalParam, el.Module .Uri, el.Line, el.Column);
+        XsltTraceVariable info = new XsltTraceVariable(def.Name, def.Kind == VariableKind.GlobalParam, el.Module.Uri, el.Line, el.Column);
         trace.OnGlobalVariableEnter(info);
         long start = TraceStepCount;
         try
@@ -366,7 +366,7 @@ public sealed class Engine
     /// The value of a global declaration looked up as a declaration rather than by name: the
     /// overridden original seen as <code>$xsl:original</code>, or the declaration a package sees for a
     /// name. Cached per declaration (separately from the by-name cache of
-    /// .getGlobalValue(VariableDef)); a re-entrant request for the same declaration raises
+    /// <c>GetGlobalValue</c>); a re-entrant request for the same declaration raises
     /// XTDE0640 (XSLT 3.0 section 9.11), and errors are located at the declaration.
     /// </summary>
     private XdmSequence GetOriginalValue(VariableDef def)
@@ -375,14 +375,14 @@ public sealed class Engine
         if (known != null)
             return known;
         if (!this.originalsInProgress.Add(def))
-            throw XsltException.At(def.Element, "XTDE0640", "Circular definition of the global variable $" + def.Name .EQName);
+            throw XsltException.At(def.Element, "XTDE0640", "Circular definition of the global variable $" + def.Name.EQName);
         try
         {
             XdmSequence ret = ComputeGlobal(def);
             this.originalValues.Put(def, ret);
             return ret;
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, def.Element))
         {
             throw XsltException.Locate(ex, def.Element);
         }
@@ -405,7 +405,7 @@ public sealed class Engine
         if (this.sheet.PackageGlobals().IsNotEmpty)
         {
             PackageUnit unit = this.sheet.Packages!
-                .GetUnitForScope(dyn.StaticContext .FunctionLibrary);
+                .GetUnitForScope(dyn.StaticContext.FunctionLibrary);
             Dictionary<XdmQName, VariableDef>? own = this.sheet.PackageGlobals().Get(unit);
             VariableDef? ownDef = own == null ? null : own.Get(name);
             if (ownDef != null)
@@ -415,7 +415,7 @@ public sealed class Engine
         // A non-static declaration with higher import precedence than a static
         // one of the same name is in effect at run time (static-027)
         XdmSequence? @static = this.sheet.StaticValues().Get(name);
-        if (@static != null && (def == null || XsltNames.IsXsltTrue(def.Element .GetAttr("static"))))
+        if (@static != null && (def == null || XsltNames.IsXsltTrue(def.Element.GetAttr("static"))))
             return @static;
         XdmSequence? known = this.globalValues.Get(name);
         if (known != null)
@@ -440,7 +440,7 @@ public sealed class Engine
             this.globalValues.Put(name, value);
             return value;
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, def.Element))
         {
             throw XsltException.Locate(ex, def.Element);
         }
@@ -486,7 +486,7 @@ public sealed class Engine
     private static XsltTraceTemplate CreateTraceTemplate(Template template, TemplateRule? rule, Mode? mode)
     {
         XslElement el = template.Element;
-        return new XsltTraceTemplate(rule != null ? rule.Pattern .Pattern .Source : null, mode != null ? mode.Name : null, template.Name, rule != null ? rule.Priority : double.NaN, el.Module .Uri, el.Line, el.Column);
+        return new XsltTraceTemplate(rule != null ? rule.Pattern.Pattern.Source : null, mode != null ? mode.Name : null, template.Name, rule != null ? rule.Priority : double.NaN, el.Module.Uri, el.Line, el.Column);
     }
 
     /// <summary>
@@ -498,14 +498,14 @@ public sealed class Engine
     {
         IXsltTraceListener? trace = this.expressionTraceListener;
         if (trace == null)
-            return rule.Pattern .Matches(item, ctx);
+            return rule.Pattern.Matches(item, ctx);
         XsltTraceTemplate info = CreateTraceTemplate(rule.Template, rule, mode);
         trace.OnPatternMatchEnter(info, item);
         long start = TraceStepCount;
         bool matched = false;
         try
         {
-            matched = rule.Pattern .Matches(item, ctx);
+            matched = rule.Pattern.Matches(item, ctx);
             return matched;
         }
         finally
@@ -517,7 +517,7 @@ public sealed class Engine
     /// <summary>
     /// Match the pattern of the rule at a position of a mode against an item, as
     /// XsltContext) does. A rule that the rule
-    /// index marks as matched by node kind (Mode.getMatchedKindMask(int)) is answered from the
+    /// index marks as matched by node kind (<c>Mode.GetMatchedKindMask</c>) is answered from the
     /// kind of the item, unless an expression trace listener wants to see the match.
     /// </summary>
     private bool IsRulePatternMatch(Mode mode, int index, TemplateRule rule, IXdmItem item, XsltContext ctx)
@@ -556,9 +556,9 @@ public sealed class Engine
                 if (other.Template != rule.Template && IsRulePatternMatch(mode, j, other, item, ctx))
                 {
                     if (mode.IsFailOnMultipleMatch)
-                        throw XsltException.At(rule.Template .Element, "XTDE0540", "Several template rules match the item and the mode specifies on-multiple-match='fail'");
-                    AddWarning(rule.Template .Element, "Several template rules of the same import precedence and priority match the item in mode " +
-                        mode.Name .EQName +
+                        throw XsltException.At(rule.Template.Element, "XTDE0540", "Several template rules match the item and the mode specifies on-multiple-match='fail'");
+                    AddWarning(rule.Template.Element, "Several template rules of the same import precedence and priority match the item in mode " +
+                        mode.Name.EQName +
                         "; the one declared last is used");
                     break;
                 }
@@ -603,7 +603,7 @@ public sealed class Engine
         // Optimisation: only the candidates of the rule index, merged in rule order; the rules left
         // out cannot match the item. One cancellation check stands for those of the
         // matches skipped
-        ctx.Engine .PatternContext .CheckInterrupt();
+        ctx.Engine.PatternContext.CheckInterrupt();
         int[]? parent = mode.GetParentRuleIndexes(item);
         int candidate = GetFirstIndexFrom(candidates, start);
         int parentCount = GetFirstIndexFrom(parent!, start);
@@ -716,7 +716,7 @@ public sealed class Engine
         // Optimisation: the context of the body is created once, with the frame of the parameters
         // (they share the layout of the body), so binding them changes the frame in place
         VariableFrameLayout? layout = declared.IsEmpty ? null
-            : declared[0].SlotOrThrow .Layout;
+            : declared[0].SlotOrThrow.Layout;
         XsltContext ctx = absentFocus ? caller.ForCall(null, 0, 0, state, layout)
                                                                         : caller.ForCall(item, position, size, state, layout);
         foreach (var param in template.Params)
@@ -727,7 +727,7 @@ public sealed class Engine
                 value = state.GetTunnelParam(param.Name)!;
             else
                 foreach (var supplied in @params)
-                    if (!supplied.Tunnel && supplied.Name .Equals(param.Name))
+                    if (!supplied.Tunnel && supplied.Name.Equals(param.Name))
                     {
                         lazy = supplied.Lazy!;
                         if (lazy == null)
@@ -748,13 +748,13 @@ public sealed class Engine
                 {
                     if (param.IsRequired)
                         throw XsltException.At(param.Element, "XTDE0700", "No value was supplied for the required parameter $" +
-                            param.Name .EQName);
+                            param.Name.EQName);
                     value = param.Evaluate(ctx);
                 }
                 else
                     value = param.Convert(value, ctx);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (XsltException.NeedsLocation(ex, param.Element))
             {
                 throw XsltException.Locate(ex, param.Element);
             }
@@ -764,18 +764,18 @@ public sealed class Engine
         try
         {
             if (template.As == null)
-                template.Body .Execute(ctx, @out);
+                template.Body.Execute(ctx, @out);
             else
             {
                 BufferedOutput buffer = new BufferedOutput();
-                template.Body .Execute(ctx, buffer);
+                template.Body.Execute(ctx, buffer);
                 XdmSequence raw = buffer.Sequence;
                 XdmSequence converted;
                 try
                 {
                     converted = SequenceTypeMatcher.Convert(raw, template.As, ctx.DynamicContext, "XTTE0505");
                 }
-                catch (XPathException ex)
+                catch (XPathException ex) when (XsltException.NeedsLocation(ex, template.Element))
                 {
                     throw XsltException.Locate(ex, template.Element);
                 }
@@ -798,7 +798,7 @@ public sealed class Engine
     /// </summary>
     private void InvokeRule(TemplateRule rule, Mode mode, XsltContext caller, IXdmItem item, int position, int size, List<ParamValue> @params, IXsltOutput @out)
     {
-        XsltState state = caller.State .ForTemplateCall().WithCurrentRule(rule, mode);
+        XsltState state = caller.State.ForTemplateCall().WithCurrentRule(rule, mode);
         IXsltTraceListener? trace = this.traceListener;
         if (trace == null)
             RunTemplate(rule.Template, caller, item, position, size, state, @params, @out);
@@ -840,10 +840,10 @@ public sealed class Engine
     /// copy-namespaces="yes", the built-in shallow-copy rule), with the result of
     /// boolean) in the all-in-scope mode: every
     /// in-scope namespace except the <code>xml</code> one, in the order of
-    /// IXdmNode.getInScopeNamespaces(). The in-scope namespaces of an element are those of its
+    /// <c>IXdmNode.GetInScopeNamespaces</c>. The in-scope namespaces of an element are those of its
     /// nearest ancestor-or-self that declares namespaces; without one nothing is declared and nothing
     /// is built. Otherwise the declarations are built once for that element and shared
-    /// (IXdmNode.declareSharedNamespaces(ICommonsOrderedMap)) by the copies of every element
+    /// (<c>IXdmNode.DeclareSharedNamespaces</c>) by the copies of every element
     /// whose nearest declaring ancestor-or-self it is, until another one is met. This relies on a node
     /// reachable by xsl:copy not changing its namespace declarations within a run (trees are finished
     /// before an expression can reach them).
@@ -863,8 +863,8 @@ public sealed class Engine
         if (declaring != this.lastNamespaceSource)
         {
             OrderedDictionary<string, string> namespaces = new();
-            foreach (var entry in declaring.GetInScopeNamespaces() .EntrySet())
-                if (!"xml".Equals(entry.Key) && !entry.Value .IsEmpty)
+            foreach (var entry in declaring.GetInScopeNamespaces().EntrySet())
+                if (!"xml".Equals(entry.Key) && !entry.Value.IsEmpty)
                     namespaces.Put(entry.Key, entry.Value);
             this.lastNamespaceSource = declaring;
             this.lastCopiedNamespaces = namespaces;
@@ -1005,13 +1005,13 @@ public sealed class Engine
                     throw new XPathException("XTTE3100", "The mode is declared typed='" +
                         typedText +
                         "' but the node " +
-                        node.Name! .LexicalName +
+                        node.Name!.LexicalName +
                         " is untyped");
                 break;
             case "no" or "false" or "0":
                 if (typedFlag)
                     throw new XPathException("XTTE3110", "The mode is declared typed='no' but the node " +
-                        node.Name! .LexicalName +
+                        node.Name!.LexicalName +
                         " has a type annotation");
                 break;
             default:
@@ -1050,11 +1050,11 @@ public sealed class Engine
         {
             if (mode.IsWarningOnNoMatch)
                 AddWarning(mode.Declaration, "No template rule matches the item in mode " +
-                    mode.Name .EQName +
+                    mode.Name.EQName +
                     "; the built-in rule (on-no-match) is used");
             // The built-in rule runs with the focus on the item and keeps the mode. Optimisation: derived
             // in one step, as withoutFocusAndVariables ().withFocus (...).withState (...) would give it
-            XsltContext ctx = caller.ForCall(item, position, size, caller.State .WithCurrentRule(null, mode), null);
+            XsltContext ctx = caller.ForCall(item, position, size, caller.State.WithCurrentRule(null, mode), null);
             EnterDepth();
             try
             {
@@ -1117,16 +1117,16 @@ public sealed class Engine
 
     /// <summary>
     /// xsl:call-template (also the initial template). The template runs with the focus of the caller,
-    /// no local variables, and the caller's state as prepared by XsltState.forTemplateCall().
+    /// no local variables, and the caller's state as prepared by <c>XsltState.ForTemplateCall</c>.
     /// With a trace listener the run is enclosed in its named template enter and leave calls; the
     /// leave call also happens when the template ends with an error.
     /// </summary>
     public void CallTemplate(XsltContext caller, Template template, List<ParamValue> @params, IXsltOutput @out)
     {
-        string? visibility = template.Element .GetAttr("visibility");
+        string? visibility = template.Element.GetAttr("visibility");
         if (visibility != null && "abstract".Equals(visibility.JavaTrim()))
-            throw new XPathException("XTDE3052", "The abstract template " + template.Name! .EQName + " was not overridden");
-        XsltState state = caller.State .ForTemplateCall();
+            throw new XPathException("XTDE3052", "The abstract template " + template.Name!.EQName + " was not overridden");
+        XsltState state = caller.State.ForTemplateCall();
         IXsltTraceListener? trace = this.traceListener;
         if (trace == null)
             RunTemplate(template, caller, caller.ContextItem, caller.Position, caller.Size, state, @params, @out);
@@ -1172,7 +1172,7 @@ public sealed class Engine
                 throw new XPathException("XTDE3052", "The abstract attribute set " + name.EQName + " was not overridden");
             foreach (var use in decl.Uses)
                 ApplyAttributeSet(use, ctx, @out, active);
-            decl.Body .Execute(setCtx, @out);
+            decl.Body.Execute(setCtx, @out);
         }
         active.RemoveLast();
     }
@@ -1190,7 +1190,7 @@ public sealed class Engine
     /// equal keys. String-like values give the string prefixed with "S" or, with a collation, its
     /// collation key. Numeric values give their xs:double value with negative zero normalised to zero;
     /// NaN gives a unique object that is never searched for in a single-value lookup. Other values use
-    /// AtomicComparator.getMapKey(XdmAtomic).
+    /// <c>AtomicComparator.GetMapKey</c>.
     /// </summary>
     private static object GetKeyValue(XdmAtomic value, ICollation? collation)
     {
@@ -1243,16 +1243,16 @@ public sealed class Engine
     {
         foreach (var def in defs)
         {
-            if (!def.Match .Matches(node, useCtx))
+            if (!def.Match.Matches(node, useCtx))
                 continue;
             XsltContext focus = useCtx.WithFocus(node, 1, 1);
             XdmSequence values;
             if (def.Use != null)
-                values = def.Use .Evaluate(focus);
+                values = def.Use.Evaluate(focus);
             else
             {
                 SequenceOutput @out = new SequenceOutput();
-                def.Body! .Execute(focus, @out);
+                def.Body!.Execute(focus, @out);
                 values = @out.Sequence;
             }
             XdmSequence atoms = Atomizer.Atomize(values);
@@ -1272,7 +1272,7 @@ public sealed class Engine
     /// <summary>
     /// The candidates of a key index from the name index of the document: if the match pattern of
     /// every declaration names the elements and attributes it can match
-    /// (com.helger.phoxtrot.xpath.pattern.XsltPattern.getFinalNames()), the elements and
+    /// (<c>XsltPattern.GetFinalNames</c>), the elements and
     /// attributes of these names, merged in document order. Every node the walk of the whole tree
     /// would find matching is among them, and they come in the order of the walk, so testing only
     /// these against the full patterns gives the same index.
@@ -1285,7 +1285,7 @@ public sealed class Engine
         List<XdmQName> attributeNames = new();
         foreach (var def in defs)
         {
-            PatternFinalNames? names = def.Match .Pattern .FinalNames;
+            PatternFinalNames? names = def.Match.Pattern.FinalNames;
             if (names == null)
                 return null;
             foreach (var name in names.ElementNames)
@@ -1339,10 +1339,10 @@ public sealed class Engine
     public XdmQName? GetRecentKeyName(string lexical, StaticContext sc)
     {
         KeyName? name0 = this.recentKeyName0;
-        if (name0 != null && name0.StaticContext == sc && name0.Lexical .Equals(lexical))
+        if (name0 != null && name0.StaticContext == sc && name0.Lexical.Equals(lexical))
             return name0.Name;
         KeyName? name1 = this.recentKeyName1;
-        if (name1 != null && name1.StaticContext == sc && name1.Lexical .Equals(lexical))
+        if (name1 != null && name1.StaticContext == sc && name1.Lexical.Equals(lexical))
             return name1.Name;
         return null;
     }
@@ -1396,7 +1396,7 @@ public sealed class Engine
         }
         bool namespaces = false;
         foreach (var def in defs)
-            if (def.Match .Pattern .Source .Contains("namespace-node"))
+            if (def.Match.Pattern.Source.Contains("namespace-node"))
                 namespaces = true;
         Stack<IXdmNode> stack = new();
         stack.Push(root);
@@ -1419,10 +1419,10 @@ public sealed class Engine
     private KeyLookup? GetRecentKeyLookup(XdmQName name, IXdmNode root, StaticContext? callerSC)
     {
         KeyLookup? lookup0 = this.recentKeyLookup0;
-        if (lookup0 != null && lookup0.Root == root && lookup0.StaticContext == callerSC && lookup0.Name .Equals(name))
+        if (lookup0 != null && lookup0.Root == root && lookup0.StaticContext == callerSC && lookup0.Name.Equals(name))
             return lookup0;
         KeyLookup? lookup1 = this.recentKeyLookup1;
-        if (lookup1 != null && lookup1.Root == root && lookup1.StaticContext == callerSC && lookup1.Name .Equals(name))
+        if (lookup1 != null && lookup1.Root == root && lookup1.StaticContext == callerSC && lookup1.Name.Equals(name))
             return lookup1;
         return null;
     }
@@ -1484,7 +1484,7 @@ public sealed class Engine
     {
         IXdmNode root = top.Root;
         // Only a multi-package stylesheet selects the declarations by the package of the caller
-        StaticContext? callerSC = this.sheet.IsMultiPackage ? ctx.DynamicContext .StaticContext : null;
+        StaticContext? callerSC = this.sheet.IsMultiPackage ? ctx.DynamicContext.StaticContext : null;
         // Optimisation: a call with the name and tree of one of the last two lookups (Muenchian
         // grouping calls one key over one tree per node) takes its index and settings without the
         // lookups of the declarations, the index and the collation
@@ -1555,7 +1555,7 @@ public sealed class Engine
     {
         string? docUri = node.DocumentUri;
         if (node.IsDocument && docUri != null && !docUri.IsEmpty)
-            this.rootDyn.RunCache .PutIfAbsent("fn:doc#" + docUri, node);
+            this.rootDyn.RunCache.PutIfAbsent("fn:doc#" + docUri, node);
     }
 
     /// <summary>Load a document for document() (cached per run together with fn:doc, whitespace stripped).</summary>
@@ -1578,7 +1578,7 @@ public sealed class Engine
         else
         {
             // document('') and the URI of a stylesheet module give the module
-            doc = docUri.IsEmpty ? sheet.PrincipalModule .SourceDocument : null;
+            doc = docUri.IsEmpty ? sheet.PrincipalModule.SourceDocument : null;
             foreach (var module in this.sheet.Modules())
                 if (docUri.Equals(module.Uri))
                 {
@@ -1589,9 +1589,9 @@ public sealed class Engine
                 doc = StripWhitespace(doc);
             else
             {
-                int hrefHash = uri.Href .IndexOf('#');
+                int hrefHash = uri.Href.IndexOf('#');
                 string href = hrefHash >= 0 ? uri.Href[0..hrefHash] : uri.Href;
-                doc = this.rootDyn.ResourceResolver .ResolveDocument(ResourceUri.Of(docUri, href, uri.BaseUri))!;
+                doc = this.rootDyn.ResourceResolver.ResolveDocument(ResourceUri.Of(docUri, href, uri.BaseUri))!;
                 if (doc == null)
                     throw new XPathException("FODC0002", "The document '" + docUri + "' cannot be retrieved");
             }
@@ -1607,12 +1607,12 @@ public sealed class Engine
             if (cur.IsElement)
             {
                 IXdmNode? xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
-                if (xmlId != null && fragment.Equals(xmlId.Value! .JavaTrim()))
+                if (xmlId != null && fragment.Equals(xmlId.Value!.JavaTrim()))
                     return cur;
                 for (int i = 0; i < cur.AttributeCount; ++i)
                 {
                     IXdmNode attr = cur.GetAttributeAtIndex(i);
-                    if (attr.IdKind != XdmIdKind.None && fragment.Equals(attr.Value! .JavaTrim()))
+                    if (attr.IdKind != XdmIdKind.None && fragment.Equals(attr.Value!.JavaTrim()))
                         return cur;
                 }
             }
@@ -1628,7 +1628,7 @@ public sealed class Engine
     /// </summary>
     public void AddMessage(XsltMessageKind kind, string text, XdmSequence content, XdmQName? errorCode, AbstractXslNode? node)
     {
-        XsltMessage message = new XsltMessage(kind, text, content, errorCode != null, errorCode, node != null ? node.Module .Uri : null, node != null ? node.Line : 0, node != null ? node.Column : 0);
+        XsltMessage message = new XsltMessage(kind, text, content, errorCode != null, errorCode, node != null ? node.Module.Uri : null, node != null ? node.Line : 0, node != null ? node.Column : 0);
         this.messages.Add(message);
         IXsltMessageListener? listener = this.request.MessageListener;
         if (listener != null)
@@ -1646,7 +1646,7 @@ public sealed class Engine
     {
         IXsltMessageListener? listener = this.request.MessageListener;
         if (listener != null)
-            listener.OnWarning(new XsltMessage(XsltMessageKind.Warning, text, XdmSequence.Empty, false, null, node != null ? node.Module .Uri : null, node != null ? node.Line : 0, node != null ? node.Column : 0));
+            listener.OnWarning(new XsltMessage(XsltMessageKind.Warning, text, XdmSequence.Empty, false, null, node != null ? node.Module.Uri : null, node != null ? node.Line : 0, node != null ? node.Column : 0));
     }
 
     /// <summary>Get the recorded messages.</summary>
@@ -1707,5 +1707,5 @@ public sealed class Engine
     public int PrincipalSealedSize => this.principalSealedSize;
 
     /// <summary>Get the stylesheet element of the principal module.</summary>
-    public XslElement? PrincipalRoot => this.sheet.PrincipalModule .Root;
+    public XslElement? PrincipalRoot => this.sheet.PrincipalModule.Root;
 }

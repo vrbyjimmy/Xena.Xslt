@@ -10,13 +10,13 @@ namespace Xena.Xslt.Compile;
 /// A pattern with the static context it was compiled with; matching uses that
 /// static context (function library, namespaces) and only global variables.
 /// </summary>
-public sealed record CompiledPattern(XsltPattern Pattern, StaticContext StaticContext)
+internal sealed record CompiledPattern(XsltPattern Pattern, StaticContext StaticContext)
 {
     /// <summary>
     /// Match an item with the static context of the pattern and the pattern
-    /// context of the engine. An item that XsltPattern.canMatch(IXdmItem)
+    /// context of the engine. An item that <c>XsltPattern.CanMatch</c>
     /// rejects is answered without creating a context, unless the match tests that
-    /// itself first (XsltPattern.isCanMatchTestedByMatches()).
+    /// itself first (<c>XsltPattern.IsCanMatchTestedByMatches</c>).
     /// </summary>
     public bool Matches(IXdmItem item, XsltContext ctx)
     {
@@ -26,9 +26,9 @@ public sealed record CompiledPattern(XsltPattern Pattern, StaticContext StaticCo
         {
             // No context is created for an item that cannot match; the
             // cancellation check stays as in the match itself
-            ctx.Engine .PatternContext .CheckInterrupt();
+            ctx.Engine.PatternContext.CheckInterrupt();
             return false;
         }
-        return Pattern.Matches(item, ctx.Engine .GetPatternContext(StaticContext));
+        return Pattern.Matches(item, ctx.Engine.GetPatternContext(StaticContext));
     }
 }

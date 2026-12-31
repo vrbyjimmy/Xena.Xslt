@@ -11,7 +11,7 @@ namespace Xena.Xslt.Ext.Fork;
 /// xsl:for-each-group) children, which is what evaluating the content as a
 /// sequence constructor gives. The content model is checked by the core.
 /// </summary>
-public sealed class ForkExtension : IXsltExtension
+internal sealed class ForkExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public ForkExtension()

@@ -16,7 +16,7 @@ namespace Xena.Xslt.Pkg;
 /// modules join the module list below the using package), so these rules need
 /// their own view of which components a package declares and exposes.
 /// </summary>
-public sealed class PackageChecks
+internal sealed class PackageChecks
 {
     /// <summary>
     /// The result of xsl:expose for one package: the effective visibility per
@@ -60,7 +60,7 @@ public sealed class PackageChecks
     /// "variable" that is always public, the unnamed mode (xsl:mode without
     /// name) is always private, and a function's arity is its number of
     /// xsl:param children. Otherwise the visibility is
-    /// .getDeclaredVisibility(XslElement).
+    /// <c>GetDeclaredVisibility</c>.
     /// </summary>
     public static PackageComponent? GetComponent(XslElement el)
     {
@@ -147,14 +147,14 @@ public sealed class PackageChecks
         if (name == null)
             return false;
         if (token.StartsWith("Q{", StringComparison.Ordinal) && token.EndsWith("}*", StringComparison.Ordinal))
-            return name.NamespaceUri .Equals(token[2..(token.Length - 2)].JavaTrim());
+            return name.NamespaceUri.Equals(token[2..(token.Length - 2)].JavaTrim());
         if (token.EndsWith(":*", StringComparison.Ordinal))
         {
             string? uri = el.LookupNamespaceUri(token[0..(token.Length - 2)]);
-            return uri != null && name.NamespaceUri .Equals(uri);
+            return uri != null && name.NamespaceUri.Equals(uri);
         }
         if (token.StartsWith("*:", StringComparison.Ordinal))
-            return name.LocalName .Equals(token[2..]);
+            return name.LocalName.Equals(token[2..]);
         XdmQName? tok = el.ResolveQName(token, false);
         return tok != null && tok.Equals(name);
     }
@@ -265,7 +265,7 @@ public sealed class PackageChecks
     /// </summary>
     private static bool ExposeMatches(ExposeRule rule, string token, PackageComponent comp)
     {
-        if (!"*".Equals(rule.Kind) && !rule.Kind .Equals(comp.Kind))
+        if (!"*".Equals(rule.Kind) && !rule.Kind.Equals(comp.Kind))
             return false;
         bool wildcard = IsWildcardToken(token);
         if (!wildcard && "function".Equals(comp.Kind) && token.IndexOf('#') < 0)
@@ -555,7 +555,7 @@ public sealed class PackageChecks
             XslElement cur = stack.RemoveLast();
             foreach (var child in cur.ElementChildren)
             {
-                if (XdmConstants.NsXs.Equals(child.Name .NamespaceUri) &&
+                if (XdmConstants.NsXs.Equals(child.Name.NamespaceUri) &&
                     "simpleType".Equals(child.LocalName) &&
                     local.Equals(child.GetAttr("name")))
                     return child;
@@ -580,7 +580,7 @@ public sealed class PackageChecks
         if (decl == null)
             return null;
         foreach (var child in decl.ElementChildren)
-            if (XdmConstants.NsXs.Equals(child.Name .NamespaceUri) && "union".Equals(child.LocalName))
+            if (XdmConstants.NsXs.Equals(child.Name.NamespaceUri) && "union".Equals(child.LocalName))
             {
                 List<string> ret = new();
                 foreach (var member in XsltNames.Tokenize(AttrImpl(child, "memberTypes", "")))
@@ -721,7 +721,7 @@ public sealed class PackageChecks
     private static void CheckTemplateOverrideSignature(XslElement decl, PackageComponent target)
     {
         XslElement? old = target.Element;
-        string name = target.Name == null ? "" : target.Name .EQName;
+        string name = target.Name == null ? "" : target.Name.EQName;
         Dictionary<XdmQName, XslElement> newParams = TemplateParams(decl);
         Dictionary<XdmQName, XslElement> oldParams = TemplateParams(old!);
         foreach (var entry in oldParams.EntrySet())
@@ -731,13 +731,13 @@ public sealed class PackageChecks
             if (np == null && Flag(op, "tunnel"))
                 continue;
             if (np == null)
-                throw XsltException.At(decl, "XTSE3070", "The overriding template " + name + " lacks the parameter $" + entry.Key .EQName + " of the overridden template");
+                throw XsltException.At(decl, "XTSE3070", "The overriding template " + name + " lacks the parameter $" + entry.Key.EQName + " of the overridden template");
             if (Flag(np, "tunnel") != Flag(op, "tunnel"))
-                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key .EQName + " of the overriding template differs in tunnel");
+                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key.EQName + " of the overriding template differs in tunnel");
             if (!TemplateParamType(np).Equals(TemplateParamType(op)))
-                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key .EQName + " of the overriding template has a different type");
+                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key.EQName + " of the overriding template has a different type");
             if (Flag(np, "required") != Flag(op, "required"))
-                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key .EQName + " of the overriding template differs in required");
+                throw XsltException.At(np, "XTSE3070", "Parameter $" + entry.Key.EQName + " of the overriding template differs in required");
         }
         foreach (var entry in newParams.EntrySet())
             if (!oldParams.ContainsKey(entry.Key) && Flag(entry.Value, "required"))

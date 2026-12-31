@@ -38,10 +38,10 @@ public interface IXsltExecutable
     /// <summary>
     /// Transform and write the serialized principal result to a writer instead
     /// of returning it: the same characters as
-    /// XsltTransformResult.principalSerialized() of
-    /// .transform(XsltTransformRequest). The encoding of the output
+    /// <c>XsltTransformResult.PrincipalSerialized</c> of
+    /// <c>Transform</c>. The encoding of the output
     /// definition only decides which characters are written as character
-    /// references. See Stream)
+    /// references. See <c>Transform(XsltTransformRequest, Stream)</c>
     /// for when the result is written while it is built.
     /// </summary>
     XsltTransformResult Transform(XsltTransformRequest request, TextWriter writer)
@@ -50,15 +50,13 @@ public interface IXsltExecutable
     }
 
     /// <summary>
-    /// Transform and pass the principal result tree to SAX handlers instead of
-    /// returning it, with the events of
-    /// LexicalHandler)
-    /// for the tree. Where the stylesheet allows it (not schema-aware, no
+    /// Transform and write the principal result tree to an <see cref="XmlWriter"/> instead of
+    /// returning it. Where the stylesheet allows it (not schema-aware, no
     /// xsl:result-document in the stylesheet, an unnamed xsl:output that builds
-    /// a tree), the events are passed on while the result is built, so that it
+    /// a tree), the nodes are written while the result is built, so that it
     /// never exists as a whole; otherwise the tree is built in full and then
-    /// passed on. The events are the same either way. A SAXException of
-    /// a handler stops the transformation at once.
+    /// written. The writer gets the same calls either way. An exception of
+    /// the writer stops the transformation at once.
     /// </summary>
     XsltTransformResult Transform(XsltTransformRequest request, XmlWriter writer)
     {
@@ -77,7 +75,7 @@ public interface IXsltExecutable
     /// parameters, and the decimal formats. The host may declare further
     /// namespaces and variables on the returned object. Its function library is
     /// the frozen one of the stylesheet (see
-    /// com.helger.phoxtrot.xpath.fn.FunctionLibrary.freeze()), so
+    /// <c>FunctionLibrary.Freeze</c>), so
     /// registering into it throws.
     /// </summary>
     StaticContext CreateStaticContext()
@@ -87,7 +85,7 @@ public interface IXsltExecutable
 
     /// <summary>
     /// Prepare the evaluation of expressions compiled against
-    /// .createStaticContext() for one source document, set up like a
+    /// <c>CreateStaticContext</c> for one source document, set up like a
     /// transformation with the same request: global context item (with
     /// whitespace stripping), global variables and parameters evaluated on first
     /// use, keys, and the resolvers and limits of the request.

@@ -13,7 +13,7 @@ namespace Xena.Xslt.Ext.Transform;
 /// so that a transformation started from it compiles with the same resolver and
 /// finds the same library packages (option <code>package-name</code>).
 /// </summary>
-public sealed class TransformExtension : IXsltExtension
+internal sealed class TransformExtension : IXsltExtension
 {
     private static readonly object KeyOptions = new object();
 
@@ -32,11 +32,11 @@ public sealed class TransformExtension : IXsltExtension
     /// <summary>
     /// Register a compile finisher that stores the options of the compiler as
     /// extension data of each compiled stylesheet, for
-    /// .getCompileOptions(CompiledStylesheet).
+    /// <c>GetCompileOptions</c>.
     /// </summary>
     public void Register(XsltExtensionRegistry registry)
     {
         registry.RegisterCompileFinisher(ctx => ctx.Stylesheet
-            .PutExtensionData(KeyOptions, ctx.Compiler .Options));
+            .PutExtensionData(KeyOptions, ctx.Compiler.Options));
     }
 }

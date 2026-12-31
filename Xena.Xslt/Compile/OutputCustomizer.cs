@@ -8,4 +8,4 @@ namespace Xena.Xslt.Compile;
 /// Adjusts the serialization parameters created from an output definition
 /// (e.g. character maps from use-character-maps).
 /// </summary>
-public delegate void OutputCustomizer(CompiledStylesheet stylesheet, OutputDefinition definition, SerializationParams @params);
+internal delegate void OutputCustomizer(CompiledStylesheet stylesheet, OutputDefinition definition, SerializationParams @params);

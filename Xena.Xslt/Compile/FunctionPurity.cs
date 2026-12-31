@@ -11,7 +11,7 @@ using static Xena.XPath.Fn.FunctionLibrary;
 namespace Xena.Xslt.Compile;
 
 /// <summary>
-/// Decides which stylesheet functions are pure (see IXPathFunction.isDeterministic()): for
+/// Decides which stylesheet functions are pure (see <c>IXPathFunction.IsDeterministic</c>): for
 /// the same arguments the same value everywhere within a transformation, no side effects, no new
 /// nodes. It fails closed:
 /// <ul>
@@ -22,7 +22,7 @@ namespace Xena.Xslt.Compile;
 /// whitespace that is stripped), no other instruction (node construction, <code>xsl:message</code>,
 /// <code>xsl:result-document</code>, ...).</li>
 /// <li>Every expression of the body must pass
-/// java.util.function.Predicate):
+/// Predicate):
 /// static calls only of the listed built-in functions (resolving to the implementation of the
 /// shared default library) or of other pure functions; no function items, dynamic calls or
 /// lookups. The body of a stylesheet function has no focus, so a focus-dependent expression only
@@ -31,7 +31,7 @@ namespace Xena.Xslt.Compile;
 /// not look for a fixpoint).</li>
 /// </ul>
 /// </summary>
-public sealed class FunctionPurity
+internal sealed class FunctionPurity
 {
     /// <summary>The maximum length of a chain of calls that is followed.</summary>
     private const int MaxDepth = 256;
@@ -55,7 +55,7 @@ public sealed class FunctionPurity
         {
             "sequence" => true,
             // Content would build a temporary tree
-            "variable" => el.HasAttr("select") && el.Children .IsEmpty,
+            "variable" => el.HasAttr("select") && el.Children.IsEmpty,
                 "choose" or "when" or "otherwise" or "if" => true,
                 _ => false,
         };
@@ -101,7 +101,7 @@ public sealed class FunctionPurity
         if (!variable.IsXsl("variable"))
             return false;
         if (variable.HasAttr("select"))
-            return variable.Children .IsEmpty;
+            return variable.Children.IsEmpty;
         return variable.HasAttr("as") && HasPureContent(variable, true);
     }
 
@@ -116,17 +116,17 @@ public sealed class FunctionPurity
 
     private static bool IsBuiltIn(IExpr. FunctionCallExpr call, FunctionLibrary lib)
     {
-        int arity = call.Args .Count;
-        FunctionDef? def = call.Site .GetFunction(lib, call.Name, arity);
+        int arity = call.Args.Count;
+        FunctionDef? def = call.Site.GetFunction(lib, call.Name, arity);
         if (def == null)
             return false;
-        FunctionDef? @default = FunctionLibrary.Default .GetFunction(call.Name, arity);
+        FunctionDef? @default = FunctionLibrary.Default.GetFunction(call.Name, arity);
         return @default != null && @default.Impl == def.Impl;
     }
 
     private static bool IsRunIndependentBuiltIn(IExpr. FunctionCallExpr call, FunctionLibrary lib)
     {
-        return !RunDependentFunctions.Contains(call.Name .LocalName) && IsBuiltIn(call, lib);
+        return !RunDependentFunctions.Contains(call.Name.LocalName) && IsBuiltIn(call, lib);
     }
 
     private static bool ReferencesGlobalVariable(XPathExpr expr)
@@ -173,10 +173,10 @@ public sealed class FunctionPurity
     {
         if (ReferencesGlobalVariable(expr))
             return false;
-        FunctionLibrary lib = expr.StaticContext .FunctionLibrary;
+        FunctionLibrary lib = expr.StaticContext.FunctionLibrary;
         return ExprWalker.IsDeterminedByContextItem(expr.Expression, x => IsRunIndependentBuiltIn(x, lib), x => {
                                                                                                       FunctionDef? def = x.Site
-                                                                                                          .GetFunction(lib, x.Name, x.Args .Count);
+                                                                                                          .GetFunction(lib, x.Name, x.Args.Count);
                                                                                                       return def != null &&
                                                                                                           def.Impl.Target is UserFunction called &&
                                                                                                           runIndependentFunction(called);
@@ -200,9 +200,9 @@ public sealed class FunctionPurity
         bool pure = true;
         foreach (var expr in exprs)
         {
-            FunctionLibrary lib = expr.StaticContext .FunctionLibrary;
+            FunctionLibrary lib = expr.StaticContext.FunctionLibrary;
             pure = ExprWalker.IsDeterminedByContextItem(expr.Expression, x => IsBuiltIn(x, lib), x => {
-                FunctionDef? def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
+                FunctionDef? def = x.Site.GetFunction(lib, x.Name, x.Args.Count);
                 if (def == null)
                     return false;
                 XPathFunction impl = def.Impl;
@@ -219,18 +219,18 @@ public sealed class FunctionPurity
 
     /// <summary>
     /// Decide for the local variables of a compilation whether their value is the same everywhere
-    /// within a transformation, and set the result (LocalVariable.setInvariant(boolean)):
-    /// the structure must pass .isInvariantVariableStructure(XslElement), and every expression
+    /// within a transformation, and set the result (<c>LocalVariable.SetInvariant</c>):
+    /// the structure must pass <c>IsInvariantVariableStructure</c>, and every expression
     /// of the value must be focus-independent
-    /// (java.util.function.Predicate):
+    /// (Predicate):
     /// the listed built-in functions and pure functions only) and reference no local variable or
     /// parameter other than one bound to a literal (global variables and parameters, and the
     /// variables an expression binds itself, are the same within a transformation). A variable bound
     /// to a literal is left as it is. An invariant variable is also run-independent
-    /// (LocalVariable.setRunIndependent(boolean), its value kept for all runs of the
+    /// (<c>LocalVariable.SetRunIndependent</c>, its value kept for all runs of the
     /// stylesheet) if its expressions reference no global variable or parameter and call none of
     /// .RUN_DEPENDENT_FUNCTIONS and no stylesheet function that is not run-independent. Called
-    /// once at the end of the compilation, after .decide(List).
+    /// once at the end of the compilation, after <c>Decide</c>.
     /// </summary>
     public static void DecideInvariantVariables(List<LocalVariable> variables)
     {
@@ -248,7 +248,7 @@ public sealed class FunctionPurity
                 StaticContext @static = expr.StaticContext;
                 FunctionLibrary lib = @static.FunctionLibrary;
                 if (!ExprWalker.IsFocusIndependent(expr.Expression, x => IsBuiltIn(x, lib), x => {
-                    FunctionDef? def = x.Site .GetFunction(lib, x.Name, x.Args .Count);
+                    FunctionDef? def = x.Site.GetFunction(lib, x.Name, x.Args.Count);
                     return def != null && XPathFunctionTraits.IsDeterministic(def.Impl);
                 }))
                 {
@@ -293,8 +293,8 @@ public sealed class FunctionPurity
 
     /// <summary>
     /// Decide for all stylesheet functions of a compilation whether they are pure, and set the
-    /// result (UserFunction.setDeterministic(boolean)), then whether the pure ones are
-    /// run-independent (UserFunction.setRunIndependent(boolean)). Called once at the end of
+    /// result (<c>UserFunction.SetDeterministic</c>), then whether the pure ones are
+    /// run-independent (<c>UserFunction.SetRunIndependent</c>). Called once at the end of
     /// the compilation, when the function libraries are complete.
     /// </summary>
     public static void Decide(List<UserFunction> functions)

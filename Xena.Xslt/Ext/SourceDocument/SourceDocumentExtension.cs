@@ -19,7 +19,7 @@ namespace Xena.Xslt.Ext.SourceDocument;
 /// in full; the streamable declaration still counts for the accumulator rules that depend on it
 /// (XTDE3362).
 /// </summary>
-public sealed class SourceDocumentExtension : IXsltExtension
+internal sealed class SourceDocumentExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public SourceDocumentExtension()
@@ -48,7 +48,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
             throw XsltException.At(el, "XTSE0020", "streamable='" + streamableText + "' is not an XSLT boolean");
         bool streamableFlag = XsltNames.IsXsltTrue(streamableText);
         string? validationText = el.GetAttr("validation");
-        bool schemaAware = ctx.Stylesheet .IsSchemaAware;
+        bool schemaAware = ctx.Stylesheet.IsSchemaAware;
         if (validationText != null)
         {
             string s = validationText.JavaTrim();
@@ -84,7 +84,7 @@ public sealed class SourceDocumentExtension : IXsltExtension
             if (validation != null && !validation.IsPreserve)
             {
                 IXdmNode copy = NodeCopier.CopyDeep(node.Root, true, !validation.IsStrip);
-                copy.DocumentUri = node.Root .DocumentUri;
+                copy.DocumentUri = node.Root.DocumentUri;
                 validation.Apply(copy);
                 node = copy;
             }

@@ -2,7 +2,7 @@
 namespace Xena.Xslt.Model;
 
 /// <summary>The type error codes of <see cref="VariableKind"/>.</summary>
-public static class VariableKindExtensions
+internal static class VariableKindExtensions
 {
     extension(VariableKind kind)
     {

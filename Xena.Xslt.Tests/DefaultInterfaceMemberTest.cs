@@ -26,8 +26,11 @@ public sealed class DefaultInterfaceMemberTest
                             continue;
                         // The default body runs: does the class declare a method of that name?
                         var name = member.Name;
-                        var own = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
-                            .Where(m => m.Name == name || m.Name.EndsWith("." + name, StringComparison.Ordinal));
+                        // in the class or any of its base classes (a method of an abstract base misses the default as well)
+                        var own = new List<MethodInfo>();
+                        for (var t = type; t != null && t != typeof(object); t = t.BaseType)
+                            own.AddRange(t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                                .Where(m => m.Name == name || m.Name.EndsWith("." + name, StringComparison.Ordinal)));
                         foreach (var m in own)
                             problems.Add(type.FullName + "." + m.Name + " does not implement " + iface.Name + "." + name);
                     }

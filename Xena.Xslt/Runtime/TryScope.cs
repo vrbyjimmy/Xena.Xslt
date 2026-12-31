@@ -12,7 +12,7 @@ namespace Xena.Xslt.Runtime;
 /// occur while evaluating references to variables whose declaration and
 /// initialization is outside the xsl:try").
 /// </summary>
-public sealed class TryScope
+internal sealed class TryScope
 {
     /// <summary>The innermost xsl:try evaluation, kept in template and function calls.</summary>
     public static readonly XsltStateKey<TryScope> Key = new("try-scope", XsltStateScope.Kept);

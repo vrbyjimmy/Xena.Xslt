@@ -14,7 +14,7 @@ namespace Xena.Xslt.Compile;
 /// XTSE0260, ...). Unknown XSLT elements under forwards-compatible processing
 /// are skipped with their content.
 /// </summary>
-public sealed class ElementValidator
+internal sealed class ElementValidator
 {
     /// <summary>Per XSLT element: the attributes whose value must be an EQName.</summary>
     private static Dictionary<string, HashSet<string>> QnameAttrs = new();
@@ -256,7 +256,7 @@ public sealed class ElementValidator
                 }
                 if (("when".Equals(local) || "otherwise".Equals(local)) &&
                     parent.Parent != null &&
-                    parent.Parent .IsXsl("choose"))
+                    parent.Parent.IsXsl("choose"))
                 {
                     cur = parent.Parent;
                     continue;
@@ -383,7 +383,7 @@ public sealed class ElementValidator
             if (!XsltNames.IsDecimalLexical(s))
                 throw XsltException.At(el, "XTSE0110", "xsl:version='" + version + "' is not a valid number");
         }
-        foreach (var name in el.AllAttributes .KeySet())
+        foreach (var name in el.AllAttributes.KeySet())
             if (XsltNames.NsXsl.Equals(name.NamespaceUri) &&
                 !LreXslAttrs.Contains(name.LocalName) &&
                 !el.IsForwardsCompatible)
@@ -553,12 +553,12 @@ public sealed class ElementValidator
         XsltElementSpecs.Spec? spec = XsltElementSpecs.GetSpec(local);
         if (spec == null)
             return;
-        foreach (var name in el.AllAttributes .KeySet())
+        foreach (var name in el.AllAttributes.KeySet())
         {
-            if (name.NamespaceUri .IsEmpty)
+            if (name.NamespaceUri.IsEmpty)
             {
                 string attr = name.LocalName;
-                if (spec.Attrs .Contains(attr) ||
+                if (spec.Attrs.Contains(attr) ||
                     XsltElementSpecs.StandardAttributes.Contains(attr) ||
                     el.IsForwardsCompatible)
                     continue;
@@ -612,7 +612,7 @@ public sealed class ElementValidator
                         XdmConstants.NsXml.Equals(name.NamespaceUri) ||
                         ("function".Equals(local) && XsltNames.IsReservedNamespace(name.NamespaceUri))))
                         throw XsltException.At(el, "XTSE0080", "'" + nameText + "' uses a reserved namespace");
-                    if ("function".Equals(local) && name.NamespaceUri .IsEmpty)
+                    if ("function".Equals(local) && name.NamespaceUri.IsEmpty)
                         throw XsltException.At(el, "XTSE0740", "A stylesheet function must have a prefixed name");
                 }
             }
@@ -634,11 +634,11 @@ public sealed class ElementValidator
                     CheckBoolean(el, attr, v);
             }
         if ("decimal-format".Equals(local))
-            foreach (var entry in el.AllAttributes .EntrySet())
-                if (entry.Key .NamespaceUri .IsEmpty &&
-                    OneCharAttrs.Contains(entry.Key .LocalName) &&
+            foreach (var entry in el.AllAttributes.EntrySet())
+                if (entry.Key.NamespaceUri.IsEmpty &&
+                    OneCharAttrs.Contains(entry.Key.LocalName) &&
                     Arith.CodePointCount(entry.Value) != 1)
-                    throw XsltException.At(el, "XTSE0020", "xsl:decimal-format/@" + entry.Key .LocalName + " must be a single character");
+                    throw XsltException.At(el, "XTSE0020", "xsl:decimal-format/@" + entry.Key.LocalName + " must be a single character");
         if ("global-context-item".Equals(local) || "context-item".Equals(local))
         {
             string? @as = el.GetAttr("as");
@@ -701,7 +701,7 @@ public sealed class ElementValidator
             {
                 if (node is XslText text)
                 {
-                    if (children.IsEmpty && !"text".Equals(local) && !text.Value .IsEmpty && text.IsXmlSpacePreserve)
+                    if (children.IsEmpty && !"text".Equals(local) && !text.Value.IsEmpty && text.IsXmlSpacePreserve)
                         throw XsltException.At(el, "XTSE0260", "xsl:" + local + " must be empty");
                     continue;
                 }
@@ -712,7 +712,7 @@ public sealed class ElementValidator
                 {
                     if (child.IsInXslNamespace && child.IsForwardsCompatible && !XsltElementSpecs.IsKnown(child.LocalName))
                         continue;
-                    throw XsltException.At(child, "XTSE0010", "<" + child.Name .LexicalName + "> is not allowed inside xsl:" + local);
+                    throw XsltException.At(child, "XTSE0010", "<" + child.Name.LexicalName + "> is not allowed inside xsl:" + local);
                 }
             }
         if (spec.NoText)

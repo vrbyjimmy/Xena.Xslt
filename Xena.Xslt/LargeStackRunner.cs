@@ -9,17 +9,25 @@ public static class LargeStackRunner
     /// <summary>The stack size of the threads started, 256 MB.</summary>
     public const int StackSize = 256 * 1024 * 1024;
 
-    /// <summary>Run an action on the thread the threading selects and return its result; its exception is rethrown as it is.</summary>
+    // whether the current thread is one this class started: a nested call (fn:transform) runs on it in place
+    [ThreadStatic]
+    private static bool onLargeStack;
+
+    /// <summary>
+    /// Run an action on the thread the threading selects and return its result; its exception is rethrown as it is. A call on a thread
+    /// this class started (a nested fn:transform) runs in place.
+    /// </summary>
     public static T Run<T>(Func<T> action, string threadName, XsltThreading threading)
     {
         ArgumentNullException.ThrowIfNull(action);
-        if (threading == XsltThreading.CallingThread)
+        if (threading == XsltThreading.CallingThread || onLargeStack)
             return action();
         T result = default!;
         ExceptionDispatchInfo? error = null;
         var thread = new Thread(
             () =>
             {
+                onLargeStack = true;
                 try
                 {
                     result = action();

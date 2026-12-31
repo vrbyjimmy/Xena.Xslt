@@ -21,7 +21,7 @@ namespace Xena.Xslt.Ext.Merge;
 /// keys. With the streaming claim, the documents of a streamable merge source are read as streams
 /// instead, one record at a time as the merge needs it (section 15.4).
 /// </summary>
-public sealed class MergeInstruction
+internal sealed class MergeInstruction
 {
     private static readonly XdmQName Snapshot = new XdmQName(XdmConstants.NsFn, "snapshot");
 
@@ -129,7 +129,7 @@ public sealed class MergeInstruction
                 for (int i = 0; i < size; ++i)
                 {
                     string uri = uris.Get(i).AbsoluteUri;
-                    IXdmNode? doc = ctx.Engine .GetDocument(ctx, uris.Get(i));
+                    IXdmNode? doc = ctx.Engine.GetDocument(ctx, uris.Get(i));
                     if (doc == null)
                         throw new XPathException("FODC0002", "Cannot retrieve the document '" + uri + "'");
                     // Validate a copy, the document itself is shared by all retrievals
@@ -138,7 +138,7 @@ public sealed class MergeInstruction
                     if (validation != null && !validation.IsPreserve)
                     {
                         IXdmNode copy = NodeCopier.CopyDeep(doc.Root, true, !validation.IsStrip);
-                        copy.DocumentUri = doc.Root .DocumentUri;
+                        copy.DocumentUri = doc.Root.DocumentUri;
                         validation.Apply(copy);
                         doc = copy;
                     }
@@ -198,7 +198,7 @@ public sealed class MergeInstruction
 
     private static List<KeyValuePair> CollectEntries(Source source, int sourceCount, SortKeyDef. Evaluated keys, XsltContext anchor)
     {
-        XdmSequence input = source.Select .Evaluate(anchor);
+        XdmSequence input = source.Select.Evaluate(anchor);
         if (source.Snapshot)
             input = SnapshotImpl(input, anchor);
         List<KeyValuePair> ret = new(input.Count);
@@ -264,7 +264,7 @@ public sealed class MergeInstruction
             Source source = this.sources.Get(s);
             foreach (var anchor in GetAnchors(source, ctx))
                 all.AddAll(CollectEntries(source, s, evaluated[s], anchor));
-            ctx.DynamicContext .CheckInterrupt();
+            ctx.DynamicContext.CheckInterrupt();
         }
 
         // Stable: items with equal keys stay in merge source and input order
@@ -283,7 +283,7 @@ public sealed class MergeInstruction
             cur.Add(entry);
         }
 
-        XsltContext @base = ctx.WithState(ctx.State .WithCurrentRule(null, ctx.State .CurrentMode));
+        XsltContext @base = ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode));
         int groupsCount = groups.Count;
         for (int g = 0; g < groupsCount; ++g)
             ExecuteGroup(@base, groups.Get(g), g + 1, groupsCount, @out);
@@ -310,7 +310,7 @@ public sealed class MergeInstruction
                 throw XsltException.At(el, "XTSE0020", attr + "='" + s + "' is not a valid boolean");
         }
         string? validationText = el.GetAttr("validation");
-        bool schemaAware = ctx.Stylesheet .IsSchemaAware;
+        bool schemaAware = ctx.Stylesheet.IsSchemaAware;
         if (validationText != null)
         {
             string s = validationText.JavaTrim();

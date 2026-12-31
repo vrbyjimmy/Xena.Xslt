@@ -11,11 +11,11 @@ namespace Xena.Xslt.Runtime;
 /// XsltState, plus the Engine of the transformation. Every
 /// change creates a derived context. The dynamic context of the last
 /// expression evaluated in it is kept
-/// (.getDynamicContextFor(StaticContext)), and derived contexts start
-/// from it; .getDynamicContext() gives the dynamic context with the
+/// (<c>GetDynamicContextFor</c>), and derived contexts start
+/// from it; <c>GetDynamicContext</c> gives the dynamic context with the
 /// static context of the instructions.
 /// </summary>
-public sealed class XsltContext
+internal sealed class XsltContext
 {
     private readonly Engine engine;
     // The dynamic context: the one the context was created with, or for a derived context that of
@@ -88,9 +88,9 @@ public sealed class XsltContext
     /// <summary>
     /// Get the dynamic context to evaluate an expression compiled with the given
     /// static context: this context's dynamic context with that static context
-    /// (DynamicContext.withStaticContext(StaticContext)). The result is
+    /// (<c>DynamicContext.WithStaticContext</c>). The result is
     /// kept, so the next expression with an equivalent static context at run
-    /// time (StaticContext.isRunTimeEquivalent(StaticContext)) reuses it,
+    /// time (<c>StaticContext.IsRunTimeEquivalent</c>) reuses it,
     /// and every context derived from this one starts from it.
     /// </summary>
     public DynamicContext GetDynamicContextFor(StaticContext @static)
@@ -99,7 +99,7 @@ public sealed class XsltContext
         // Optimisation: the expressions of a stylesheet mostly have equivalent static contexts, and a
         // derived context (template call, iteration, variable body) starts from the one kept here, so
         // only a change of the static context creates a dynamic context
-        if (last != null && last.StaticContext .IsRunTimeEquivalent(@static))
+        if (last != null && last.StaticContext.IsRunTimeEquivalent(@static))
             return last;
         DynamicContext ret = this.dyn.WithStaticContext(@static);
         if (ret != this.dyn)
@@ -139,14 +139,14 @@ public sealed class XsltContext
 
     /// <summary>
     /// Bind a local variable by its slot (see
-    /// com.helger.phoxtrot.xslt.compile.CompileContext.withVariable(XdmQName)).
+    /// <c>CompileContext.WithVariable</c>).
     /// The frame of the body is changed in place, so the result is this context
     /// unless it is the first binding of the body.
     /// </summary>
     public XsltContext WithSlotValue(VariableSlot slot, XdmSequence value)
     {
         XsltContext ret = WithFrameFor(slot);
-        ret.dyn.Frame! .Set(slot, value);
+        ret.dyn.Frame!.Set(slot, value);
         return ret;
     }
 
@@ -157,7 +157,7 @@ public sealed class XsltContext
     public XsltContext WithLazySlotValue(VariableSlot slot, VariableFrame. AbstractLazyValue value)
     {
         XsltContext ret = WithFrameFor(slot);
-        ret.dyn.Frame! .SetLazy(slot, value);
+        ret.dyn.Frame!.SetLazy(slot, value);
         return ret;
     }
 
@@ -171,8 +171,8 @@ public sealed class XsltContext
     /// Create the context of a template or stylesheet function body in one step: the focus of the
     /// body (its context item also the current item), no local variables (global variables stay
     /// visible), the given state and, if the body binds variables by slot, a new frame for them.
-    /// It replaces a chain of .withoutFocusAndVariables(), int),
-    /// .withState(XsltState) and the frame created at the first binding.
+    /// It replaces a chain of <c>WithoutFocusAndVariables</c>, int),
+    /// <c>WithState</c> and the frame created at the first binding.
     /// </summary>
     public XsltContext ForCall(IXdmItem? item, int position, int size, XsltState state, VariableFrameLayout? layout)
     {
@@ -196,12 +196,12 @@ public sealed class XsltContext
     /// <summary>Get the value of an extension slot of the XSLT state.</summary>
     public T Get<T>(XsltStateKey<T> key)
     {
-        return State .Get(key);
+        return State.Get(key);
     }
 
     /// <summary>Derive a context whose XSLT state has an extension slot bound to a value.</summary>
     public XsltContext With<T>(XsltStateKey<T> key, T? value)
     {
-        return WithState(State .With(key, value));
+        return WithState(State.With(key, value));
     }
 }

@@ -1,7 +1,7 @@
 // Licensed under the Apache License, Version 2.0 (see LICENSE and NOTICE): a .NET port of phoxtrot, Copyright 2026 Philip Helger.
 namespace Xena.Xslt.Util;
 
-/// <summary>A key of several parts, equal to another of equal parts in the same order (as <c>List.of(...)</c> of Java as a map key).</summary>
+/// <summary>A key of several parts, equal to another of equal parts in the same order (as <c><c>List.Of</c></c> of Java as a map key).</summary>
 internal sealed class ArrayKey : IEquatable<ArrayKey>
 {
     private readonly object?[] parts;

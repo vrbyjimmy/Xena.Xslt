@@ -14,7 +14,7 @@ namespace Xena.Xslt.Compile;
 /// Exposed modes are recorded; the package machinery itself is not
 /// implemented.
 /// </summary>
-public sealed class ExposeChecker
+internal sealed class ExposeChecker
 {
     /// <summary>A component of the package.</summary>
     private sealed record Component(string Kind, XdmQName Name, int Arity, string? DeclaredVisibility)

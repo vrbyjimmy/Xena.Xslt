@@ -17,7 +17,7 @@ namespace Xena.Xslt.Instr;
 /// Compilation of sequence constructors, variables, literal result elements and
 /// fallback, and the registration of the core instructions.
 /// </summary>
-public sealed class CoreInstructions
+internal sealed class CoreInstructions
 {
     private static readonly CoreInstructions Instance = new CoreInstructions();
 
@@ -137,7 +137,7 @@ public sealed class CoreInstructions
         List<XslElement> fallbacks = el.GetXslChildren("fallback");
         if (fallbacks.IsEmpty)
             return new CompiledInstruction(el, (rtCtx, rtOut) => {
-                throw new XPathException("XTDE1450", what + " <" + el.Name .LexicalName + "> is not available and has no xsl:fallback");
+                throw new XPathException("XTDE1450", what + " <" + el.Name.LexicalName + "> is not available and has no xsl:fallback");
             });
         List<SequenceConstructor> bodies = new();
         foreach (var fallback in fallbacks)
@@ -177,7 +177,7 @@ public sealed class CoreInstructions
             if (s != null)
                 foreach (var token in XsltNames.Tokenize(s))
                     if ("#all".Equals(token))
-                        ret.AddAll(cur.InScopeNamespaces .Values);
+                        ret.AddAll(cur.InScopeNamespaces.Values);
                     else
                     {
                         string? uri = cur.LookupNamespaceUri("#default".Equals(token) ? "" : token);
@@ -199,9 +199,9 @@ public sealed class CoreInstructions
         if (s != null)
             foreach (var token in XsltNames.Tokenize(s))
             {
-                XdmQName name = ctx.Compiler .MapAttributeSetName(el, ctx.ResolveQName(el, token, false));
+                XdmQName name = ctx.Compiler.MapAttributeSetName(el, ctx.ResolveQName(el, token, false));
                 ret.Add(name);
-                ctx.Compiler .RegisterAttributeSetRef(el, name);
+                ctx.Compiler.RegisterAttributeSetRef(el, name);
             }
         return ret;
     }
@@ -214,7 +214,7 @@ public sealed class CoreInstructions
     /// an alias to the null namespace drops the prefix.</li>
     /// <li>The namespace nodes to copy are the in-scope namespaces of the
     /// stylesheet element (section 11.1.3) except the xml namespace and the
-    /// excluded namespaces (see .getExcludedNamespaces(XslElement)). A
+    /// excluded namespaces (see <c>GetExcludedNamespaces</c>). A
     /// namespace that is the source of an alias is replaced by the result
     /// namespace of the alias under the result prefix (nothing for an alias to
     /// the null namespace); a namespace that is the result of an alias is kept
@@ -242,11 +242,11 @@ public sealed class CoreInstructions
         XdmQName srcName = el.Name;
         StylesheetCompiler.NamespaceAlias? nameAlias = compiler.GetNamespaceAlias(el, srcName.NamespaceUri);
         XdmQName name = nameAlias == null ? srcName
-            : new XdmQName(nameAlias.ResultUri, srcName.LocalName, nameAlias.ResultUri .IsEmpty ? "" : nameAlias.ResultPrefix);
+            : new XdmQName(nameAlias.ResultUri, srcName.LocalName, nameAlias.ResultUri.IsEmpty ? "" : nameAlias.ResultPrefix);
         // Namespace nodes copied from the stylesheet
         HashSet<string> excluded = GetExcludedNamespaces(el);
         OrderedDictionary<string, string> namespaces = new();
-        foreach (var entry in el.InScopeNamespaces .EntrySet())
+        foreach (var entry in el.InScopeNamespaces.EntrySet())
         {
             string prefix = entry.Key;
             string uri = entry.Value;
@@ -255,7 +255,7 @@ public sealed class CoreInstructions
             StylesheetCompiler.NamespaceAlias? alias = compiler.GetNamespaceAlias(el, uri);
             if (alias != null)
             {
-                if (!alias.ResultUri .IsEmpty)
+                if (!alias.ResultUri.IsEmpty)
                     namespaces.Put(alias.ResultPrefix, alias.ResultUri);
                 continue;
             }
@@ -267,7 +267,7 @@ public sealed class CoreInstructions
         // Attributes
         List<XdmQName> attrNames = new();
         List<Avt> attrValues = new();
-        foreach (var entry in el.AllAttributes .EntrySet())
+        foreach (var entry in el.AllAttributes.EntrySet())
         {
             XdmQName attrName = entry.Key;
             if (XsltNames.NsXsl.Equals(attrName.NamespaceUri))
@@ -275,7 +275,7 @@ public sealed class CoreInstructions
             StylesheetCompiler.NamespaceAlias? alias = attrName.HasNamespace ? compiler.GetNamespaceAlias(el, attrName.NamespaceUri)
                                                                                                                                                                   : null;
             attrNames.Add(alias == null ? attrName
-                : new XdmQName(alias.ResultUri, attrName.LocalName, alias.ResultUri .IsEmpty ? "" : alias.ResultPrefix));
+                : new XdmQName(alias.ResultUri, attrName.LocalName, alias.ResultUri.IsEmpty ? "" : alias.ResultPrefix));
             attrValues.Add(ctx.CompileAvt(el, attrName, entry.Value));
         }
         List<XdmQName> sets = GetUseAttributeSets(ctx, el, true);
@@ -296,7 +296,7 @@ public sealed class CoreInstructions
         // The declarations of every element built by this instruction: one map, shared by all of them
         OrderedDictionary<string, string> ownDeclared = new();
         foreach (var entry in namespaces.EntrySet())
-            if (!entry.Key .Equals(name.Prefix) || entry.Value .Equals(name.NamespaceUri))
+            if (!entry.Key.Equals(name.Prefix) || entry.Value.Equals(name.NamespaceUri))
                 ownDeclared.Put(entry.Key, entry.Value);
         // Optimisation: also shared with the other literal result elements of the same declarations,
         // so that the walks over the result (DOM, SAX) skip the declarations of a sibling from
@@ -311,7 +311,7 @@ public sealed class CoreInstructions
                 element.BaseUri = @base;
             ContentOutput content = ContentOutput.CreateFor(element, rtOut, !noInherit && validation == null);
             if (sets.IsNotEmpty)
-                rtCtx.Engine .ApplyAttributeSets(sets, rtCtx, content);
+                rtCtx.Engine.ApplyAttributeSets(sets, rtCtx, content);
             if (attributesAtOnce)
             {
                 // Optimisation: the attributes go into the element at once, with one array for all of them
@@ -335,7 +335,7 @@ public sealed class CoreInstructions
 
     /// <summary>
     /// Compile an instruction element (see
-    /// CompileContext.compileInstruction(XslElement)), whatever its
+    /// <c>CompileContext.CompileInstruction</c>), whatever its
     /// effective version. In this order:
     /// <ul>
     /// <li>An XSLT element is compiled by the instruction compiler registered for
@@ -354,27 +354,27 @@ public sealed class CoreInstructions
         if (el.IsInXslNamespace)
         {
             string local = el.LocalName;
-            InstructionCompiler? compiler = ctx.Compiler .Registry .GetInstructionCompiler(local);
+            InstructionCompiler? compiler = ctx.Compiler.Registry.GetInstructionCompiler(local);
             if (compiler != null)
                 return compiler(ctx, el);
             // XSLT 3.0 section 3.10: without xsl:fallback children an unknown
             // instruction is a static error even in forwards compatible mode
             if (!XsltElementSpecs.IsKnown(local) && el.IsForwardsCompatible && !el.GetXslChildren("fallback").IsEmpty)
                 return CompileFallback(ctx, el, "The XSLT instruction");
-            if (XsltElementSpecs.IsKnown(local) && ctx.Compiler .Registry .GetDeclarationCompiler(local) == null &&
+            if (XsltElementSpecs.IsKnown(local) && ctx.Compiler.Registry.GetDeclarationCompiler(local) == null &&
                 !el.GetXslChildren("fallback").IsEmpty)
                 return CompileFallback(ctx, el, "The XSLT instruction");
             throw XsltException.At(el, "XTSE0010", XsltElementSpecs.IsKnown(local) ? "xsl:" + local + " is not allowed here or not supported"
                 : "xsl:" + local + " is not an XSLT instruction");
         }
-        if (GetExtensionNamespaces(el).Contains(el.Name .NamespaceUri))
+        if (GetExtensionNamespaces(el).Contains(el.Name.NamespaceUri))
             return CompileFallback(ctx, el, "The extension instruction");
         return CompileLiteralResultElement(ctx, el);
     }
 
     /// <summary>
     /// Compile an instruction element (see
-    /// CompileContext.compileInstruction(XslElement)) as
+    /// <c>CompileContext.CompileInstruction</c>) as
     /// XslElement) does, so that the
     /// static errors of its content are reported. An instruction with an
     /// effective version below 2.0 (XSLT 3.0 section 3.9) that is compiled
@@ -387,10 +387,10 @@ public sealed class CoreInstructions
     public static IInstruction? CompileInstruction(CompileContext ctx, XslElement el)
     {
         IInstruction? ret = CompileInstructionImpl(ctx, el);
-        if (el.IsXslt10Version && !ctx.Compiler .Options .IsBackwardsCompatibleClaim)
+        if (el.IsXslt10Version && !ctx.Compiler.Options.IsBackwardsCompatibleClaim)
             return new CompiledInstruction(el, (rtCtx, rtOut) => {
                 throw new XPathException("XTDE0160", "The effective version " +
-                    el.EffectiveVersion .ToPlainString() +
+                    el.EffectiveVersion.ToPlainString() +
                     " requests backwards compatible behaviour, which is not claimed (XsltCompileOptions.setBackwardsCompatibleClaim)");
             });
         return ret;
@@ -400,7 +400,7 @@ public sealed class CoreInstructions
     {
         foreach (var node in el.Children)
             if (node is XslElement || !((XslText)node).IsWhitespaceOnly ||
-                (((XslText)node).IsXmlSpacePreserve && !((XslText)node).Value .IsEmpty))
+                (((XslText)node).IsXmlSpacePreserve && !((XslText)node).Value.IsEmpty))
                 return true;
         return false;
     }

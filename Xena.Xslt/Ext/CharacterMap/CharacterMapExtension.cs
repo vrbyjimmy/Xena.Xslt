@@ -17,7 +17,7 @@ namespace Xena.Xslt.Ext.CharacterMap;
 /// use-character-maps chain), and the merged mapping is handed to the serializer through an output
 /// customizer.
 /// </summary>
-public sealed class CharacterMapExtension : IXsltExtension
+internal sealed class CharacterMapExtension : IXsltExtension
 {
     /// <summary>The key of the character maps in the extension data of a stylesheet.</summary>
     private static readonly object DataKey = new object();
@@ -229,7 +229,7 @@ public sealed class CharacterMapExtension : IXsltExtension
         OrderedDictionary<int, string> merged = Resolve(sheet, names);
         if (merged.IsEmpty)
             return;
-        foreach (var entry in @params.CharacterMap .EntrySet())
+        foreach (var entry in @params.CharacterMap.EntrySet())
             merged.Put(entry.Key, entry.Value);
         @params.SetCharacterMap(new Dictionary<int, string>(merged));
     }

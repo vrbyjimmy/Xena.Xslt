@@ -8,7 +8,7 @@ namespace Xena.Xslt.Pkg;
 /// of a library package. Its modules are the package module and the modules it
 /// includes or imports. A library package used twice is two units.
 /// </summary>
-public sealed class PackageUnit
+internal sealed class PackageUnit
 {
     /// <summary>One xsl:use-package of this package with the unit it loaded.</summary>
     public sealed record Use(XslElement Element, PackageUnit Used)

@@ -14,7 +14,7 @@ namespace Xena.Xslt.Pkg;
 /// each module belongs to, and which used-package components are hidden from
 /// the code of each package. The hiding is applied where names are resolved.
 /// </summary>
-public sealed class PackageModel
+internal sealed class PackageModel
 {
     /// <summary>
     /// What one xsl:use-package makes of the used package's components, as
@@ -92,7 +92,7 @@ public sealed class PackageModel
     /// </summary>
     public static XdmQName Qualify(AbstractXslNode node, XdmQName name)
     {
-        return QualifyImpl(node.Module .PackageQualifier, name);
+        return QualifyImpl(node.Module.PackageQualifier, name);
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public sealed class PackageModel
     /// <summary>Check whether a declaration is a child of xsl:override.</summary>
     public static bool IsOverride(XslElement el)
     {
-        return el.Parent != null && el.Parent .IsXsl("override");
+        return el.Parent != null && el.Parent.IsXsl("override");
     }
 
 
@@ -157,7 +157,7 @@ public sealed class PackageModel
         List<XslElement> ret = new();
         foreach (var module in unit.Modules())
             if (module.Root != null && !module.IsSimplified)
-                ret.AddAll(module.Root .ElementChildren);
+                ret.AddAll(module.Root.ElementChildren);
         return ret;
     }
 
@@ -225,8 +225,8 @@ public sealed class PackageModel
                 PackageComponent? comp = PackageChecks.GetComponent(child);
                 if (comp == null || ownWinners.Get(comp.SymbolicName) != child)
                     continue;
-                if (exposure != null && exposure.ByElement .ContainsKey(child))
-                    comp = comp.WithVisibility(exposure.ByElement .Get(child)!);
+                if (exposure != null && exposure.ByElement.ContainsKey(child))
+                    comp = comp.WithVisibility(exposure.ByElement.Get(child)!);
                 if (PackageChecks.IsExposed(comp.Visibility))
                     ret.Add(comp);
             }
@@ -253,15 +253,15 @@ public sealed class PackageModel
         {
             string sym = comp.SymbolicName;
             exported.Add(sym);
-            ret.Visible .Add(sym);
+            ret.Visible.Add(sym);
             if (PackageChecks.IsAcceptStated(use.Element, comp))
-                ret.Stated .Add(sym);
+                ret.Stated.Add(sym);
             string final = PackageChecks.GetAcceptedVisibility(use.Element, comp);
             if ("abstract".Equals(final))
-                ret.Abstracts .Add(sym);
+                ret.Abstracts.Add(sym);
             if ("hidden".Equals(final))
             {
-                ret.Visible .Remove(sym);
+                ret.Visible.Remove(sym);
                 ret.Hidden.Add(sym);
             }
         }
@@ -281,7 +281,7 @@ public sealed class PackageModel
         // exposing it (section 3.5.3.2: accepted as private there), and what is
         // hidden from the used package itself
         // (an overriding component with an exposed visibility replaces it)
-        foreach (var subUse in use.Used .Uses())
+        foreach (var subUse in use.Used.Uses())
         {
             HashSet<string> overridden = new();
             foreach (var @override in subUse.Element.GetXslChildren("override"))
@@ -296,7 +296,7 @@ public sealed class PackageModel
                     if (!exported.Contains(comp.SymbolicName) && !overridden.Contains(comp.SymbolicName))
                         ret.Hidden.Add(comp.SymbolicName);
         }
-        foreach (var sym in use.Used .Hidden())
+        foreach (var sym in use.Used.Hidden())
             if (!exported.Contains(sym))
                 ret.Hidden.Add(sym);
         return ret;
@@ -320,7 +320,7 @@ public sealed class PackageModel
                     foreach (var other in user.Uses())
                         if (other.Used != owner)
                             foreach (var exported in GetExports(other.Used))
-                                if (exported.SymbolicName .Equals(sym) &&
+                                if (exported.SymbolicName.Equals(sym) &&
                                     !"hidden".Equals(PackageChecks.GetAcceptedVisibility(other.Element, exported)))
                                     return true;
         return false;
@@ -332,7 +332,7 @@ public sealed class PackageModel
         List<XslElement> ret = new();
         foreach (var module in unit.Modules())
             if (module.Root != null && !module.IsSimplified)
-                foreach (var child in module.Root .ElementChildren)
+                foreach (var child in module.Root.ElementChildren)
                 {
                     if (child.IsXsl("use-package"))
                     {
@@ -350,11 +350,11 @@ public sealed class PackageModel
     /// cannot see. For the principal package: every component accepted as
     /// abstract must be overridden by an own declaration (XTSE3080), and the
     /// symbolic names some xsl:accept stated are remembered for
-    /// .isAcceptedExplicitly(String). For every package: a declaration
+    /// <c>IsAcceptedExplicitly</c>. For every package: a declaration
     /// outside xsl:override (xsl:param excepted) with the symbolic name of a
     /// visible accepted component, or a template rule naming a visible accepted
     /// mode, is XTSE3050. Finally every name hidden by one use is added to
-    /// PackageUnit.hidden(), unless another use makes it visible or the
+    /// <c>PackageUnit.Hidden</c>, unless another use makes it visible or the
     /// package declares it itself.
     /// </summary>
     private void FinishHidden(PackageUnit unit, List<UsedVisibility> infos)
@@ -407,7 +407,7 @@ public sealed class PackageModel
     /// <summary>
     /// Apply the static rules of xsl:use-package, xsl:accept and xsl:override to
     /// every package that uses others, and compute for each the used-package
-    /// components its code cannot see (PackageUnit.hidden()). Units are
+    /// components its code cannot see (<c>PackageUnit.Hidden</c>). Units are
     /// processed in reverse creation order, so a used package (loaded after its
     /// user) is finished before the package using it.
     /// </summary>
@@ -423,7 +423,7 @@ public sealed class PackageModel
             List<UsedVisibility> infos = new();
             foreach (var use in unit.Uses())
             {
-                PackageChecks.CheckUsePackage(use.Element, use.Used .Key, GetExports(use.Used), accepted);
+                PackageChecks.CheckUsePackage(use.Element, use.Used.Key, GetExports(use.Used), accepted);
                 infos.Add(GetUsedVisibility(use));
             }
             FinishHidden(unit, infos);

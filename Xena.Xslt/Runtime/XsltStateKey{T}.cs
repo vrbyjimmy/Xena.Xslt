@@ -6,7 +6,7 @@ namespace Xena.Xslt.Runtime;
 /// their per-context state (current group, current merge group, ...) there.
 /// Keys are compared by identity, so declare each one once as a constant.
 /// </summary>
-public sealed class XsltStateKey<T> : XsltStateKey
+internal sealed class XsltStateKey<T> : XsltStateKey
 {
     /// <summary>Create a key.</summary>
     /// <param name="name">The name, for diagnostics.</param>

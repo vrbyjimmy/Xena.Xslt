@@ -17,7 +17,7 @@ namespace Xena.Xslt.Instr;
 /// xsl:processing-instruction, xsl:namespace, xsl:document, xsl:copy and
 /// xsl:copy-of.
 /// </summary>
-public sealed class NodeInstructions
+internal sealed class NodeInstructions
 {
     private static readonly string NsXmlns = XdmConstants.NsXmlns;
 
@@ -213,7 +213,7 @@ public sealed class NodeInstructions
             IXdmNode element = IXdmNode.CreateElement(qName);
             ContentOutput content = ContentOutput.CreateFor(element, rtOut, !noInherit && validation == null);
             if (sets.IsNotEmpty)
-                rtCtx.Engine .ApplyAttributeSets(sets, rtCtx, content);
+                rtCtx.Engine.ApplyAttributeSets(sets, rtCtx, content);
             body.Execute(rtCtx, content);
             if (noInherit)
                 NamespaceFixup.ApplyNoInherit(content.Parent);
@@ -357,7 +357,7 @@ public sealed class NodeInstructions
     /// is not evaluated.</li>
     /// <li>A document node: the content runs straight into the output if the
     /// output only needs the content (see
-    /// IXsltOutput.getDocumentContentOutput()); otherwise a new document
+    /// <c>IXsltOutput.GetDocumentContentOutput</c>); otherwise a new document
     /// node gets the unparsed entities and base URI of the original, the
     /// content, and the validation request, and is appended.</li>
     /// <li>An element: a shallow copy with the base URI of the original and, for
@@ -429,10 +429,10 @@ public sealed class NodeInstructions
                     IXdmNode copy = NodeCopier.CopyShallow(node);
                     copy.BaseUri = FnAccessor.GetBaseUri(node);
                     if (copyNamespaces)
-                        ctx2.Engine .CopyInScopeNamespaces(node, copy);
+                        ctx2.Engine.CopyInScopeNamespaces(node, copy);
                     ContentOutput content = ContentOutput.CreateFor(copy, rtOut, !noInherit && validation == null);
                     if (sets.IsNotEmpty)
-                        ctx2.Engine .ApplyAttributeSets(sets, ctx2, content);
+                        ctx2.Engine.ApplyAttributeSets(sets, ctx2, content);
                     body.Execute(ctx2, content);
                     if (noInherit)
                         NamespaceFixup.ApplyNoInherit(content.Parent);

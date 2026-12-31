@@ -14,7 +14,7 @@ namespace Xena.Xslt.Pkg;
 /// their resolution by name and package-version ranges (XSLT 3.0 section
 /// 3.5.2). Where several versions qualify, the highest one is used.
 /// </summary>
-public sealed class PackageRegistry
+internal sealed class PackageRegistry
 {
     /// <summary>A resolved package.</summary>
     public sealed record ResolvedPackage(string Key, string Name, PackageVersion Version, IXdmNode Root, string? BaseUri)
@@ -132,8 +132,8 @@ public sealed class PackageRegistry
         entry.loaded = true;
         IXdmNode? root = ParseImpl(entry);
         if (root != null &&
-            XsltNames.NsXsl.Equals(root.Name! .NamespaceUri) &&
-            "package".Equals(root.Name .LocalName))
+            XsltNames.NsXsl.Equals(root.Name!.NamespaceUri) &&
+            "package".Equals(root.Name.LocalName))
         {
             entry.root = root;
             IXdmNode? name = root.GetAttribute("", "name");
@@ -145,9 +145,9 @@ public sealed class PackageRegistry
             if (root != null)
                 entry.notPackage = true;
         if (entry.source.Name != null)
-            entry.name = entry.source.Name .JavaTrim();
-        if (entry.source.Version != null && !entry.source.Version .IsBlank)
-            entry.version = entry.source.Version .JavaTrim();
+            entry.name = entry.source.Name.JavaTrim();
+        if (entry.source.Version != null && !entry.source.Version.IsBlank)
+            entry.version = entry.source.Version.JavaTrim();
     }
 
     /// <summary>Find a package by name and package-version ranges.</summary>
@@ -172,7 +172,7 @@ public sealed class PackageRegistry
         }
         if (best == null)
             return null;
-        string? baseUri = best.source.BaseUri != null ? best.source.BaseUri : best.root!.Root .DocumentUri;
+        string? baseUri = best.source.BaseUri != null ? best.source.BaseUri : best.root!.Root.DocumentUri;
         string key = baseUri != null ? baseUri : "#package" + best.index;
         return new ResolvedPackage(key, name, bestVersion!, best.root!, baseUri);
     }
@@ -199,7 +199,7 @@ public sealed class PackageRegistry
             // name given, or the name looked for
             StringBuilder reasons = new StringBuilder();
             foreach (var entry in this.entries)
-                if (entry.readError != null && (entry.source.Name == null || name.Equals(entry.source.Name .JavaTrim())))
+                if (entry.readError != null && (entry.source.Name == null || name.Equals(entry.source.Name.JavaTrim())))
                     reasons.Append(reasons.Length == 0 ? "; package sources that could not be read: " : "; ").Append(entry.readError);
             throw XsltException.At(use, "XTSE3000", "No package named '" + name + "' with a version matching '" + rangesText + "' is available" + reasons);
         }

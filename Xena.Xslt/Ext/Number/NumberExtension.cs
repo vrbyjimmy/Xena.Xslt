@@ -4,7 +4,7 @@ using Xena.Xslt.Compile;
 namespace Xena.Xslt.Ext.Number;
 
 /// <summary>Registers the xsl:number instruction.</summary>
-public sealed class NumberExtension : IXsltExtension
+internal sealed class NumberExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public NumberExtension()

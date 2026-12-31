@@ -11,7 +11,7 @@ namespace Xena.Xslt.Pkg;
 /// counting as 0 ("2.0" equals "2.0.0"); with equal parts a version without a
 /// suffix ranks above one with a suffix, and two suffixes compare lexically.
 /// </summary>
-public sealed class PackageVersion : IComparable<PackageVersion>
+internal sealed class PackageVersion : IComparable<PackageVersion>
 {
     /// <summary>The version of a package that declares none.</summary>
     public const string DefaultVersion = "1.0";
@@ -111,7 +111,7 @@ public sealed class PackageVersion : IComparable<PackageVersion>
     }
 
     /// <summary>
-    /// Two versions are equal if .compareTo(PackageVersion) gives 0, so
+    /// Two versions are equal if <c>CompareTo</c> gives 0, so
     /// "2.0" equals "2.0.0".
     /// </summary>
     public override bool Equals(object? o)
@@ -120,7 +120,7 @@ public sealed class PackageVersion : IComparable<PackageVersion>
     }
 
     /// <summary>
-    /// Consistent with .equals(Object): trailing zero parts are left out
+    /// Consistent with <c>Equals</c>: trailing zero parts are left out
     /// of the hash.
     /// </summary>
     public override int GetHashCode()

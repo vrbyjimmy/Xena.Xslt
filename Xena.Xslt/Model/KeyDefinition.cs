@@ -13,7 +13,7 @@ namespace Xena.Xslt.Model;
 /// requires the declarations of one name within a package to agree in collation
 /// (XTSE1220) and composite (XTSE1222).
 /// </summary>
-public sealed class KeyDefinition
+internal sealed class KeyDefinition
 {
     private readonly XslElement element;
     private readonly XdmQName name;

@@ -7,7 +7,7 @@ namespace Xena.Xslt.Ext.Iterate;
 /// The iteration family (XSLT 3.0 section 7.2): xsl:iterate, xsl:break,
 /// xsl:next-iteration and xsl:on-completion.
 /// </summary>
-public sealed class IterateExtension : IXsltExtension
+internal sealed class IterateExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public IterateExtension()

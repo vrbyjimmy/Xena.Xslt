@@ -7,7 +7,7 @@ namespace Xena.Xslt.Tree;
 /// A text node of a stylesheet module (adjacent text, also across removed
 /// comments and processing instructions, is merged).
 /// </summary>
-public sealed class XslText : AbstractXslNode
+internal sealed class XslText : AbstractXslNode
 {
     private readonly string value;
     private readonly int line;

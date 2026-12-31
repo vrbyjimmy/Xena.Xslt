@@ -5,7 +5,7 @@ namespace Xena.Xslt;
 
 /// <summary>
 /// A warning of the stylesheet compiler, reported to the IXsltCompileWarningListener of
-/// XsltCompileOptions.setCompileWarningListener(IXsltCompileWarningListener).
+/// <c>XsltCompileOptions.SetCompileWarningListener</c>.
 /// </summary>
 public sealed record XsltCompileWarning(string Message, string? ModuleUri, int Line, int Column, XPathLanguageWarning? LanguageWarning)
 {}

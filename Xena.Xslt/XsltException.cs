@@ -10,8 +10,8 @@ namespace Xena.Xslt;
 /// XTDE0640) and, where known, the stylesheet location of the instruction it
 /// was raised in. An error that ends a transformation also carries the
 /// messages the transformation produced until then
-/// (.getCollectedMessages()), and an error raised in the body of an
-/// <code>xsl:function</code> names that function (.getFunctionFrame()).
+/// (<c>GetCollectedMessages</c>), and an error raised in the body of an
+/// <code>xsl:function</code> names that function (<c>GetFunctionFrame</c>).
 /// </summary>
 public class XsltException : XPathException
 {
@@ -71,7 +71,7 @@ public class XsltException : XPathException
     }
 
     /// <summary>Create an error located at a stylesheet node, caused by another error.</summary>
-    public static XsltException At(AbstractXslNode? node, string code, string message, Exception? cause)
+    internal static XsltException At(AbstractXslNode? node, string code, string message, Exception? cause)
     {
         if (node == null)
             return new XsltException(code, message, null, 0, 0, cause);
@@ -79,11 +79,11 @@ public class XsltException : XPathException
     }
 
     /// <summary>Create an error located at a stylesheet node.</summary>
-    public static XsltException At(AbstractXslNode? node, string code, string message)
+    internal static XsltException At(AbstractXslNode? node, string code, string message)
     {
         if (node == null)
             return new XsltException(code, message, null, 0, 0);
-        return new XsltException(code, message, node.Module .Uri, node.Line, node.Column);
+        return new XsltException(code, message, node.Module.Uri, node.Line, node.Column);
     }
 
     /// <summary>
@@ -92,11 +92,21 @@ public class XsltException : XPathException
     /// located) is wrapped in a new XsltException that keeps its code,
     /// description and error object and has it as cause.
     /// </summary>
-    public static XPathException Locate(XPathException ex, AbstractXslNode? node)
+    /// <summary>
+    /// Whether <c>Locate</c> would add a location: the filter of the catch blocks that locate an error, so that an error
+    /// already located passes the outer ones without being caught and thrown again (each throw from a catch block runs
+    /// on top of the stack of the first one: a deep recursion would overflow it).
+    /// </summary>
+    internal static bool NeedsLocation(XPathException ex, AbstractXslNode? node)
+    {
+        return node != null && !(ex is XsltException xEx && xEx.IsLocated);
+    }
+
+    internal static XPathException Locate(XPathException ex, AbstractXslNode? node)
     {
         if (node == null || (ex is XsltException xEx && xEx.IsLocated))
             return ex;
-        return new XsltException(ex, node.Module .Uri, node.Line, node.Column);
+        return new XsltException(ex, node.Module.Uri, node.Line, node.Column);
     }
 
     /// <summary>Check whether the error has a stylesheet location.</summary>
@@ -124,7 +134,13 @@ public class XsltException : XPathException
     /// object and cause kept), so that the calling instruction still adds its
     /// location. Called by the engine; not meant to be called by users.
     /// </summary>
-    public static XsltException WithFunctionFrame(XPathException ex, FunctionFrameInfo frame)
+    internal static bool NeedsFunctionFrame(XPathException ex)
+    {
+        return !(ex is XsltException xEx && xEx.functionFrame != null);
+    }
+
+    /// <summary>Attach the function frame (see above): <c>NeedsFunctionFrame</c> filters the catch blocks that call it.</summary>
+    internal static XsltException WithFunctionFrame(XPathException ex, FunctionFrameInfo frame)
     {
         XsltException ret = ex is XsltException xEx ? xEx : new XsltException(ex, null, 0, 0);
         if (ret.functionFrame == null)
@@ -138,7 +154,7 @@ public class XsltException : XPathException
     /// Called by the engine when the error leaves a transformation; not meant
     /// to be called by users.
     /// </summary>
-    public void InternalAddOuterMessages(List<XsltMessage> messages)
+    internal void InternalAddOuterMessages(List<XsltMessage> messages)
     {
         this.collectedMessages.InsertRange(0, messages);
     }

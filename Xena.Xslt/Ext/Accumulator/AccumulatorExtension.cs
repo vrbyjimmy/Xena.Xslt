@@ -22,7 +22,7 @@ namespace Xena.Xslt.Ext.Accumulator;
 /// accumulator-before() and accumulator-after(). The values of an accumulator are computed for a
 /// whole tree at its first use, in one iterative document-order walk, and kept per run.
 /// </summary>
-public sealed class AccumulatorExtension : IXsltExtension
+internal sealed class AccumulatorExtension : IXsltExtension
 {
     /// <summary>The name of the variable holding the current value in a rule.</summary>
     private static readonly XdmQName VarValue = new XdmQName("value");
@@ -125,7 +125,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// </summary>
     private static Rule CompileRule(CompileContext ctx, XslElement el)
     {
-        CompiledPattern match = ctx.Compiler .CompileCheckedPattern(ctx, el, el.GetAttr("match")!);
+        CompiledPattern match = ctx.Compiler.CompileCheckedPattern(ctx, el, el.GetAttr("match")!);
         bool end = false;
         string? phase = el.GetAttr("phase");
         if (phase != null)
@@ -231,7 +231,7 @@ public sealed class AccumulatorExtension : IXsltExtension
             Accumulator? best = byName.Get(acc.Name);
             if (best != acc && best!.Element.Precedence == acc.Element.Precedence)
                 throw XsltException.At(best.Element, "XTSE3350", "Duplicate xsl:accumulator " +
-                    acc.Name .EQName +
+                    acc.Name.EQName +
                     " with the same import precedence");
         }
         sheet.PutExtensionData(KeyByName, byName);
@@ -344,7 +344,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         {
             return SequenceTypeMatcher.Convert(value, acc.As, ctx.DynamicContext, "XPTY0004");
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, acc.Element))
         {
             throw XsltException.Locate(ex, acc.Element);
         }
@@ -370,11 +370,11 @@ public sealed class AccumulatorExtension : IXsltExtension
         XsltContext ruleCtx = focus.WithSlotValue(chosen.ValueSlot, value);
         XdmSequence result;
         if (chosen.Select != null)
-            result = chosen.Select .Evaluate(ruleCtx);
+            result = chosen.Select.Evaluate(ruleCtx);
         else
         {
             SequenceOutput @out = new SequenceOutput();
-            chosen.Body! .Execute(ruleCtx, @out);
+            chosen.Body!.Execute(ruleCtx, @out);
             result = @out.Sequence;
         }
         return Coerce(acc, result, ruleCtx);
@@ -393,9 +393,9 @@ public sealed class AccumulatorExtension : IXsltExtension
         XdmSequence value;
         try
         {
-            value = Coerce(acc, acc.Initial .Evaluate(@base.WithFocus(root, 1, 1)), @base);
+            value = Coerce(acc, acc.Initial.Evaluate(@base.WithFocus(root, 1, 1)), @base);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, acc.Element))
         {
             throw XsltException.Locate(ex, acc.Element);
         }
@@ -503,7 +503,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static void RecordCopies(DynamicContext dyn, XdmSequence input, XdmSequence result)
     {
         XsltContext? ctx = XsltContext.Of(dyn);
-        if (ctx == null || !HasAccumulators(ctx.Engine .Stylesheet) || input.Count != result.Count)
+        if (ctx == null || !HasAccumulators(ctx.Engine.Stylesheet) || input.Count != result.Count)
             return;
         for (int i = 0; i < input.Count; ++i)
             if (input.Get(i) is IXdmNode original && result.Get(i) is IXdmNode copy)
@@ -594,7 +594,7 @@ public sealed class AccumulatorExtension : IXsltExtension
         if (colon < 0)
             return new XdmQName(s);
         string prefix = s[0..colon];
-        string? uri = dyn.StaticContext .GetNamespaceUri(prefix);
+        string? uri = dyn.StaticContext.GetNamespaceUri(prefix);
         if (uri == null)
             throw new XPathException("XTDE3340", "The prefix of the accumulator name '" + name + "' is not bound");
         return new XdmQName(uri, s[(colon + 1)..], prefix);
@@ -604,7 +604,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     private static Mode? GetInitialMode(Engine engine)
     {
         CompiledStylesheet sheet = engine.Stylesheet;
-        XdmQName? name = engine.Request .InitialMode;
+        XdmQName? name = engine.Request.InitialMode;
         if (name == null || (!name.HasNamespace && "#default".Equals(name.LocalName)))
             return sheet.GetMode(sheet.DefaultModeName);
         if (!name.HasNamespace && "#unnamed".Equals(name.LocalName))
@@ -646,7 +646,7 @@ public sealed class AccumulatorExtension : IXsltExtension
     /// allows all.</li>
     /// <li>For an unstreamed tree all values of the accumulator are computed
     /// on first use with
-    /// XsltContext)
+    /// <c>ComputeAll</c>
     /// and kept for the run; a failed computation is discarded and the error
     /// propagated. For a streamed tree only the values computed while reading
     /// exist; the value of the node whose rules are running is computed on
@@ -658,11 +658,11 @@ public sealed class AccumulatorExtension : IXsltExtension
         XsltContext? ctx = XsltContext.Of(dyn);
         if (ctx == null)
             throw new XPathException("XTDE3340", "There is no accumulator named '" + nameText + "'");
-        CompiledStylesheet sheet = ctx.Engine .Stylesheet;
+        CompiledStylesheet sheet = ctx.Engine.Stylesheet;
         XdmQName name = ResolveName(dyn, nameText);
         // Accumulators are local to a package
         if (sheet.IsMultiPackage)
-            name = sheet.Packages! .QualifyForScope(dyn.StaticContext .FunctionLibrary, name);
+            name = sheet.Packages!.QualifyForScope(dyn.StaticContext.FunctionLibrary, name);
         Dictionary<XdmQName, Accumulator>? byName = (Dictionary<XdmQName, Accumulator>)sheet.GetExtensionData(KeyByName)!;
         Accumulator? acc = byName == null ? null : byName.Get(name);
         if (acc == null)

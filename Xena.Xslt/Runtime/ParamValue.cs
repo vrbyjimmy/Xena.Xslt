@@ -11,7 +11,7 @@ namespace Xena.Xslt.Runtime;
 /// A supplied xsl:with-param: its value, or for a parameter passed lazily (see
 /// XsltContext)) the source that evaluates it on the first read.
 /// </summary>
-public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool Tunnel, ParamValue.LazySource? Lazy)
+internal sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool Tunnel, ParamValue.LazySource? Lazy)
 {
     /// <summary>
     /// The value of a lazily passed xsl:with-param: evaluated in the context of the calling
@@ -111,7 +111,7 @@ public sealed record ParamValue(XdmQName Name, XdmSequence? SuppliedValue, bool 
         foreach (var def in defs)
         {
             VariableSlot? slot = def.IsTunnel ? null : def.SelectFrameSlot;
-            VariableFrame? frame = slot == null ? null : ctx.DynamicContext .Frame;
+            VariableFrame? frame = slot == null ? null : ctx.DynamicContext.Frame;
             if (frame != null &&
                 frame.Layout == slot!.Layout &&
                 frame.GetToken(slot.Index) is VariableFrame.AbstractLazyValue)

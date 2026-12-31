@@ -11,7 +11,7 @@ namespace Xena.Xslt.Runtime;
 /// error (its cause), plus the xsl:try scope the variable was declared in (see
 /// TryScope).
 /// </summary>
-public sealed class LazyVariableException : XsltException
+internal sealed class LazyVariableException : XsltException
 {
     [NonSerialized] private readonly TryScope scope;
 

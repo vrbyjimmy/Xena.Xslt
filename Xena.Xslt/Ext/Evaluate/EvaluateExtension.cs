@@ -24,7 +24,7 @@ namespace Xena.Xslt.Ext.Evaluate;
 /// without non-public stylesheet functions. Every static error of the target
 /// expression is the dynamic error XTDE3160.
 /// </summary>
-public sealed class EvaluateExtension : IXsltExtension
+internal sealed class EvaluateExtension : IXsltExtension
 {
     /// <summary>Extension data key: the function library of dynamic expressions.</summary>
     private static readonly object KeyLibrary = new object();
@@ -60,7 +60,7 @@ public sealed class EvaluateExtension : IXsltExtension
     /// </summary>
     private static FunctionLibrary CreateLibrary(FunctionLibrary sheetLib)
     {
-        FunctionLibrary ret = FunctionLibrary.Default .CreateChild();
+        FunctionLibrary ret = FunctionLibrary.Default.CreateChild();
         foreach (var def in sheetLib.AllFunctions)
         {
             XdmQName name = def.Name;
@@ -88,15 +88,15 @@ public sealed class EvaluateExtension : IXsltExtension
     /// </summary>
     private static StaticContext CreateStaticContext(XsltContext ctx, XslElement el, IXdmNode? namespaceNode, string? baseUri, IEnumerable<XdmQName> variables)
     {
-        CompiledStylesheet sheet = ctx.Engine .Stylesheet;
+        CompiledStylesheet sheet = ctx.Engine.Stylesheet;
         FunctionLibrary? lib = (FunctionLibrary)sheet.GetExtensionData(KeyLibrary)!;
         StaticContext ret = StaticContexts.Create(el, lib != null ? lib : sheet.FunctionLibrary, variables, null, null);
         if (namespaceNode != null)
         {
             ret.RemoveAllNamespacesExceptXml();
             string @default = "";
-            foreach (var entry in namespaceNode.GetInScopeNamespaces() .EntrySet())
-                if (entry.Key .IsEmpty)
+            foreach (var entry in namespaceNode.GetInScopeNamespaces().EntrySet())
+                if (entry.Key.IsEmpty)
                     @default = entry.Value;
                 else
                     if (!"xml".Equals(entry.Key))
@@ -147,7 +147,7 @@ public sealed class EvaluateExtension : IXsltExtension
         string? asText = el.GetAttr("as");
         SeqType? @as = asText == null ? null : ctx.CompileSequenceType(el, asText);
         List<VariableDef> @params = ctx.CompileWithParams(el);
-        ctx.Stylesheet .PutExtensionData(KeyLibrary, true);
+        ctx.Stylesheet.PutExtensionData(KeyLibrary, true);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             string exprText = xPath.EvaluateString(rtCtx, " ");
             bool schemaAwareFlag = false;
@@ -196,7 +196,7 @@ public sealed class EvaluateExtension : IXsltExtension
             // schema-aware="yes": the schema components of the stylesheet are in
             // scope (XSLT 3.0 section 10.4.1)
             if (schemaAwareFlag)
-                sc.SetSchemaSet(rtCtx.Engine .Stylesheet .SchemaSet);
+                sc.SetSchemaSet(rtCtx.Engine.Stylesheet.SchemaSet);
             IExpr expr;
             try
             {

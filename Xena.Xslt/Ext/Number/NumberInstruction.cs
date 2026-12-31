@@ -24,7 +24,7 @@ namespace Xena.Xslt.Ext.Number;
 /// level (single, multiple, any) and the count and from patterns, and writes the
 /// formatted result as a text node.
 /// </summary>
-public sealed class NumberInstruction : AbstractInstruction
+internal sealed class NumberInstruction : AbstractInstruction
 {
     /// <summary>The value of the level attribute (XSLT 3.0 section 12.3).</summary>
     private enum Level
@@ -105,7 +105,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// allows it (the index keeps a list per parent and name asked for).
     /// </summary>
     private const int SiblingScanLimit = 32;
-    /// <summary>See .getNameIndexCountCount().</summary>
+    /// <summary>See <c>GetNameIndexCountCount</c>.</summary>
     private static long NameIndexCounts;
 
     private readonly XPathExpr? value;
@@ -166,7 +166,7 @@ public sealed class NumberInstruction : AbstractInstruction
             case XdmNodeKind.Attribute:
             case XdmNodeKind.ProcessingInstruction:
             case XdmNodeKind.Namespace:
-                return node.Name! .Equals(target.Name);
+                return node.Name!.Equals(target.Name);
             default:
                 return true;
         }
@@ -209,8 +209,8 @@ public sealed class NumberInstruction : AbstractInstruction
         // A pattern of exact names decides a node with a parent by its kind and
         // name; a parentless node goes to the pattern
         if (this.count.ExactNames && node.Parent != null)
-            return node.Kind == XdmNodeKind.Element && this.count.ElementNames! .Contains(node.Name!);
-        return this.count.Pattern .Matches(node, c.countCtx!);
+            return node.Kind == XdmNodeKind.Element && this.count.ElementNames!.Contains(node.Name!);
+        return this.count.Pattern.Matches(node, c.countCtx!);
     }
 
     /// <summary>
@@ -224,8 +224,8 @@ public sealed class NumberInstruction : AbstractInstruction
         if (this.from == null)
             return false;
         if (this.from.ExactNames && node.Parent != null)
-            return node.Kind == XdmNodeKind.Element && this.from.ElementNames! .Contains(node.Name!);
-        return this.from.Pattern .Matches(node, c.fromCtx!);
+            return node.Kind == XdmNodeKind.Element && this.from.ElementNames!.Contains(node.Name!);
+        return this.from.Pattern.Matches(node, c.fromCtx!);
     }
 
 
@@ -258,7 +258,7 @@ public sealed class NumberInstruction : AbstractInstruction
 
     private CountMemo GetCountMemo(Counting c)
     {
-        return (CountMemo)c.ctx.DynamicContext .RunMemo .ComputeIfAbsent(this, k => new CountMemo());
+        return (CountMemo)c.ctx.DynamicContext.RunMemo.ComputeIfAbsent(this, k => new CountMemo());
     }
 
     /// <summary>
@@ -301,7 +301,7 @@ public sealed class NumberInstruction : AbstractInstruction
             ret = new int[count + 1];
             for (int i = 0; i < count; ++i)
             {
-                c.ctx.DynamicContext .CheckInterrupt();
+                c.ctx.DynamicContext.CheckInterrupt();
                 ret[i + 1] = ret[i] + (MatchesCount(c, parent.GetChildAtIndex(i)) ? 1 : 0);
             }
             memo.siblingPrefix.Put(parent, ret);
@@ -325,7 +325,7 @@ public sealed class NumberInstruction : AbstractInstruction
             ret = new int[count + 1];
             for (int i = 0; i < count; ++i)
             {
-                c.ctx.DynamicContext .CheckInterrupt();
+                c.ctx.DynamicContext.CheckInterrupt();
                 ret[i + 1] = ret[i] + (MatchesCount(c, nodes.Get(i)) ? 1 : 0);
             }
             lists.Put(nodes, ret);
@@ -367,7 +367,7 @@ public sealed class NumberInstruction : AbstractInstruction
             else
                 for (int i = 0; i < end; ++i)
                 {
-                    c.ctx.DynamicContext .CheckInterrupt();
+                    c.ctx.DynamicContext.CheckInterrupt();
                     if (MatchesCount(c, siblings.Get(i)))
                         ret++;
                 }
@@ -461,7 +461,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// <summary>One node of the level="any" walk: count it if it matches count.</summary>
     private bool VisitAny(Counting c, IXdmNode node)
     {
-        c.ctx.DynamicContext .CheckInterrupt();
+        c.ctx.DynamicContext.CheckInterrupt();
         if (MatchesCount(c, node))
             c.countCount++;
         return MatchesFrom(c, node);
@@ -500,7 +500,7 @@ public sealed class NumberInstruction : AbstractInstruction
             IXdmNode node = lists.Get(best).Get(pos[best]);
             if (this.from!.ExactNames)
                 return node;
-            c.ctx.DynamicContext .CheckInterrupt();
+            c.ctx.DynamicContext.CheckInterrupt();
             if (MatchesFrom(c, node))
                 return node;
             pos[best]--;
@@ -563,7 +563,7 @@ public sealed class NumberInstruction : AbstractInstruction
                 else
                     for (int i = low; i < high; ++i)
                     {
-                        c.ctx.DynamicContext .CheckInterrupt();
+                        c.ctx.DynamicContext.CheckInterrupt();
                         if (MatchesCount(c, nodes.Get(i)))
                             c.countCount++;
                     }
@@ -811,7 +811,7 @@ public sealed class NumberInstruction : AbstractInstruction
     /// Parse the effective value of grouping-size (XSLT 3.0 section 12.4): after
     /// trimming leading and trailing XML whitespace it must be in the lexical
     /// space of xs:integer. Zero or a negative value means no grouping; a value
-    /// beyond the int range is capped to Integer.MAX_VALUE.
+    /// beyond the int range is capped to int.MaxValue.
     /// </summary>
     private static int ParseGroupingSize(string s)
     {
@@ -903,7 +903,7 @@ public sealed class NumberInstruction : AbstractInstruction
             if (step.Axis != Axis.Child ||
                 step.Postfix != null ||
                 step.Fused != null ||
-                !step.Predicates .IsEmpty)
+                !step.Predicates.IsEmpty)
                 return null;
             NodeTest? test = step.Test;
             if (test == null ||
@@ -938,7 +938,7 @@ public sealed class NumberInstruction : AbstractInstruction
         {
             pattern = XsltPatternParser.Parse(patternText, sc);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }

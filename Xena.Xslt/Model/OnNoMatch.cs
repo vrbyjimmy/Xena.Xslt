@@ -2,7 +2,7 @@
 namespace Xena.Xslt.Model;
 
 /// <summary>The on-no-match values of xsl:mode (XSLT 3.0 section 6.7).</summary>
-public enum OnNoMatch
+internal enum OnNoMatch
 {
     /// <summary>on-no-match="deep-copy"</summary>
     DeepCopy,

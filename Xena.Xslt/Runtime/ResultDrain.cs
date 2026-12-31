@@ -10,7 +10,7 @@ namespace Xena.Xslt.Runtime;
 /// <summary>
 /// Writes the principal result tree while it is built and releases every part
 /// that can no longer change, so that the memory used does not grow with the
-/// size of the result. The parts go to a serializer or, for a SAX result, to a
+/// size of the result. The parts go to a serializer or, for an XmlWriter, to a
 /// content handler (IResultDrainSink).
 ///
 /// The engine builds elements bottom-up: an instruction creates the element,
@@ -34,7 +34,7 @@ namespace Xena.Xslt.Runtime;
 /// complete tree, so that a dynamic error later in the run takes precedence;
 /// nothing is written after the first one.
 /// </summary>
-public sealed class ResultDrain
+internal sealed class ResultDrain
 {
     private static long DrainedRuns;
 
@@ -119,8 +119,8 @@ public sealed class ResultDrain
     }
 
     /// <summary>
-    /// Create a drain that passes the result to a SAX content handler, with the
-    /// events com.helger.phoxtrot.xdm.bridge.XdmToSax gives for the
+    /// Create a drain that passes the result to an XmlWriter, with the
+    /// events XdmToSax gives for the
     /// complete result tree: the namespace fixup runs as for the xml method, the
     /// serialization checks do not (no serialization happens). The document is
     /// started at once.
@@ -153,7 +153,7 @@ public sealed class ResultDrain
     /// output method is text, the namespace fixup runs on it first; for the html
     /// method the content checks of SerializationChecks run on the whole
     /// subtree. A serialisation error is recorded, not thrown (it is raised by
-    /// .finish()); after the first error nothing more is written.
+    /// <c>Finish</c>); after the first error nothing more is written.
     /// </summary>
     private void Write(IXdmNode node)
     {

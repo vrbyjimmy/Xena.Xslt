@@ -12,7 +12,7 @@ namespace Xena.Xslt.Ext.Grouping;
 /// The grouping family (XSLT 3.0 section 14): xsl:for-each-group,
 /// fn:current-group() and fn:current-grouping-key().
 /// </summary>
-public sealed class GroupingExtension : IXsltExtension
+internal sealed class GroupingExtension : IXsltExtension
 {
     /// <summary>
     /// The current group. Not set (or set to <code>null</code>) means absent.

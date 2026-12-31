@@ -22,7 +22,7 @@ namespace Xena.Xslt.Instr;
 /// xsl:sequence, xsl:analyze-string, xsl:perform-sort, xsl:message,
 /// xsl:where-populated, xsl:on-empty and xsl:on-non-empty.
 /// </summary>
-public sealed class ControlInstructions
+internal sealed class ControlInstructions
 {
     private static readonly XdmQName Xtmm9000 = new XdmQName(XPathException.ErrorNamespace, "XTMM9000", "err");
 
@@ -75,7 +75,7 @@ public sealed class ControlInstructions
                 {
                     @true = test.EvaluateBoolean(rtCtx);
                 }
-                catch (XPathException ex)
+                catch (XPathException ex) when (XsltException.NeedsLocation(ex, test.Element))
                 {
                     throw XsltException.Locate(ex, test.Element);
                 }
@@ -134,7 +134,7 @@ public sealed class ControlInstructions
         SequenceConstructor body = ctx.CompileContent(el);
         bool contextItemBody = IsContextItemSequence(body);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
-            XsltContext @base = rtCtx.WithState(rtCtx.State .WithCurrentRule(null, rtCtx.State .CurrentMode));
+            XsltContext @base = rtCtx.WithState(rtCtx.State.WithCurrentRule(null, rtCtx.State.CurrentMode));
             XdmSequence items = select.Evaluate(rtCtx);
             if (sorts.IsNotEmpty)
                 items = SortKeyDef.Sort(sorts, items, rtCtx);
@@ -175,16 +175,16 @@ public sealed class ControlInstructions
                 else
                     name = ctx.ResolveQName(el, s, false);
         }
-        return ctx.Stylesheet .GetOrCreateMode(name);
+        return ctx.Stylesheet.GetOrCreateMode(name);
     }
 
     /// <summary>Get the current mode of the context.</summary>
     public static Mode GetCurrentMode(XsltContext ctx)
     {
-        Mode ret = ctx.State .CurrentMode!;
+        Mode ret = ctx.State.CurrentMode!;
         if (ret != null)
             return ret;
-        var sheet = ctx.Engine .Stylesheet;
+        var sheet = ctx.Engine.Stylesheet;
         return sheet.GetOrCreateMode(sheet.DefaultModeName);
     }
 
@@ -219,7 +219,7 @@ public sealed class ControlInstructions
             if (sorts.IsNotEmpty)
                 items = SortKeyDef.Sort(sorts, items, rtCtx);
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
-            rtCtx.Engine .ApplyTemplates(invokeCtx, items, mode != null ? mode : GetCurrentMode(rtCtx), values, rtOut);
+            rtCtx.Engine.ApplyTemplates(invokeCtx, items, mode != null ? mode : GetCurrentMode(rtCtx), values, rtOut);
         });
     }
 
@@ -237,16 +237,16 @@ public sealed class ControlInstructions
     /// </summary>
     private static IInstruction CompileCallTemplate(CompileContext ctx, XslElement el)
     {
-        XdmQName name = ctx.Compiler .MapOriginalName(el, ctx.ResolveQName(el, el.GetAttr("name")!, false));
+        XdmQName name = ctx.Compiler.MapOriginalName(el, ctx.ResolveQName(el, el.GetAttr("name")!, false));
         List<VariableDef> @params = ctx.CompileWithParams(el);
         List<XdmQName> nonTunnel = new();
         foreach (var param in @params)
             if (!param.IsTunnel)
                 nonTunnel.Add(param.Name);
-        ctx.Compiler .RegisterCallTemplate(el, name, nonTunnel);
+        ctx.Compiler.RegisterCallTemplate(el, name, nonTunnel);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             Engine engine = rtCtx.Engine;
-            Template? template = engine.Stylesheet .GetNamedTemplate(name);
+            Template? template = engine.Stylesheet.GetNamedTemplate(name);
             if (template == null)
                 throw new XPathException("XTSE0650", "No template named " + name.EQName);
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
@@ -267,7 +267,7 @@ public sealed class ControlInstructions
         List<VariableDef> @params = ctx.CompileWithParams(el);
         return new CompiledInstruction(el, (rtCtx, rtOut) => {
             List<ParamValue> values = ParamValue.EvaluateForTemplate(@params, rtCtx);
-            rtCtx.Engine .ApplyNextMatch(rtCtx, imports, values, rtOut);
+            rtCtx.Engine.ApplyNextMatch(rtCtx, imports, values, rtOut);
         });
     }
 
@@ -379,7 +379,7 @@ public sealed class ControlInstructions
                 groups.Add(null);
             }
             int size = texts.Count;
-            XsltState state = rtCtx.State .WithCurrentRule(null, rtCtx.State .CurrentMode);
+            XsltState state = rtCtx.State.WithCurrentRule(null, rtCtx.State.CurrentMode);
             for (int i = 0; i < size; ++i)
             {
                 string[]? matchGroups = groups.Get(i);
@@ -446,7 +446,7 @@ public sealed class ControlInstructions
             if (item is IXdmNode node)
             {
                 if (node.IsAttribute)
-                    sb.Append(node.Name! .LexicalName).Append("=\"").Append(node.Value).Append('"');
+                    sb.Append(node.Name!.LexicalName).Append("=\"").Append(node.Value).Append('"');
                 else
                     if (node.Kind == XdmNodeKind.Namespace)
                         sb.Append(node.Value);
@@ -535,10 +535,10 @@ public sealed class ControlInstructions
             {
                 // The message is still output, then the error of terminate or
                 // error-code ends the transformation
-                rtCtx.Engine .AddMessage(XsltMessageKind.Message, message, value, null, el);
+                rtCtx.Engine.AddMessage(XsltMessageKind.Message, message, value, null, el);
                 throw;
             }
-            rtCtx.Engine .AddMessage(XsltMessageKind.Message, message, value, code, el);
+            rtCtx.Engine.AddMessage(XsltMessageKind.Message, message, value, code, el);
             if (terminateFlag)
                 throw new XPathException(code!, message, value);
         });
@@ -568,7 +568,7 @@ public sealed class ControlInstructions
                 for (int i = 0; i < node.ChildCount; ++i)
                 {
                     IXdmNode child = node.GetChildAtIndex(i);
-                    if (!child.IsText || !child.Value! .IsEmpty)
+                    if (!child.IsText || !child.Value!.IsEmpty)
                         return true;
                 }
                 return false;
@@ -576,7 +576,7 @@ public sealed class ControlInstructions
             // A zero-length namespace node stays, so that it raises its error
             if (node.Kind == XdmNodeKind.Namespace)
                 return true;
-            return !node.Value! .IsEmpty;
+            return !node.Value!.IsEmpty;
         }
         if (item is XdmMap map)
             return !map.IsEmpty;

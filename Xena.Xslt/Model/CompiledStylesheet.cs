@@ -22,7 +22,7 @@ namespace Xena.Xslt.Model;
 /// modified any more and can be used by several transformations at once, if it
 /// is handed to their threads safely (see IXsltExecutable).
 /// </summary>
-public sealed class CompiledStylesheet : IXsltExecutable
+internal sealed class CompiledStylesheet : IXsltExecutable
 {
     /// <summary>The global context item declaration (xsl:global-context-item).</summary>
     public sealed record GlobalContextItemDecl(SeqType? As, string Use)
@@ -99,8 +99,8 @@ public sealed class CompiledStylesheet : IXsltExecutable
     }
 
     /// <summary>
-    /// Keep the expressions of a template or function body for .explain(). Only while
-    /// compiling, and only with com.helger.phoxtrot.xslt.XsltCompileOptions.isExplainBodies().
+    /// Keep the expressions of a template or function body for <c>Explain</c>. Only while
+    /// compiling, and only with <c>XsltCompileOptions.IsExplainBodies</c>.
     /// </summary>
     public void AddExplainBody(XslElement element, List<XPathExpr> exprs)
     {
@@ -376,10 +376,10 @@ public sealed class CompiledStylesheet : IXsltExecutable
     /// <summary>Get all user functions with a given name (all arities).</summary>
     public List<UserFunction> GetFunctionsByName(XdmQName name)
     {
-        return this.functionsList.GetAll(x => x.Name .Equals(name));
+        return this.functionsList.GetAll(x => x.Name.Equals(name));
     }
 
-    /// <summary>Set by the compiler for .createStaticContext().</summary>
+    /// <summary>Set by the compiler for <c>CreateStaticContext</c>.</summary>
     public void SetHostScope(HostScope? hostScope)
     {
         this.hostScope = hostScope;
@@ -411,7 +411,7 @@ public sealed class CompiledStylesheet : IXsltExecutable
 
     /// <summary>
     /// {@inheritDoc} The context is built from the host scope the compiler set
-    /// (.setHostScope(HostScope)), plus the schema set; without a host
+    /// (<c>SetHostScope</c>), plus the schema set; without a host
     /// scope only the function library and the schema set are set.
     /// </summary>
     public StaticContext CreateStaticContext()
@@ -461,22 +461,22 @@ public sealed class CompiledStylesheet : IXsltExecutable
         bool fromNames = true;
         foreach (var def in defs)
         {
-            PatternFinalNames? names = def.Match .Pattern .FinalNames;
+            PatternFinalNames? names = def.Match.Pattern.FinalNames;
             if (names == null)
                 fromNames = false;
         }
         node.SetAttribute("index", fromNames ? "from the name index" : "tree walk");
         foreach (var def in defs)
         {
-            def.Match .Pattern .Explain(node);
+            def.Match.Pattern.Explain(node);
             if (def.Use != null)
-                def.Use .Explain(node).SetAttribute("role", "use");
+                def.Use.Explain(node).SetAttribute("role", "use");
         }
     }
 
     /// <summary>
     /// For the explanation: the expressions of a template or function body kept with
-    /// com.helger.phoxtrot.xslt.XsltCompileOptions.setExplainBodies(boolean), grouped by the
+    /// <c>XsltCompileOptions.SetExplainBodies</c>, grouped by the
     /// instruction (or literal result element) they are written on, in the order they were compiled.
     /// </summary>
     private void ExplainBody(XslElement element, ExplainNode parent)
@@ -497,7 +497,7 @@ public sealed class CompiledStylesheet : IXsltExecutable
             {
                 lastElement = expr.Element;
                 instruction = body.AddChild("instruction");
-                instruction.SetAttribute("name", lastElement.Name .LexicalName);
+                instruction.SetAttribute("name", lastElement.Name.LexicalName);
                 if (lastElement.Line > 0)
                     instruction.SetAttribute("line", lastElement.Line.ToString(CultureInfo.InvariantCulture));
             }
@@ -511,8 +511,8 @@ public sealed class CompiledStylesheet : IXsltExecutable
         XslElement element = template.Element;
         if (element.Line > 0)
             node.SetAttribute("line", element.Line.ToString(CultureInfo.InvariantCulture));
-        if (template.Params .IsNotEmpty)
-            node.SetAttribute("params", template.Params .Count.ToString(CultureInfo.InvariantCulture));
+        if (template.Params.IsNotEmpty)
+            node.SetAttribute("params", template.Params.Count.ToString(CultureInfo.InvariantCulture));
         ExplainBody(element, node);
     }
 
@@ -551,7 +551,7 @@ public sealed class CompiledStylesheet : IXsltExecutable
         foreach (var function in this.functionsList)
         {
             ExplainNode node = ret.AddChild("function");
-            node.SetAttribute("name", function.Name .EQName);
+            node.SetAttribute("name", function.Name.EQName);
             node.SetAttribute("arity", function.Arity.ToString(CultureInfo.InvariantCulture));
             node.SetAttribute("pure", function.IsDeterministic ? "true" : "false");
             node.SetAttribute("run-independent", function.IsRunIndependentFunction ? "true" : "false");
@@ -568,13 +568,13 @@ public sealed class CompiledStylesheet : IXsltExecutable
         foreach (var var in this.globals.Values)
         {
             ExplainNode node = ret.AddChild(var.Kind == VariableKind.GlobalParam ? "param" : "variable");
-            node.SetAttribute("name", var.Name .EQName);
+            node.SetAttribute("name", var.Name.EQName);
             if (var.As != null)
                 node.SetAttribute("as", ExprPrinter.GetAsString(var.As));
             if (this.staticValues.ContainsKey(var.Name))
                 node.SetAttribute("static", "true");
             if (var.Select != null)
-                var.Select .Explain(node);
+                var.Select.Explain(node);
             else
                 if (var.Body != null)
                     node.SetAttribute("value", "sequence constructor");

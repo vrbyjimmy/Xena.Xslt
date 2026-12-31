@@ -7,7 +7,7 @@ namespace Xena.Xslt.Compile;
 /// public no-argument constructor; see XsltExtensionRegistry for how
 /// they are found.
 /// </summary>
-public interface IXsltExtension
+internal interface IXsltExtension
 {
     /// <summary>
     /// Register the instructions, declarations, functions and hooks of the

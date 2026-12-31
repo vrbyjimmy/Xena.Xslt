@@ -10,7 +10,7 @@ namespace Xena.Xslt.Model;
 /// of import precedence and declaration. Each declaration expands its own
 /// use-attribute-sets before its own attributes.
 /// </summary>
-public sealed class AttributeSet
+internal sealed class AttributeSet
 {
     /// <summary>One xsl:attribute-set declaration.</summary>
     public sealed record Decl(XslElement Element, List<XdmQName> Uses, SequenceConstructor Body)

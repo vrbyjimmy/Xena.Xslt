@@ -18,10 +18,10 @@ namespace Xena.Xslt.Compile;
 /// The context in which stylesheet elements are compiled: the stylesheet being
 /// built and the local variables in scope. Immutable; a construct that brings
 /// variables into scope for its content compiles the content with
-/// .withVariable(XdmQName). This is the main API for instruction
+/// <c>WithVariable</c>. This is the main API for instruction
 /// compilers.
 /// </summary>
-public sealed class CompileContext
+internal sealed class CompileContext
 {
     /// <summary>
     /// One local variable binding in a singly linked list of the local variables
@@ -66,17 +66,17 @@ public sealed class CompileContext
     public CompiledStylesheet Stylesheet => this.compiler.Stylesheet;
 
     /// <summary>Get the function library of the stylesheet being compiled.</summary>
-    public FunctionLibrary FunctionLibrary => this.compiler.Stylesheet .FunctionLibrary;
+    public FunctionLibrary FunctionLibrary => this.compiler.Stylesheet.FunctionLibrary;
 
     /// <summary>
     /// Bring a local variable into scope. It gets its own slot in the frame
     /// layout of the body (a new layout for the first local variable of a body),
-    /// which the run-time binding must use (see .getVariableSlot(XdmQName)
-    /// and com.helger.phoxtrot.xslt.runtime.XsltContext.withSlotValue).
+    /// which the run-time binding must use (see <c>GetVariableSlot</c>
+    /// and XsltContext.withSlotValue).
     /// </summary>
     public CompileContext WithVariable(XdmQName name)
     {
-        VariableFrameLayout layout = this.scope == null ? new VariableFrameLayout() : this.scope.Slot .Layout;
+        VariableFrameLayout layout = this.scope == null ? new VariableFrameLayout() : this.scope.Slot.Layout;
         return new CompileContext(this.compiler, new Scope(name, layout.AllocateSlot(name), this.scope), this.hiddenGlobal);
     }
 
@@ -84,7 +84,7 @@ public sealed class CompileContext
     public VariableSlot? GetVariableSlot(XdmQName name)
     {
         for (Scope? cur = this.scope; cur != null; cur = cur.Next)
-            if (cur.Name .Equals(name))
+            if (cur.Name.Equals(name))
                 return cur.Slot;
         return null;
     }
@@ -107,10 +107,10 @@ public sealed class CompileContext
     /// <summary>
     /// The names of all variables in scope: the global variable names of the
     /// compiler in their order, without the global hidden by
-    /// .withoutGlobalVariable(XdmQName), followed by the local variables
+    /// <c>WithoutGlobalVariable</c>, followed by the local variables
     /// from the innermost outwards. A local with the same name as a global does
     /// not add a second entry. Package visibility is not applied here (see
-    /// .createStaticContext(XslElement)).
+    /// <c>CreateStaticContext</c>).
     /// </summary>
     public HashSet<XdmQName> VariablesInScope
     {
@@ -134,7 +134,7 @@ public sealed class CompileContext
     /// <summary>
     /// Report the XPath 3.0/3.1 constructs of the expressions on an element of
     /// version 2.0 (at least 2.0, below 3.0) to the compile warning listener, if
-    /// XsltCompileOptions.isWarnOnNewerLanguage() is on. A parse-time
+    /// <c>XsltCompileOptions.IsWarnOnNewerLanguage</c> is on. A parse-time
     /// setting of the static context only.
     /// </summary>
     private void SetXPath20Check(StaticContext staticCtx, XslElement el)
@@ -153,18 +153,18 @@ public sealed class CompileContext
             " in '" +
             warning.Expression +
             "' on " +
-            el.Name .EQName, el.Module .Uri, el.Line, el.Column, warning)));
+            el.Name.EQName, el.Module.Uri, el.Line, el.Column, warning)));
     }
 
     /// <summary>
     /// Create the XPath static context for expressions on an element: the
-    /// variables of .getVariablesInScope(), minus the globals that the
+    /// variables of <c>GetVariablesInScope</c>, minus the globals that the
     /// package of the element cannot see when several packages are compiled
     /// together (XSLT 3.0 section 3.5), the function library and the decimal
     /// formats that apply to the element's declaration or package, its
     /// namespaces and base URI (via StaticContexts), and the schema set of
     /// the stylesheet. For an element processed with XSLT 1.0 behaviour (see
-    /// .isXslt10Behaviour(XslElement)) XPath 1.0 compatibility mode is on
+    /// <c>IsXslt10Behaviour</c>) XPath 1.0 compatibility mode is on
     /// (XSLT 3.0 section 5.3.1) and unknown functions outside the standard
     /// function namespace are bound to the fallback error function, which raises
     /// XTDE1425 when called (section 3.9.1).
@@ -172,7 +172,7 @@ public sealed class CompileContext
     public StaticContext CreateStaticContext(XslElement el)
     {
         StaticContext ret;
-        if (this.compiler.Packages != null && this.compiler.Packages .IsMultiPackage)
+        if (this.compiler.Packages != null && this.compiler.Packages.IsMultiPackage)
         {
             // Each package sees its own subset of the globals
             HashSet<XdmQName> variables = VariablesInScope;
@@ -195,7 +195,7 @@ public sealed class CompileContext
         // wins
         for (Scope? cur = this.scope; cur != null; cur = cur.Next)
             ret.DeclareFrameVariable(cur.Slot);
-        ret.SetSchemaSet(this.compiler.Stylesheet .SchemaSet);
+        ret.SetSchemaSet(this.compiler.Stylesheet.SchemaSet);
         if (IsXslt10Behaviour(el))
             ret.SetXPath10Compatibility(true).SetUnknownFunctionErrorCode("XTDE1425");
         SetXPath20Check(ret, el);
@@ -206,7 +206,7 @@ public sealed class CompileContext
 
     /// <summary>
     /// Compile an XPath expression written on an element with a new static
-    /// context from .createStaticContext(XslElement), for a text value
+    /// context from <c>CreateStaticContext</c>, for a text value
     /// template without XPath 1.0 compatibility mode and without the fallback
     /// error function. When the compiler collects a StreamabilityIndex,
     /// the parsed expression is recorded in it.
@@ -223,7 +223,7 @@ public sealed class CompileContext
             this.compiler.NoteCompiledExpression(ret);
             return ret;
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }
@@ -231,7 +231,7 @@ public sealed class CompileContext
 
     /// <summary>
     /// Compile an XPath expression written on an element with a new static
-    /// context from .createStaticContext(XslElement). When the compiler
+    /// context from <c>CreateStaticContext</c>. When the compiler
     /// collects a StreamabilityIndex, the parsed expression is recorded in
     /// it for the streamability check at the end of compilation.
     /// </summary>
@@ -258,7 +258,7 @@ public sealed class CompileContext
 
     /// <summary>
     /// Split the template text into fixed text and expression parts with
-    /// AvtParser.split(String) and compile each expression part with
+    /// <c>AvtParser.Split</c> and compile each expression part with
     /// String); fixed text parts
     /// are kept as strings.
     /// </summary>
@@ -269,7 +269,7 @@ public sealed class CompileContext
         {
             parts = AvtParser.Split(text);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }
@@ -321,7 +321,7 @@ public sealed class CompileContext
             XsltPattern pattern = XsltPatternParser.Parse(patternText, sc);
             return new CompiledPattern(pattern, sc);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }
@@ -335,7 +335,7 @@ public sealed class CompileContext
             SeqType ret = XPathParser.ParseSequenceType(type, CreateStaticContext(el));
             return ret;
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }

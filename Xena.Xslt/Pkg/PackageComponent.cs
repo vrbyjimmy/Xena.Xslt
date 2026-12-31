@@ -8,7 +8,7 @@ namespace Xena.Xslt.Pkg;
 /// One named component of a package manifest (XSLT 3.0 section 3.5.3). An
 /// xsl:param is a component of kind "variable".
 /// </summary>
-public sealed record PackageComponent(string Kind, XdmQName? Name, int Arity, string Visibility, XslElement? Element)
+internal sealed record PackageComponent(string Kind, XdmQName? Name, int Arity, string Visibility, XslElement? Element)
 {
     /// <summary>Build the symbolic name of a component from its kind, name and arity.</summary>
     public static string GetSymbolicName(string kind, XdmQName? name, int arity)

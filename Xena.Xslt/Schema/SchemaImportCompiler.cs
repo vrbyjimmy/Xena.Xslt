@@ -20,7 +20,7 @@ namespace Xena.Xslt.Schema;
 /// declaration names of expressions, patterns and <code>as</code> attributes
 /// resolve against it. A port of go-xslt's <code>decl_import_schema.go</code>.
 /// </summary>
-public sealed class SchemaImportCompiler
+internal sealed class SchemaImportCompiler
 {
     private static readonly string NsXml = XdmConstants.NsXml;
 
@@ -68,7 +68,7 @@ public sealed class SchemaImportCompiler
                 if (child.IsElement)
                 {
                     IXdmNode? tns = child.GetAttribute("", "targetNamespace");
-                    return tns == null ? "" : tns.Value! .JavaTrim();
+                    return tns == null ? "" : tns.Value!.JavaTrim();
                 }
             return null;
         }
@@ -89,7 +89,7 @@ public sealed class SchemaImportCompiler
         foreach (var host in options.HostSchemas())
         {
             XdmSchemaSource source = new XdmSchemaSource(host.SystemId, null);
-            if (host.Namespace != null ? host.Namespace .Equals(@namespace)
+            if (host.Namespace != null ? host.Namespace.Equals(@namespace)
                                                                           : @namespace.Equals(GetTargetNamespace(source)))
                 return source;
         }
@@ -130,9 +130,8 @@ public sealed class SchemaImportCompiler
     /// <summary>
     /// Read the schema document a <code>schema-location</code> names: through
     /// the resolver of the compile options if there is one (as text, so that the
-    /// schema processor does not read it again; in JAXP this applies the URI
-    /// resolver and the external access settings), otherwise from the local file
-    /// if XsltCompileOptions.isReadLocalSchemaFiles() allows it. The
+    /// schema processor does not read it again), otherwise from the local file
+    /// if <c>XsltCompileOptions.IsReadLocalSchemaFiles</c> allows it. The
     /// network is only used if the resolver does.
     /// </summary>
     private static XdmSchemaSource? ReadLocation(ResourceUri uri, XsltCompileOptions options)
@@ -195,7 +194,7 @@ public sealed class SchemaImportCompiler
         foreach (var child in el.Children)
             if (child is XslElement childEl)
             {
-                if (!childEl.Name .IsSameName(XdmConstants.NsXs, "schema") || inline != null)
+                if (!childEl.Name.IsSameName(XdmConstants.NsXs, "schema") || inline != null)
                     throw XsltException.At(childEl, "XTSE0010", "Only a single xs:schema element is allowed in xsl:import-schema");
                 inline = childEl;
             }
@@ -259,7 +258,7 @@ public sealed class SchemaImportCompiler
     private static bool IsComposition(IXdmNode node)
     {
         foreach (var localName in CompositionElements)
-            if (node.Name! .IsSameName(XdmConstants.NsXs, localName))
+            if (node.Name!.IsSameName(XdmConstants.NsXs, localName))
                 return true;
         return false;
     }
@@ -268,7 +267,7 @@ public sealed class SchemaImportCompiler
     private static string GetFormDefault(IXdmNode root, string attrText)
     {
         IXdmNode? attr = root.GetAttribute("", attrText);
-        return attr == null ? "unqualified" : attr.Value! .JavaTrim();
+        return attr == null ? "unqualified" : attr.Value!.JavaTrim();
     }
 
     /// <summary>
@@ -288,7 +287,7 @@ public sealed class SchemaImportCompiler
         while (!stack.IsEmpty)
         {
             IXdmNode node = stack.Pop();
-            if (node.Name! .IsSameName(XdmConstants.NsXs, localName) &&
+            if (node.Name!.IsSameName(XdmConstants.NsXs, localName) &&
                 node.GetAttribute("", "ref") == null &&
                 node.GetAttribute("", "form") == null)
                 node.AddAttribute(NodeCopier.CreateAttribute(new XdmQName("form"), form));
@@ -309,8 +308,8 @@ public sealed class SchemaImportCompiler
     private static IXdmNode CopyTopLevel(IXdmNode child, IXdmNode root, IXdmNode merged)
     {
         IXdmNode copy = NodeCopier.CopyDeep(child, true);
-        bool container = copy.Name! .IsSameName(XdmConstants.NsXs, "redefine") ||
-            copy.Name .IsSameName(XdmConstants.NsXs, "override");
+        bool container = copy.Name!.IsSameName(XdmConstants.NsXs, "redefine") ||
+            copy.Name.IsSameName(XdmConstants.NsXs, "override");
         foreach (var kind in new string[] { "element", "attribute" })
         {
             string attr = kind + "FormDefault";
@@ -386,7 +385,7 @@ public sealed class SchemaImportCompiler
                                 merged.AddAttribute(NodeCopier.CreateAttribute(attr.Name!, attr.Value!));
                         }
                         else
-                            foreach (var ns in root.GetInScopeNamespaces() .EntrySet())
+                            foreach (var ns in root.GetInScopeNamespaces().EntrySet())
                                 if (!merged.DeclaredNamespaces.ContainsKey(ns.Key) && !"xml".Equals(ns.Key))
                                     merged.DeclareNamespace(ns.Key, ns.Value);
                         foreach (var child in root.GetAllChildren())

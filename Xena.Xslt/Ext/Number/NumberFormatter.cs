@@ -12,7 +12,7 @@ namespace Xena.Xslt.Ext.Number;
 /// is split into a prefix, alphanumeric format tokens, the separators between
 /// them and a suffix; each number is rendered with its token.
 /// </summary>
-public sealed class NumberFormatter
+internal sealed class NumberFormatter
 {
     /// <summary>
     /// Unicode "numbering sequence" families: a format token that is a single
@@ -448,7 +448,7 @@ public sealed class NumberFormatter
             if (fam != null)
             {
                 long idx = n - fam.Start;
-                if (idx >= 0 && idx < fam.Glyphs .Length)
+                if (idx >= 0 && idx < fam.Glyphs.Length)
                     return new string(char.ConvertFromUtf32(fam.Glyphs[(int)idx]));
             }
             int[]? alphabet = AlphabetIndex.Get(cp);
@@ -468,15 +468,15 @@ public sealed class NumberFormatter
     /// </summary>
     internal static string Format(List<BigInteger?> nums, Picture pic, string groupSep, int groupSize, string? lang, string ordinal)
     {
-        int m = pic.Tokens .Count;
+        int m = pic.Tokens.Count;
         StringBuilder sb = new StringBuilder(pic.Prefix);
         for (int i = 0; i < nums.Count; ++i)
         {
             int k = Math.Min(i, m - 1);
             if (i > 0)
             {
-                if (k >= 1 && k - 1 < pic.Seps .Count)
-                    sb.Append(pic.Seps .Get(k - 1));
+                if (k >= 1 && k - 1 < pic.Seps.Count)
+                    sb.Append(pic.Seps.Get(k - 1));
                 else
                     sb.Append('.');
             }
@@ -484,7 +484,7 @@ public sealed class NumberFormatter
             if (num == null)
                 sb.Append("NaN");
             else
-                sb.Append(FormatOne(num.Value, pic.Tokens .Get(k), groupSep, groupSize, lang, ordinal));
+                sb.Append(FormatOne(num.Value, pic.Tokens.Get(k), groupSep, groupSize, lang, ordinal));
         }
         sb.Append(pic.Suffix);
         return sb.ToString();

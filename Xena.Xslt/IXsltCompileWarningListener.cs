@@ -3,9 +3,9 @@ namespace Xena.Xslt;
 
 /// <summary>
 /// Receives the warnings of the stylesheet compiler (see
-/// XsltCompileOptions.setCompileWarningListener(IXsltCompileWarningListener)). It is called
+/// <c>XsltCompileOptions.SetCompileWarningListener</c>). It is called
 /// while the stylesheet is compiled, on the thread that compiles (with the default threading a
-/// worker thread of com.helger.phoxtrot.xpath.LargeStackRunner), in the order the compiler
+/// worker thread of LargeStackRunner), in the order the compiler
 /// finds them. A runtime exception thrown by the listener ends the compilation.
 /// </summary>
 public interface IXsltCompileWarningListener

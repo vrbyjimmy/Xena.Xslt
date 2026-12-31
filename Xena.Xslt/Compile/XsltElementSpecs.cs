@@ -9,7 +9,7 @@ namespace Xena.Xslt.Compile;
 /// It covers the elements of all instruction families, so a family needs no
 /// entry of its own.
 /// </summary>
-public sealed class XsltElementSpecs
+internal sealed class XsltElementSpecs
 {
     /// <summary>The shape of one element.</summary>
     public sealed record Spec(HashSet<string> Attrs, HashSet<string> Required, HashSet<string>? Children, bool NoText)

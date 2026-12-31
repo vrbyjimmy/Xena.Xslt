@@ -12,7 +12,7 @@ namespace Xena.Xslt.Compile;
 /// Builds the XPath static context of an expression written on a stylesheet
 /// element (XSLT 3.0 section 5.3.1).
 /// </summary>
-public sealed class StaticContexts
+internal sealed class StaticContexts
 {
     private static readonly StaticContexts Instance = new StaticContexts();
 
@@ -53,8 +53,8 @@ public sealed class StaticContexts
     {
         StaticContext ret = new StaticContext();
         ret.RemoveAllNamespacesExceptXml();
-        foreach (var entry in el.InScopeNamespaces .EntrySet())
-            if (entry.Key .IsEmpty)
+        foreach (var entry in el.InScopeNamespaces.EntrySet())
+            if (entry.Key.IsEmpty)
                 ret.SetInScopeDefaultNamespace(entry.Value);
             else
                 if (!"xml".Equals(entry.Key))

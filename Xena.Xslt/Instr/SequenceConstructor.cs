@@ -12,7 +12,7 @@ namespace Xena.Xslt.Instr;
 /// instructions. Every instruction counts against the execution budget, and a
 /// dynamic error gets the location of the innermost instruction it passed.
 /// </summary>
-public sealed class SequenceConstructor : IInstruction
+internal sealed class SequenceConstructor : IInstruction
 {
     /// <summary>The empty sequence constructor.</summary>
     public static readonly SequenceConstructor Empty = new SequenceConstructor(null, new IInstruction[0]);
@@ -50,7 +50,7 @@ public sealed class SequenceConstructor : IInstruction
     internal static XsltTraceInstruction? GetTraceInstruction(IInstruction instr, AbstractXslNode? owner)
     {
         if (instr.Location is XslElement el && el != owner)
-            return new XsltTraceInstruction(el.Name, el.Module .Uri, el.Line, el.Column);
+            return new XsltTraceInstruction(el.Name, el.Module.Uri, el.Line, el.Column);
         return null;
     }
 
@@ -78,7 +78,7 @@ public sealed class SequenceConstructor : IInstruction
                 else
                     instr.Execute(cur, @out);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (XsltException.NeedsLocation(ex, instr.Location != null ? instr.Location : this.location))
             {
                 throw XsltException.Locate(ex, instr.Location != null ? instr.Location : this.location);
             }
@@ -121,7 +121,7 @@ public sealed class SequenceConstructor : IInstruction
                 else
                     instr.Execute(cur, @out);
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (XsltException.NeedsLocation(ex, instr.Location != null ? instr.Location : this.location))
             {
                 throw XsltException.Locate(ex, instr.Location != null ? instr.Location : this.location);
             }

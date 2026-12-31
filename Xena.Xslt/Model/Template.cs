@@ -11,7 +11,7 @@ namespace Xena.Xslt.Model;
 /// A compiled xsl:template: a template rule (match pattern) and/or a named
 /// template. Filled by the compiler and immutable afterwards.
 /// </summary>
-public sealed class Template
+internal sealed class Template
 {
     /// <summary>
     /// The xsl:context-item declaration of a template (XSLT 3.0 section
@@ -117,6 +117,6 @@ public sealed class Template
     {
         return "template" +
             (this.name != null ? " name=" + this.name.EQName : "") +
-            (this.pattern != null ? " match=" + this.pattern.Pattern .Source : "");
+            (this.pattern != null ? " match=" + this.pattern.Pattern.Source : "");
     }
 }

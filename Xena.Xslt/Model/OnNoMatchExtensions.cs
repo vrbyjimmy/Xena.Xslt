@@ -2,7 +2,7 @@
 namespace Xena.Xslt.Model;
 
 /// <summary>The attribute values of <see cref="OnNoMatch"/>.</summary>
-public static class OnNoMatchExtensions
+internal static class OnNoMatchExtensions
 {
     private static readonly string[] Ids = ["deep-copy", "shallow-copy", "deep-skip", "shallow-skip", "text-only-copy", "fail"];
 

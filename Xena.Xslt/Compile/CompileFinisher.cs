@@ -5,4 +5,4 @@ namespace Xena.Xslt.Compile;
 /// Called once after all declarations of a stylesheet were compiled, for
 /// checks across declarations.
 /// </summary>
-public delegate void CompileFinisher(CompileContext ctx);
+internal delegate void CompileFinisher(CompileContext ctx);

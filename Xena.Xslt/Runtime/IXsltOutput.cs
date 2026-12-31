@@ -12,7 +12,7 @@ namespace Xena.Xslt.Runtime;
 /// node by the rules for constructing complex content (atomic values become
 /// text, adjacent text is merged, attributes are attached, ...).
 /// </summary>
-public interface IXsltOutput
+internal interface IXsltOutput
 {
     /// <summary>
     /// Append an existing item. Its identity is kept where items are kept as
@@ -33,7 +33,7 @@ public interface IXsltOutput
         AppendNew(IXdmNode.CreateText(text));
     }
 
-    /// <summary>Append all items of a sequence via .append(IXdmItem).</summary>
+    /// <summary>Append all items of a sequence via <c>Append</c>.</summary>
       void AppendAll(XdmSequence seq)
     {
         foreach (var item in seq)

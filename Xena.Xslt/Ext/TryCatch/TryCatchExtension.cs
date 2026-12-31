@@ -18,7 +18,7 @@ namespace Xena.Xslt.Ext.TryCatch;
 /// xsl:catch whose errors attribute matches the error code then supplies the
 /// result, with the err:* variables bound.
 /// </summary>
-public sealed class TryCatchExtension : IXsltExtension
+internal sealed class TryCatchExtension : IXsltExtension
 {
     /// <summary>The namespace of the err:* variables.</summary>
     public static readonly string NsErr = XPathException.ErrorNamespace;
@@ -178,7 +178,7 @@ public sealed class TryCatchExtension : IXsltExtension
         }
         else
         {
-            module = tryEl.Module .Uri!;
+            module = tryEl.Module.Uri!;
             line = tryEl.Line;
             column = tryEl.Column;
         }
@@ -210,16 +210,16 @@ public sealed class TryCatchExtension : IXsltExtension
     {
         HashSet<string> keys = new();
         Stack<XslElement> stack = new();
-        foreach (var def in ctx.Stylesheet .Globals().Values)
+        foreach (var def in ctx.Stylesheet.Globals().Values)
             stack.Push(def.Element);
         while (!stack.IsEmpty)
         {
             XslElement el = stack.Pop();
-            keys.Add(LocationKey(el.Module .Uri, el.Line, el.Column));
+            keys.Add(LocationKey(el.Module.Uri, el.Line, el.Column));
             foreach (var child in el.ElementChildren)
                 stack.Push(child);
         }
-        ctx.Stylesheet .PutExtensionData(KeyGlobalLocations, keys);
+        ctx.Stylesheet.PutExtensionData(KeyGlobalLocations, keys);
     }
 
 
@@ -227,7 +227,7 @@ public sealed class TryCatchExtension : IXsltExtension
     {
         if (!(ex is XsltException xEx) || !xEx.IsLocated)
             return false;
-        HashSet<string>? keys = (HashSet<string>)ctx.Engine .Stylesheet .GetExtensionData(KeyGlobalLocations)!;
+        HashSet<string>? keys = (HashSet<string>)ctx.Engine.Stylesheet.GetExtensionData(KeyGlobalLocations)!;
         return keys != null && keys.Contains(LocationKey(xEx.ModuleUri, xEx.Line, xEx.Column));
     }
 
@@ -294,9 +294,9 @@ public sealed class TryCatchExtension : IXsltExtension
                     {
                         XsltContext catchCtx = BindErrorVariables(rtCtx, @catch.Slots, ex, el);
                         if (@catch.Select != null)
-                            rtOut.AppendAll(@catch.Select .Evaluate(catchCtx));
+                            rtOut.AppendAll(@catch.Select.Evaluate(catchCtx));
                         else
-                            @catch.Body! .Execute(catchCtx, rtOut);
+                            @catch.Body!.Execute(catchCtx, rtOut);
                         return;
                     }
                 throw;

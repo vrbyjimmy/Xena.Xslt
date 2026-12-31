@@ -23,7 +23,7 @@ namespace Xena.Xslt.Compile;
 /// parameters, xsl:include and xsl:import, all in stylesheet tree order. Then
 /// the modules are arranged by import precedence.
 /// </summary>
-public sealed class StylesheetLoader
+internal sealed class StylesheetLoader
 {
     /// <summary>
     /// The top-level declarations of one import precedence: the declarations of a
@@ -67,18 +67,18 @@ public sealed class StylesheetLoader
     /// Create a loader. The function library for static expressions is a child
     /// of the shared default library with the XSLT functions allowed in static expressions,
     /// the extension functions registered by the user through
-    /// XsltExtensionRegistry.registerFunctions(java.util.function.Consumer) and through
-    /// XsltCompileOptions.addFunctionContributor(java.util.function.Consumer), and the system-property function of the claims of the options (streaming,
+    /// <c>XsltExtensionRegistry.RegisterFunctions</c> and through
+    /// <c>XsltCompileOptions.AddFunctionContributor</c>, and the system-property function of the claims of the options (streaming,
     /// backwards compatibility).
     /// </summary>
     public StylesheetLoader(XsltCompileOptions options)
     {
         this.options = options;
-        this.staticFunctions = FunctionLibrary.Default .CreateChild();
+        this.staticFunctions = FunctionLibrary.Default.CreateChild();
         XsltFunctions.RegisterStatic(this.staticFunctions);
         // The extension functions of the user are visible to function-available in static expressions,
         // as at run time (they may also be called there)
-        XsltExtensionRegistry.Instance .ContributeUserFunctions(this.staticFunctions);
+        XsltExtensionRegistry.Instance.ContributeUserFunctions(this.staticFunctions);
         foreach (var contributor in options.FunctionContributors())
             contributor(this.staticFunctions);
         XsltFunctions.RegisterClaims(this.staticFunctions, options.IsBackwardsCompatibleClaim);
@@ -134,7 +134,7 @@ public sealed class StylesheetLoader
                 dc = dc.WithVariable(entry.Key, entry.Value);
             return XPathEvaluator.Evaluate(expr, dc);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }
@@ -153,7 +153,7 @@ public sealed class StylesheetLoader
         {
             parts = AvtParser.Split(value);
         }
-        catch (XPathException ex)
+        catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
         {
             throw XsltException.Locate(ex, el);
         }
@@ -186,7 +186,7 @@ public sealed class StylesheetLoader
     private void ExpandShadowAttributes(XslElement el)
     {
         bool xsl = el.IsInXslNamespace;
-        foreach (var entry in el.AllAttributes .EntrySet())
+        foreach (var entry in el.AllAttributes.EntrySet())
         {
             XdmQName name = entry.Key;
             string local = name.LocalName;
@@ -195,7 +195,7 @@ public sealed class StylesheetLoader
             XdmQName target;
             // Shadow attributes exist on XSLT elements only; xsl:_name on a literal
             // result element is an error reported by the validator (XTSE0805)
-            if (xsl && name.NamespaceUri .IsEmpty)
+            if (xsl && name.NamespaceUri.IsEmpty)
                 target = new XdmQName("", local[1..]);
             else
                 continue;
@@ -287,7 +287,7 @@ public sealed class StylesheetLoader
                 SeqType type = XPathParser.ParseSequenceType(@as, sc);
                 value = SequenceTypeMatcher.Convert(value, type, new DynamicContext(sc), "XTTE0590");
             }
-            catch (XPathException ex)
+            catch (XPathException ex) when (XsltException.NeedsLocation(ex, el))
             {
                 throw XsltException.Locate(ex, el);
             }
@@ -307,7 +307,7 @@ public sealed class StylesheetLoader
                 bool same;
                 try
                 {
-                    same = el.LocalName .Equals(this.staticKinds.Get(name)) &&
+                    same = el.LocalName.Equals(this.staticKinds.Get(name)) &&
                         AtomicComparator.DeepEqual(this.staticValues.Get(name)!, value, null, new DynamicContext(CreateStaticContext(el)));
                 }
                 catch (XPathException)
@@ -340,7 +340,7 @@ public sealed class StylesheetLoader
             {
                 IXdmNode? xmlId = cur.GetAttribute(XdmConstants.NsXml, "id");
                 IXdmNode? id = cur.GetAttribute("", "id");
-                if ((xmlId != null && idText.Equals(xmlId.Value! .JavaTrim())) || (id != null && idText.Equals(id.Value! .JavaTrim())))
+                if ((xmlId != null && idText.Equals(xmlId.Value!.JavaTrim())) || (id != null && idText.Equals(id.Value!.JavaTrim())))
                     return cur;
             }
             for (int i = cur.ChildCount - 1; i >= 0; --i)
@@ -408,7 +408,7 @@ public sealed class StylesheetLoader
             throw XsltException.At(includeEl, includeEl.IsXsl("import") ? "XTSE0210" : "XTSE0180", "The stylesheet module '" + key + "' includes or imports itself");
         IXdmNode? doc;
         if (uri.IsEmpty || (@base != null && uri.Equals(StripFragment(@base))))
-            doc = includeEl.Module .SourceDocument;
+            doc = includeEl.Module.SourceDocument;
         else
         {
             try
@@ -437,11 +437,11 @@ public sealed class StylesheetLoader
             root = GetDocumentElement(doc)!;
         if (root == null)
             throw XsltException.At(includeEl, "XTSE0165", "The stylesheet module '" + uri + "' has no document element");
-        if (XsltNames.NsXsl.Equals(root.Name! .NamespaceUri) && "package".Equals(root.Name .LocalName))
+        if (XsltNames.NsXsl.Equals(root.Name!.NamespaceUri) && "package".Equals(root.Name.LocalName))
             throw XsltException.At(includeEl, "XTSE0165", "'" + uri + "' is an xsl:package, which cannot be the target of xsl:" + includeEl.LocalName);
         // Section 3.11.1: a resource that is neither an XSLT element nor a
         // simplified stylesheet module does not contain a stylesheet module
-        if (!XsltNames.NsXsl.Equals(root.Name .NamespaceUri) &&
+        if (!XsltNames.NsXsl.Equals(root.Name.NamespaceUri) &&
             root.GetAttribute(XsltNames.NsXsl, "version") == null)
             throw XsltException.At(includeEl, "XTSE0165", "'" + uri + "' does not contain a stylesheet module");
         this.loadStack.Add(key);
@@ -469,7 +469,7 @@ public sealed class StylesheetLoader
             this.registry = new PackageRegistry(this.options);
         PackageRegistry.ResolvedPackage resolved = this.registry.Resolve(useEl);
         foreach (var active in this.packageStack)
-            if (active.Key .Equals(resolved.Key))
+            if (active.Key.Equals(resolved.Key))
                 throw XsltException.At(useEl, "XTSE3005", "The package '" + resolved.Name + "' is used recursively");
         PackageUnit @using = this.packageStack[^1];
         PackageUnit unit = this.packages.CreateUnit(resolved.Key, false);
@@ -647,7 +647,7 @@ public sealed class StylesheetLoader
             return false;
         if (depth >= MaxDepth)
             throw XsltException.At(module.Root, "XPDY0130", "The modules are nested more than " + MaxDepth + " levels deep");
-        foreach (var child in module.Root .ElementChildren)
+        foreach (var child in module.Root.ElementChildren)
         {
             if (child.IsXsl("use-package"))
                 return true;
@@ -678,7 +678,7 @@ public sealed class StylesheetLoader
         if (module.IsSimplified)
             own.Add(module.Root!);
         else
-            foreach (var child in module.Root! .ElementChildren)
+            foreach (var child in module.Root!.ElementChildren)
             {
                 XslModule? used = this.usedPackages.Get(child);
                 if (used != null)
@@ -736,8 +736,8 @@ public sealed class StylesheetLoader
                 {
                     // xsl:override and xsl:use-package take the precedence of the
                     // overriding declarations
-                    decl.Parent! .SetPrecedence(i, ret.Get(i).ImportLo);
-                    decl.Parent .Parent! .SetPrecedence(i, ret.Get(i).ImportLo);
+                    decl.Parent!.SetPrecedence(i, ret.Get(i).ImportLo);
+                    decl.Parent.Parent!.SetPrecedence(i, ret.Get(i).ImportLo);
                 }
             }
         return ret;

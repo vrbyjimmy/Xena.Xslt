@@ -5,15 +5,15 @@ namespace Xena.Xslt;
 
 /// <summary>
 /// Follows the execution of one transformation (see
-/// XsltTransformRequest.setTraceListener(IXsltTraceListener)): the start
+/// <c>XsltTransformRequest.SetTraceListener</c>): the start
 /// and end of the run, every invoked template rule, named template and
 /// stylesheet function, and on request every executed instruction. All methods
 /// do nothing by default, so an implementation overrides only what it needs.
 ///
 /// The methods are called synchronously on the thread that runs the
 /// transformation: normally the large-stack worker thread of
-/// com.helger.phoxtrot.xpath.LargeStackRunner, not the thread
-/// that called <code>transform</code> (see com.helger.phoxtrot.xpath.EThreading). A listener
+/// LargeStackRunner, not the thread
+/// that called <code>transform</code> (see XsltThreading). A listener
 /// is used by one transformation at a time unless the implementation is
 /// thread-safe. A runtime exception thrown by a method ends the transformation
 /// and reaches the caller of <code>transform</code>; an exception thrown by an
@@ -26,7 +26,7 @@ namespace Xena.Xslt;
 /// nest like the invocations and can be paired with a stack. The calls in
 /// detail:
 /// <ul>
-/// <li>.onTransformStart() and .onTransformEnd() enclose a
+/// <li><c>OnTransformStart</c> and <c>OnTransformEnd</c> enclose a
 /// complete run, including the evaluation of global variables and the
 /// serialisation of the principal result. A transformation started by
 /// <code>fn:transform</code> uses the listener of its caller, so its start and
@@ -42,7 +42,7 @@ namespace Xena.Xslt;
 /// including calls through a function item and the initial function. A call
 /// answered from the cache of a memoised function (<code>cache="yes"</code>,
 /// <code>new-each-time="no"</code>) runs no body and is not reported.</li>
-/// <li>Instructions are only reported when .isTraceInstructions()
+/// <li>Instructions are only reported when <c>IsTraceInstructions</c>
 /// returns <code>true</code> at the start of the run: every instruction of
 /// every sequence constructor, including <code>xsl:variable</code> and
 /// <code>xsl:param</code> in a sequence constructor and literal result elements,
@@ -53,10 +53,10 @@ namespace Xena.Xslt;
 /// <li>A streamed run (a principal source read as a stream) reports the
 /// templates applied to the streamed nodes like any other. The context item is
 /// then a node of a streamed document
-/// (com.helger.phoxtrot.xdm.XdmDocumentNode.isStreamed()): only the
+/// (<c>XdmDocumentNode.IsStreamed</c>): only the
 /// current record and its ancestors are available, and its subtree may be
 /// dropped after the leave call.</li>
-/// <li>Expressions are only reported when .isTraceExpressions()
+/// <li>Expressions are only reported when <c>IsTraceExpressions</c>
 /// returns <code>true</code> at the start of the run: every match attempt of a
 /// template rule pattern, every evaluation of an XPath expression of the
 /// stylesheet (attributes, attribute and text value templates) and the
@@ -92,7 +92,7 @@ public interface IXsltTraceListener
 
     /// <summary>
     /// Called when a template rule ends, normally or with an error. Paired with
-    /// the preceding IXdmItem)
+    /// the preceding <see cref="OnTemplateRuleEnter"/>
     /// with the same arguments.
     /// </summary>
       void OnTemplateRuleLeave(XsltTraceTemplate template, IXdmItem contextItem)
@@ -107,7 +107,7 @@ public interface IXsltTraceListener
 
     /// <summary>
     /// Called when a named template ends, normally or with an error. Paired with
-    /// the preceding IXdmItem)
+    /// the preceding <see cref="OnNamedTemplateEnter"/>
     /// with the same arguments.
     /// </summary>
       void OnNamedTemplateLeave(XsltTraceTemplate template, IXdmItem? contextItem)
@@ -120,7 +120,7 @@ public interface IXsltTraceListener
     /// <summary>
     /// Called when the body of a stylesheet function ends, normally or with an
     /// error, before its result is converted to the declared type. Paired with
-    /// the preceding .onFunctionEnter(XsltTraceFunction) with the same
+    /// the preceding <c>OnFunctionEnter</c> with the same
     /// argument.
     /// </summary>
       void OnFunctionLeave(XsltTraceFunction function)
@@ -130,7 +130,7 @@ public interface IXsltTraceListener
       bool IsTraceInstructions => false;
 
     /// <summary>
-    /// Called before an instruction runs, if .isTraceInstructions()
+    /// Called before an instruction runs, if <c>IsTraceInstructions</c>
     /// returned <code>true</code>.
     /// </summary>
       void OnInstructionEnter(XsltTraceInstruction instruction)
@@ -138,7 +138,7 @@ public interface IXsltTraceListener
 
     /// <summary>
     /// Called after an instruction ran, normally or with an error. Paired with
-    /// the preceding .onInstructionEnter(XsltTraceInstruction) with the
+    /// the preceding <c>OnInstructionEnter</c> with the
     /// same argument.
     /// </summary>
       void OnInstructionLeave(XsltTraceInstruction instruction)
@@ -149,7 +149,7 @@ public interface IXsltTraceListener
 
     /// <summary>
     /// Called before the pattern of a template rule is matched against an item,
-    /// if .isTraceExpressions() returned <code>true</code>. Only the
+    /// if <c>IsTraceExpressions</c> returned <code>true</code>. Only the
     /// rules that are really tested are reported: the rules are tested in the
     /// order of their import precedence and priority until one matches, and
     /// rules that the rule index of a mode excludes for the item (by node kind or
@@ -171,7 +171,7 @@ public interface IXsltTraceListener
 
     /// <summary>
     /// Called before an XPath expression of the stylesheet is evaluated, if
-    /// .isTraceExpressions() returned <code>true</code>. Reported are the
+    /// <c>IsTraceExpressions</c> returned <code>true</code>. Reported are the
     /// evaluations of the expressions in attributes of instructions and
     /// declarations (also a default expression of an absent attribute), and of
     /// the expression parts of attribute and text value templates. Not reported:
@@ -190,14 +190,14 @@ public interface IXsltTraceListener
     /// <summary>
     /// Called after an XPath expression of the stylesheet was evaluated, also
     /// when the evaluation ended with an error. Paired with the preceding
-    /// .onExpressionEnter(XsltTraceExpression) with the same argument.
+    /// <c>OnExpressionEnter</c> with the same argument.
     /// </summary>
       void OnExpressionLeave(XsltTraceExpression expression, long steps)
     {}
 
     /// <summary>
     /// Called before a global variable or parameter is evaluated, if
-    /// .isTraceExpressions() returned <code>true</code>. A global
+    /// <c>IsTraceExpressions</c> returned <code>true</code>. A global
     /// variable is evaluated once per run, when it is first read (or at the start
     /// of the run for the global parameters, which are all checked), so this is
     /// nested inside the expression or instruction that first reads it. Static
@@ -209,7 +209,7 @@ public interface IXsltTraceListener
     /// <summary>
     /// Called after a global variable or parameter was evaluated, also when the
     /// evaluation ended with an error. Paired with the preceding
-    /// .onGlobalVariableEnter(XsltTraceVariable) with the same argument.
+    /// <c>OnGlobalVariableEnter</c> with the same argument.
     /// </summary>
       void OnGlobalVariableLeave(XsltTraceVariable variable, long steps)
     {}

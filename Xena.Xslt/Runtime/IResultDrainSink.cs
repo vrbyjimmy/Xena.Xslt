@@ -5,11 +5,11 @@ namespace Xena.Xslt.Runtime;
 
 /// <summary>
 /// Where a ResultDrain writes the parts of the principal result that
-/// can no longer change: a serializer or a SAX content handler. Serialization
-/// errors are thrown as com.helger.phoxtrot.xpath.XPathException; the
+/// can no longer change: a serializer or an XmlWriter. Serialization
+/// errors are thrown as XPathException; the
 /// drain records them and raises the first one at the end.
 /// </summary>
-public interface IResultDrainSink
+internal interface IResultDrainSink
 {
     /// <summary>Write a complete node with its subtree.</summary>
     void WriteNode(IXdmNode node);

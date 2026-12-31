@@ -14,7 +14,7 @@ namespace Xena.Xslt.Instr;
 /// A compiled xsl:sort (XSLT 3.0 section 13), plus the sorting of a sequence by
 /// a list of sort keys.
 /// </summary>
-public sealed class SortKeyDef
+internal sealed class SortKeyDef
 {
     private readonly XslElement element;
     private readonly XPathExpr? select;
@@ -207,7 +207,7 @@ public sealed class SortKeyDef
             return XdmAtomic.String(Atomizer.GetStringValue(atom));
         if ("number".Equals(settings.DataType))
         {
-            if (atom.Type .IsNumeric)
+            if (atom.Type.IsNumeric)
                 return XdmAtomic.Double(atom.GetAsDouble());
             // Like fn:number: a boolean is 1 or 0, a string or untyped value is cast,
             // anything else is NaN
@@ -217,7 +217,7 @@ public sealed class SortKeyDef
                 return XdmAtomic.Double(double.NaN);
             try
             {
-                return AtomicCaster.CastFromString(Atomizer.GetStringValue(atom).JavaTrim(), AtomicType.Double, ctx.DynamicContext .StaticContext);
+                return AtomicCaster.CastFromString(Atomizer.GetStringValue(atom).JavaTrim(), AtomicType.Double, ctx.DynamicContext.StaticContext);
             }
             catch (XPathException)
             {
@@ -324,7 +324,7 @@ public sealed class SortKeyDef
             return ret!;
         }
 
-        /// <summary>Compare two key tuples computed with .computeKeys(XsltContext).</summary>
+        /// <summary>Compare two key tuples computed with <c>ComputeKeys</c>.</summary>
         public int Compare(XdmAtomic[] a, XdmAtomic[] b)
         {
             for (int k = 0; k < this.settings.Length; ++k)
@@ -345,10 +345,10 @@ public sealed class SortKeyDef
             Settings b = other.settings[key];
             if (a.Descending != b.Descending || a.CaseOrder != b.CaseOrder)
                 return false;
-            if (a.DataType == null ? b.DataType != null : !a.DataType .Equals(b.DataType))
+            if (a.DataType == null ? b.DataType != null : !a.DataType.Equals(b.DataType))
                 return false;
-            string collA = a.Collation == null ? CollationRegistry.CodepointUri : a.Collation .Uri;
-            string collB = b.Collation == null ? CollationRegistry.CodepointUri : b.Collation .Uri;
+            string collA = a.Collation == null ? CollationRegistry.CodepointUri : a.Collation.Uri;
+            string collB = b.Collation == null ? CollationRegistry.CodepointUri : b.Collation.Uri;
             return collA.Equals(collB);
         }
     }
@@ -377,7 +377,7 @@ public sealed class SortKeyDef
         // The key values of item i at i * nKeys + k: one flat array, as a two-dimensional one allocates
         // an array per item
         XdmAtomic?[] values = new XdmAtomic?[items * keysCount];
-        XsltContext @base = ctx.WithState(ctx.State .WithCurrentRule(null, ctx.State .CurrentMode));
+        XsltContext @base = ctx.WithState(ctx.State.WithCurrentRule(null, ctx.State.CurrentMode));
         for (int i = 0; i < items; ++i)
         {
             XsltContext itemCtx = @base.WithFocus(seq.Get(i), i + 1, items);

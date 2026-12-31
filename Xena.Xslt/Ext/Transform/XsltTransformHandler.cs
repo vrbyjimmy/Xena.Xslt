@@ -42,7 +42,7 @@ namespace Xena.Xslt.Ext.Transform;
 /// vendor-options, cache, enable-trace and enable-assertions are type checked
 /// and otherwise ignored, as the specification allows.
 /// </summary>
-public sealed class XsltTransformHandler : ITransformHandler
+internal sealed class XsltTransformHandler : ITransformHandler
 {
     /// <summary>Maximum number of nested fn:transform calls on one thread.</summary>
     public const int MaxNesting = 100;
@@ -233,7 +233,7 @@ public sealed class XsltTransformHandler : ITransformHandler
     /// </summary>
     private static Host GetHost(DynamicContext ctx)
     {
-        string? baseUri = ctx.StaticContext .BaseUri;
+        string? baseUri = ctx.StaticContext.BaseUri;
         if (ctx.Host is Engine engine)
         {
             XsltCompileOptions? options = TransformExtension.GetCompileOptions(engine.Stylesheet);
@@ -241,7 +241,7 @@ public sealed class XsltTransformHandler : ITransformHandler
             if (compileResolver == null)
                 compileResolver = new FileResourceResolver(options != null &&
                     options.IsLoadExternalEntities);
-            return new Host(baseUri, compileResolver, engine.Request .Resolver, options, engine);
+            return new Host(baseUri, compileResolver, engine.Request.Resolver, options, engine);
         }
         // A plain XPath expression, or a static expression of a stylesheet being
         // compiled: its resolver is the one of the compilation, and the options of
@@ -279,7 +279,7 @@ public sealed class XsltTransformHandler : ITransformHandler
             return null;
         if (atomic.Type == AtomicType.Boolean)
             return (atomic.BooleanValue);
-        string s = atomic.StringValue .JavaTrim();
+        string s = atomic.StringValue.JavaTrim();
         if (!XsltNames.IsXsltTrue(s) && !"no".Equals(s) && !"false".Equals(s) && !"0".Equals(s))
             return null;
         return (XsltNames.IsXsltTrue(s));
@@ -370,10 +370,10 @@ public sealed class XsltTransformHandler : ITransformHandler
         try
         {
             ResourceUri uri = ResourceUri.Of(uriText, location, host.StaticBaseUri);
-            IXdmNode? doc = host.CompileResolver .ResolveStylesheetModule(uri);
+            IXdmNode? doc = host.CompileResolver.ResolveStylesheetModule(uri);
             if (doc == null)
             {
-                string? text = host.CompileResolver .ResolveText(uri, null);
+                string? text = host.CompileResolver.ResolveText(uri, null);
                 if (text == null)
                     throw Invalid("the stylesheet '" + location + "' cannot be retrieved");
                 doc = ParseImpl(text, uriText, false);
@@ -382,7 +382,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         }
         catch (XPathException ex)
         {
-            if (ex.Code .StartsWith("FOXT", StringComparison.Ordinal))
+            if (ex.Code.StartsWith("FOXT", StringComparison.Ordinal))
                 throw;
             // A resolver that fails (e.g. a JAXP URIResolver that refuses the URI):
             // not retrievable either, with its reason
@@ -418,12 +418,12 @@ public sealed class XsltTransformHandler : ITransformHandler
         ret.SetResolver(host.CompileResolver);
         if (host.CallerOptions != null)
         {
-            ret.SetLoadExternalEntities(host.CallerOptions .IsLoadExternalEntities);
-            ret.SetReadLocalSchemaFiles(host.CallerOptions .IsReadLocalSchemaFiles);
-            ret.SetBackwardsCompatibleClaim(host.CallerOptions .IsBackwardsCompatibleClaim);
-            ret.SetSecondaryResultsAllowed(host.CallerOptions .IsSecondaryResultsAllowed);
-            ret.Packages().AddAll(host.CallerOptions .Packages());
-            ret.FunctionContributors().AddAll(host.CallerOptions .FunctionContributors());
+            ret.SetLoadExternalEntities(host.CallerOptions.IsLoadExternalEntities);
+            ret.SetReadLocalSchemaFiles(host.CallerOptions.IsReadLocalSchemaFiles);
+            ret.SetBackwardsCompatibleClaim(host.CallerOptions.IsBackwardsCompatibleClaim);
+            ret.SetSecondaryResultsAllowed(host.CallerOptions.IsSecondaryResultsAllowed);
+            ret.Packages().AddAll(host.CallerOptions.Packages());
+            ret.FunctionContributors().AddAll(host.CallerOptions.FunctionContributors());
         }
         // A requested xsl:supports-backwards-compatibility configures the claim
         bool? backwards = GetRequestedBackwardsCompatibility(opts);
@@ -504,13 +504,13 @@ public sealed class XsltTransformHandler : ITransformHandler
         ret.SetCurrentDateTime(ctx.CurrentDateTime);
         if (host.Engine != null)
         {
-            ret.SetSharedBudget(host.Engine .Budget);
-            ret.SetInterrupt(host.Engine .Request .Interrupt);
+            ret.SetSharedBudget(host.Engine.Budget);
+            ret.SetInterrupt(host.Engine.Request.Interrupt);
             bool enableMessages = !(opts.GetItem("enable-messages") is XdmAtomic enable) ||
                 enable.BooleanValue;
             if (enableMessages)
-                ret.SetMessageListener(host.Engine .Request .MessageListener);
-            ret.SetTraceListener(host.Engine .TraceListener);
+                ret.SetMessageListener(host.Engine.Request.MessageListener);
+            ret.SetTraceListener(host.Engine.TraceListener);
         }
         if (opts.Has("initial-template"))
             ret.SetInitialTemplate(opts.GetQName("initial-template"));
@@ -571,7 +571,7 @@ public sealed class XsltTransformHandler : ITransformHandler
         {
             OutputDefinition def = sheet.Output;
             @params = def.CreateSerializationParams(effectiveMethod);
-            foreach (var customizer in XsltExtensionRegistry.Instance .AllOutputCustomizers)
+            foreach (var customizer in XsltExtensionRegistry.Instance.AllOutputCustomizers)
                 customizer(sheet, def, @params);
         }
         else
@@ -707,7 +707,7 @@ break;
         if (host.Engine != null)
         {
             // The nested transformation counts as one level of the caller's depth
-            ExecutionBudget budget = host.Engine .Budget;
+            ExecutionBudget budget = host.Engine.Budget;
             budget.EnterDepth();
             try
             {
@@ -727,7 +727,7 @@ break;
         XdmMap.Builder @out = new XdmMap.Builder();
         // No principal result at all (everything went to xsl:result-document):
         // the map has no entry for it
-        if (!result.PrincipalRaw .IsEmpty)
+        if (!result.PrincipalRaw.IsEmpty)
         {
             string keyText = baseOutputUri != null ? baseOutputUri : KeyOutput;
             XdmSequence value = Deliver(format, result.PrincipalRaw, result.PrincipalTree, result.PrincipalSerialized, result.PrincipalMethod, exec, serParams, ctx);

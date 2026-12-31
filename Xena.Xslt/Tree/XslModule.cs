@@ -7,7 +7,7 @@ namespace Xena.Xslt.Tree;
 /// One stylesheet module (the principal module or one reached through
 /// xsl:include / xsl:import).
 /// </summary>
-public sealed class XslModule
+internal sealed class XslModule
 {
     private readonly string? uri;
     private readonly IXdmNode sourceDocument;

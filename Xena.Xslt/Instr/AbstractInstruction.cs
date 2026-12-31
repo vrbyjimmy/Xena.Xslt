@@ -5,7 +5,7 @@ using Xena.Xslt.Tree;
 namespace Xena.Xslt.Instr;
 
 /// <summary>Base class of instructions compiled from a stylesheet element.</summary>
-public abstract class AbstractInstruction : IInstruction
+internal abstract class AbstractInstruction : IInstruction
 {
     private readonly XslElement element;
 

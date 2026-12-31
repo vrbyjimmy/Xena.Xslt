@@ -6,7 +6,7 @@ using Xena.XPath.Ops;
 namespace Xena.Xslt.Tree;
 
 /// <summary>Lexical checks for names and XSLT attribute values.</summary>
-public sealed class XsltNames
+internal sealed class XsltNames
 {
     /// <summary>The XSLT namespace URI.</summary>
     public static readonly string NsXsl = XdmConstants.NsXsl;

@@ -9,7 +9,7 @@ namespace Xena.Xslt.Instr;
 /// capturing the compiled parts (expressions, templates, sequence
 /// constructors). Most instructions need nothing else.
 /// </summary>
-public sealed class CompiledInstruction : AbstractInstruction
+internal sealed class CompiledInstruction : AbstractInstruction
 {
     private readonly InstructionBody body;
 

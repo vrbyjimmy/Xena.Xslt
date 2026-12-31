@@ -9,7 +9,7 @@ namespace Xena.Xslt.Instr;
 /// Fixed text of a sequence constructor (literal text or xsl:text): produces a
 /// text node.
 /// </summary>
-public sealed class LiteralText : IInstruction
+internal sealed class LiteralText : IInstruction
 {
     private readonly AbstractXslNode? location;
     private readonly string text;

@@ -19,7 +19,7 @@ namespace Xena.Xslt.Instr;
 /// at that point as well, and an error is located at the xsl:variable element
 /// unless it has a location of its own.
 /// </summary>
-public sealed class LocalVariable : IBindingInstruction
+internal sealed class LocalVariable : IBindingInstruction
 {
     /// <summary>
     /// The value of one binding, evaluated on first use in the context of the
@@ -47,11 +47,11 @@ public sealed class LocalVariable : IBindingInstruction
                 {
                     // Optimisation: the same value everywhere in the transformation, evaluated once per run;
                     // an error is not kept
-                    InvariantValue kept = ctx.Engine .GetRunData(this.owner, () => new InvariantValue());
+                    InvariantValue kept = ctx.Engine.GetRunData(this.owner, () => new InvariantValue());
                     if (kept.value == null)
                     {
                         // A run with a trace listener reports every evaluation, independent of earlier runs
-                        if (this.owner.runIndependent && ctx.Engine .TraceListener == null)
+                        if (this.owner.runIndependent && ctx.Engine.TraceListener == null)
                             kept.value = this.owner.GetRunIndependentValue(ctx);
                         else
                             kept.value = this.owner.def.Evaluate(ctx);
@@ -96,9 +96,9 @@ public sealed class LocalVariable : IBindingInstruction
 
     private static XdmSequence? GetConstant(VariableDef def)
     {
-        if (def.Select == null || (def.Body != null && !def.Body .IsEmpty))
+        if (def.Select == null || (def.Body != null && !def.Body.IsEmpty))
             return null;
-        if (!(def.Select .Expression is IExpr.LiteralExpr literal))
+        if (!(def.Select.Expression is IExpr.LiteralExpr literal))
             return null;
         // A literal that matches the declared type is not converted (as="xs:string" select="'fatal'",
         // as SchXslt2 writes it), so its value is the literal itself as well; one that does not match
@@ -128,7 +128,7 @@ public sealed class LocalVariable : IBindingInstruction
         // the stylesheet (SchXslt2 builds the same severity map in every rule, often only once per
         // transformation); the run-wide settings are read from the pattern context, which is never
         // created anew
-        DynamicContext runCtx = ctx.Engine .PatternContext;
+        DynamicContext runCtx = ctx.Engine.PatternContext;
         RunIndependentValue? kept = this.runIndependentValue;
         if (kept != null && kept.IsValidFor(runCtx))
             return kept.Value;
@@ -169,7 +169,7 @@ public sealed class LocalVariable : IBindingInstruction
     /// Set whether the value of an invariant variable depends on nothing of the transformation, so
     /// that a value made of atomic values, maps and arrays is kept for all runs of the stylesheet
     /// (see RunIndependentValue). Only while compiling, together with
-    /// .setInvariant(boolean).
+    /// <c>SetInvariant</c>.
     /// </summary>
     public void SetRunIndependent(bool runIndependent)
     {

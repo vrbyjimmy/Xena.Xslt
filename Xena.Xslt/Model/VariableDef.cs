@@ -15,7 +15,7 @@ namespace Xena.Xslt.Model;
 /// A compiled xsl:variable, xsl:param or xsl:with-param (XSLT 3.0 section 9):
 /// name, value from select or content, required type.
 /// </summary>
-public sealed class VariableDef
+internal sealed class VariableDef
 {
     private readonly XslElement element;
     private readonly VariableKind kind;

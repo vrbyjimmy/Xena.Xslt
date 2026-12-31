@@ -3,12 +3,12 @@ namespace Xena.Xslt;
 
 /// <summary>
 /// Receives the messages of one transformation while it runs (see
-/// XsltTransformRequest.setMessageListener(IXsltMessageListener)).
+/// <c>XsltTransformRequest.SetMessageListener</c>).
 ///
 /// The methods are called synchronously, in the order the messages are
 /// produced, on the thread that runs the transformation: normally the
 /// large-stack worker thread of
-/// com.helger.phoxtrot.xpath.LargeStackRunner, not the thread
+/// LargeStackRunner, not the thread
 /// that called <code>transform</code>. A listener is used by one
 /// transformation at a time unless the implementation is thread-safe. A
 /// runtime exception thrown by a method ends the transformation and reaches
@@ -29,7 +29,7 @@ public interface IXsltMessageListener
     /// <code>warning-on-no-match="yes"</code> when no template rule matches an
     /// item, and <code>warning-on-multiple-match="yes"</code> when several rules
     /// of the same import precedence and priority match. Warnings are not part
-    /// of XsltTransformResult.messages(). Does nothing by default.
+    /// of <c>XsltTransformResult.Messages</c>. Does nothing by default.
     /// </summary>
       void OnWarning(XsltMessage warning)
     {}

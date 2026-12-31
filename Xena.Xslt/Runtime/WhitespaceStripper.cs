@@ -12,7 +12,7 @@ namespace Xena.Xslt.Runtime;
 /// tree model cannot remove nodes, a stripped copy is built (iteratively) when
 /// anything must be stripped.
 /// </summary>
-public sealed class WhitespaceStripper
+internal sealed class WhitespaceStripper
 {
     private static readonly WhitespaceStripper Instance = new WhitespaceStripper();
 
@@ -32,7 +32,7 @@ public sealed class WhitespaceStripper
         IXdmNode? space = element.GetAttribute(XdmConstants.NsXml, "space");
         if (space == null)
             return inherited;
-        string s = space.Value! .JavaTrim();
+        string s = space.Value!.JavaTrim();
         if ("preserve".Equals(s))
             return true;
         if ("default".Equals(s))
@@ -44,7 +44,7 @@ public sealed class WhitespaceStripper
     {
         XdmSchemaType? schemaType = element.SchemaType;
         if (schemaType == null)
-            return element.TypeAnnotation != null && !element.TypeAnnotation .IsSameName(XdmConstants.NsXs, "anyType");
+            return element.TypeAnnotation != null && !element.TypeAnnotation.IsSameName(XdmConstants.NsXs, "anyType");
         IXdmTypeDefinition? def = schemaType.Definition;
         if (def != null)
             return def.ContentType == XdmContentType.Simple;
@@ -64,7 +64,7 @@ public sealed class WhitespaceStripper
 
     /// <summary>
     /// Walk the tree (iteratively, carrying the inherited xml:space setting per
-    /// element) until the first text node that SpaceRules)
+    /// element) until the first text node that the space rules
     /// would remove.
     /// </summary>
     private static bool NeedsStripping(IXdmNode root, SpaceRules rules)
@@ -165,14 +165,14 @@ public sealed class WhitespaceStripper
             IXdmNode src = job.Source;
             bool preserve = src.IsElement ? IsPreserve(src, job.Preserve) : job.Preserve;
             for (int i = 0; i < src.AttributeCount; ++i)
-                job.Target .AddAttribute(CopyNode(src.GetAttributeAtIndex(i)));
+                job.Target.AddAttribute(CopyNode(src.GetAttributeAtIndex(i)));
             for (int i = 0; i < src.ChildCount; ++i)
             {
                 IXdmNode child = src.GetChildAtIndex(i);
                 if (child.IsText && IsStrippedImpl(child, preserve, rules))
                     continue;
                 IXdmNode copy = CopyNode(child);
-                job.Target .AppendChild(copy);
+                job.Target.AppendChild(copy);
                 if (child.IsElement)
                     stack.Push(new Job(child, copy, preserve));
             }

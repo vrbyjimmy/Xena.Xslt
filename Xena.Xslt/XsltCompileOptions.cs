@@ -57,7 +57,7 @@ public sealed class XsltCompileOptions
 
     /// <summary>
     /// The expressions of template bodies and of stylesheet functions that are not pure are not kept
-    /// for IXsltExecutable.explain() by default: a compiled stylesheet keeps nothing for an
+    /// for <c>IXsltExecutable.Explain</c> by default: a compiled stylesheet keeps nothing for an
     /// explanation.
     /// </summary>
     public const bool DefaultExplainBodies = false;
@@ -146,7 +146,7 @@ public sealed class XsltCompileOptions
     /// <summary>
     /// Add extension functions for the stylesheets compiled with these options
     /// only, unlike
-    /// com.helger.phoxtrot.xslt.compile.XsltExtensionRegistry.registerFunctions(Consumer),
+    /// <c>XsltExtensionRegistry.RegisterFunctions</c>,
     /// which adds them for every stylesheet of the JVM. The contributor is called,
     /// in the order of addition and after the globally registered contributors,
     /// for the function library of the stylesheet (so the functions are visible
@@ -187,7 +187,7 @@ public sealed class XsltCompileOptions
     /// <code>xs:import</code>, <code>xs:redefine</code>,
     /// <code>xs:override</code>) are read by the schema processor itself, from
     /// local files only if this is <code>true</code> and never from the network.
-    /// Host schemas (.hostSchemas()) are read regardless.
+    /// Host schemas (<c>HostSchemas</c>) are read regardless.
     /// </summary>
     public XsltCompileOptions SetReadLocalSchemaFiles(bool readLocalSchemaFiles)
     {
@@ -203,7 +203,7 @@ public sealed class XsltCompileOptions
     /// xsl:import-schema, the validation and type attributes, typed input and the
     /// schema type tests of a schema-aware processor. It needs the native
     /// validator (<code>phoxtrot-xsd</code>) on the class path (see
-    /// com.helger.phoxtrot.xdm.schema.XdmSchemaSupport.isAvailable());
+    /// <c>XdmSchemaSupport.IsAvailable</c>);
     /// compiling with the claim fails otherwise. Without it, the processor is a
     /// basic processor.
     /// </summary>
@@ -223,7 +223,7 @@ public sealed class XsltCompileOptions
     public XsltThreading Threading => this.threading;
 
     /// <summary>
-    /// Choose the thread the compilation runs on (see EThreading):
+    /// Choose the thread the compilation runs on (see XsltThreading):
     /// a new thread with a large stack per call (the default), a thread of a
     /// shared pool, or the calling thread, which then needs a stack deep enough
     /// for the nesting of the stylesheet.
@@ -270,8 +270,8 @@ public sealed class XsltCompileOptions
     /// without <code>href</code>, which writes to the principal result, and one
     /// excluded by <code>use-when</code> stay allowed. This applies to every
     /// module and package of the stylesheet, and a stylesheet compiled by
-    /// <code>fn:transform</code> from it inherits the setting. The JAXP factory
-    /// sets it to <code>false</code> under secure processing, as Saxon does.
+    /// <code>fn:transform</code> from it inherits the setting. Set it to
+    /// <code>false</code> for stylesheets that may not write files.
     /// </summary>
     public XsltCompileOptions SetSecondaryResultsAllowed(bool secondaryResultsAllowed)
     {
@@ -281,13 +281,13 @@ public sealed class XsltCompileOptions
 
     /// <summary>
     /// Check whether the compiled stylesheet keeps the expressions of its bodies for
-    /// IXsltExecutable.explain().
+    /// <c>IXsltExecutable.Explain</c>.
     /// </summary>
     public bool IsExplainBodies => this.explainBodies;
 
     /// <summary>
     /// Keep the expressions of template bodies and of stylesheet functions that are not pure for
-    /// IXsltExecutable.explain(), which then lists them per template and function. They are
+    /// <c>IXsltExecutable.Explain</c>, which then lists them per template and function. They are
     /// collected while the bodies are compiled and kept by the compiled stylesheet (one list per
     /// template and function); a run never reads them. Without this setting the explanation names the
     /// templates and functions only. The expressions of a pure function are explained either way.
@@ -303,7 +303,7 @@ public sealed class XsltCompileOptions
 
     /// <summary>
     /// Set the listener that receives the warnings of the compiler. The compiler reports warnings
-    /// only for checks that are switched on (see .setWarnOnNewerLanguage(boolean)). A nested
+    /// only for checks that are switched on (see <c>SetWarnOnNewerLanguage</c>). A nested
     /// <code>fn:transform</code> does not inherit it.
     /// </summary>
     public XsltCompileOptions SetCompileWarningListener(IXsltCompileWarningListener? listener)
@@ -321,7 +321,7 @@ public sealed class XsltCompileOptions
     /// element whose effective version is at least 2.0 and below 3.0 to the
     /// listener, with
     /// the location of the element (see
-    /// com.helger.phoxtrot.xpath.context.StaticContext.setXPath20WarningListener(com.helger.phoxtrot.xpath.IXPathLanguageWarningListener)
+    /// <c>StaticContext.SetXPath20WarningListener</c>
     /// for the constructs). Such a stylesheet is still processed as XSLT 3.0 (XSLT 3.0 section 3.9),
     /// but would fail on an XSLT 2.0 processor. The static expressions (<code>use-when</code>, static
     /// variables and parameters, shadow attributes) and XSLT 3.0 instructions are not checked. Nothing

@@ -11,7 +11,7 @@ namespace Xena.Xslt.Compile;
 /// balanced. An expression consisting of whitespace and comments only
 /// contributes nothing.
 /// </summary>
-public sealed class AvtParser
+internal sealed class AvtParser
 {
     /// <summary>Marker for the text of an expression part.</summary>
     public sealed record ExprPart(string Text)

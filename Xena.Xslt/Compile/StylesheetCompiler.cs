@@ -28,7 +28,7 @@ namespace Xena.Xslt.Compile;
 /// (StylesheetLoader), static validation, then the declarations in
 /// order of import precedence, then the checks across declarations.
 /// </summary>
-public sealed class StylesheetCompiler
+internal sealed class StylesheetCompiler
 {
     /// <summary>An xsl:namespace-alias.</summary>
     public sealed record NamespaceAlias(string ResultPrefix, string ResultUri, int Precedence)
@@ -61,7 +61,7 @@ public sealed class StylesheetCompiler
     /// same import precedence. Such a clash is only an error if no declaration
     /// with the same name and a higher import precedence exists (XSLT 3.0
     /// XTSE0630, XTSE0660, XTSE0770, XTSE0810), so the error is raised only by
-    /// .check(String) once all declarations are known.
+    /// <c>Check</c> once all declarations are known.
     /// </summary>
     private sealed class DuplicateTracker
     {
@@ -160,8 +160,8 @@ public sealed class StylesheetCompiler
     /// <summary>
     /// Create a compiler for one compilation. The streamability index is only
     /// created when the streamability analysis runs at the end, that is when
-    /// XsltCompileOptions.isEnforceStreamability() or
-    /// XsltCompileOptions.isStreamingClaim() is set.
+    /// <c>XsltCompileOptions.IsEnforceStreamability</c> or
+    /// <c>XsltCompileOptions.IsStreamingClaim</c> is set.
     /// </summary>
     private StylesheetCompiler(XsltCompileOptions options)
     {
@@ -194,7 +194,7 @@ public sealed class StylesheetCompiler
     /// Get the one map of this compilation with the given namespace declarations, for the elements
     /// that literal result elements build. Literal result elements with the same declarations in the
     /// same order (usually all namespaces of the stylesheet) then share one map, so that a walk over
-    /// the result recognises them by identity (IXdmNode.isSharingDeclaredNamespaces(IXdmNode))
+    /// the result recognises them by identity (<c>IXdmNode.IsSharingDeclaredNamespaces</c>)
     /// instead of comparing them per element.
     /// </summary>
     public OrderedDictionary<string, string> GetSharedLiteralNamespaces(OrderedDictionary<string, string> declarations)
@@ -265,11 +265,11 @@ public sealed class StylesheetCompiler
 
     /// <summary>
     /// Get the unnamed decimal format of the stylesheet. In a multi-package compilation this is the
-    /// one of the principal package; for expressions on a given element use .getDefaultDecimalFormat(XslElement).
+    /// one of the principal package; for expressions on a given element use <c>GetDefaultDecimalFormat</c>.
     /// </summary>
     public FormatDecimalFormat? DefaultDecimalFormat => this.defaultDecimalFormat;
 
-    /// <summary>Get the named decimal formats of the stylesheet. For expressions on a given element use .getDecimalFormats(XslElement), which also covers a multi-package compilation.</summary>
+    /// <summary>Get the named decimal formats of the stylesheet. For expressions on a given element use <c>GetDecimalFormats</c>, which also covers a multi-package compilation.</summary>
     public Dictionary<XdmQName, FormatDecimalFormat> DecimalFormats => this.decimalFormats;
 
     /// <summary>
@@ -295,7 +295,7 @@ public sealed class StylesheetCompiler
         Dictionary<string, NamespaceAlias>? map = this.aliases.Get(this.packages!.GetUnit(el));
         if (map != null)
             foreach (var alias in map.Values)
-                if (alias.ResultUri .Equals(uri))
+                if (alias.ResultUri.Equals(uri))
                     return true;
         return false;
     }
@@ -323,7 +323,7 @@ public sealed class StylesheetCompiler
     private static XslElement GetDeclaration(XslElement el)
     {
         XslElement ret = el;
-        while (ret.Parent != null && ret.Parent .Parent != null && !ret.Parent .IsXsl("override"))
+        while (ret.Parent != null && ret.Parent.Parent != null && !ret.Parent.IsXsl("override"))
             ret = ret.Parent;
         return ret;
     }
@@ -406,7 +406,7 @@ public sealed class StylesheetCompiler
                 if (comp == null || units.Get(comp.Name!)!.Count < 2)
                     continue;
                 PackageChecks.Exposure? exposure = this.packages!.GetExposure(PackageChecks.GetModuleRoot(el));
-                string? visibility = exposure != null && exposure.ByElement .ContainsKey(el) ? exposure.ByElement .Get(el)
+                string? visibility = exposure != null && exposure.ByElement.ContainsKey(el) ? exposure.ByElement.Get(el)
                                                                                                                                                                                                       : comp.Visibility;
                 if ("private".Equals(visibility))
                     this.localAttributeSets.Add(PackageModel.Qualify(el, comp.Name!));
@@ -475,7 +475,7 @@ public sealed class StylesheetCompiler
         if (this.packages!.IsMultiPackage)
             foreach (var unit in this.packages.Units)
             {
-                FunctionLibrary lib = this.stylesheet!.FunctionLibrary .CreateChild();
+                FunctionLibrary lib = this.stylesheet!.FunctionLibrary.CreateChild();
                 this.packages.RegisterScope(lib, unit);
                 foreach (var entry in this.functionsByKey.Values)
                 {
@@ -500,7 +500,7 @@ public sealed class StylesheetCompiler
             FunctionSignature? sig = this.functionSignatures.Get(entry.Value);
             lib.RegisterParsed(XslOriginal, sig!.ParamTypes, sig.ReturnType, entry.Value.Call, false);
             // A static call or function reference only, not fn:function-lookup
-            lib.HideFromLookup(XslOriginal, sig.ParamTypes .Count);
+            lib.HideFromLookup(XslOriginal, sig.ParamTypes.Count);
             this.packages.RegisterScope(lib, this.packages.GetUnit(entry.Key));
             this.declLibraries.Put(entry.Key, lib);
         }
@@ -508,14 +508,14 @@ public sealed class StylesheetCompiler
 
     /// <summary>
     /// Freeze the function libraries of the stylesheet at the end of the
-    /// compilation (see FunctionLibrary.freeze()): the stylesheet-wide
+    /// compilation (see <c>FunctionLibrary.Freeze</c>): the stylesheet-wide
     /// one, then the package scopes (its children), then the xsl:original scopes
     /// (children of either). Nothing registers into them at run time, and their
     /// static calls then resolve without reading the modification stamp.
     /// </summary>
     private void FreezeFunctionLibraries()
     {
-        this.stylesheet!.FunctionLibrary .Freeze();
+        this.stylesheet!.FunctionLibrary.Freeze();
         foreach (var lib in this.unitLibraries.Values)
             lib.Freeze();
         foreach (var lib in this.declLibraries.Values)
@@ -625,7 +625,7 @@ public sealed class StylesheetCompiler
         NamespaceAlias? prev = aliases.Get(key);
         bool conflict = prev != null &&
             prev.Precedence == alias.Precedence &&
-            !prev.ResultUri .Equals(alias.ResultUri);
+            !prev.ResultUri.Equals(alias.ResultUri);
         this.duplicateAliases.Add(new AliasKey(this.packages.GetUnit(el), key), el, conflict ? "Conflicting xsl:namespace-alias declarations for '" + styPrefix + "'" : null);
         if (prev == null || prev.Precedence <= alias.Precedence)
             aliases.Put(key, alias);
@@ -744,7 +744,7 @@ break;
                 if (c >= format.ZeroDigit && c <= format.ZeroDigit + 9)
                     throw XsltException.At(errEl, "XTSE1300", "A picture symbol of xsl:decimal-format collides with the digits");
             }
-            if (entry.Key .Equals(defaultKey))
+            if (entry.Key.Equals(defaultKey))
                 this.defaultDecimalFormat = format;
             else
                 this.decimalFormats.Put(entry.Key, format);
@@ -788,8 +788,8 @@ break;
         if (@params.Count == 1 &&
             this.stylesheet!.IsSchemaAware &&
             !XdmConstants.NsXs.Equals(name.NamespaceUri) &&
-            this.stylesheet.SchemaSet! .GetTypeDefinition(name) != null &&
-            !this.stylesheet.SchemaSet .GetTypeDefinition(name)!.IsComplex)
+            this.stylesheet.SchemaSet!.GetTypeDefinition(name) != null &&
+            !this.stylesheet.SchemaSet.GetTypeDefinition(name)!.IsComplex)
             throw XsltException.At(el, "XTSE0770", "The function " + name.EQName + "#1 clashes with the constructor function of a schema type");
         string key = name.EQName + "#" + @params.Count;
         FunctionEntry? prev = this.functionsByKey.Get(key);
@@ -817,7 +817,7 @@ break;
             // Registered as context dependent, so that a function item (f#1)
             // captures the transformation it was created in: it may be called after
             // that transformation ended (fn:transform returning a function item)
-            this.stylesheet!.FunctionLibrary .RegisterParsed(name, paramTypes, returnType, func.Call, true);
+            this.stylesheet!.FunctionLibrary.RegisterParsed(name, paramTypes, returnType, func.Call, true);
         }
     }
 
@@ -858,7 +858,7 @@ break;
                                                                                                 : Mode.Unnamed;
         Mode mode = this.stylesheet!.GetOrCreateMode(name);
         Dictionary<string, object[]> attrs = seen.ComputeIfAbsent(mode, k => new());
-        if (mode.Declaration == null || mode.Declaration .Precedence <= el.Precedence)
+        if (mode.Declaration == null || mode.Declaration.Precedence <= el.Precedence)
             mode.SetDeclaration(el);
         foreach (var attrText in new string[] { "on-no-match", "on-multiple-match", "warning-on-no-match", "warning-on-multiple-match", "visibility", "streamable", "typed", "use-accumulators" })
         {
@@ -1096,7 +1096,7 @@ break;
         while (stack.IsNotEmpty)
         {
             XslElement cur = stack.RemoveLast();
-            foreach (var valueText in cur.AllAttributes .Values)
+            foreach (var valueText in cur.AllAttributes.Values)
                 if (valueText.Contains("original"))
                     return true;
             foreach (var child in cur.Children)
@@ -1111,9 +1111,9 @@ break;
     {
         VariableDef? ret = null;
         foreach (var var in this.allGlobals)
-            if (var.Name .Equals(name) &&
+            if (var.Name.Equals(name) &&
                 this.packages!.GetUnit(var.Element) == unit &&
-                (ret == null || var.Element .Precedence >= ret.Element .Precedence))
+                (ret == null || var.Element.Precedence >= ret.Element.Precedence))
                 ret = var;
         return ret;
     }
@@ -1128,7 +1128,7 @@ break;
     private VariableDef? GetGlobalViewDown(PackageUnit unit, XdmQName name, int depth)
     {
         VariableDef? ret = GetOwnGlobal(unit, name);
-        if (ret != null || depth > packages!.Units .Count)
+        if (ret != null || depth > packages!.Units.Count)
             return ret;
         foreach (var use in unit.Uses())
         {
@@ -1145,7 +1145,7 @@ break;
     /// override when two packages override one used package differently, or the
     /// declaration of the package it uses when two used packages declare the same
     /// name. For every name declared more than once, each package's view is the
-    /// one found by int),
+    /// one found by the import precedence,
     /// replaced by a declaration in an xsl:override of the xsl:use-package
     /// chain above it (the outermost user wins). A view that differs from the
     /// winning global is stored in the stylesheet's package globals.
@@ -1174,12 +1174,12 @@ break;
                 // An override by a using package replaces the declaration
                 PackageUnit? cur = unit;
                 int guard = 0;
-                while (users.ContainsKey(cur!) && guard++ < this.packages.Units .Count)
+                while (users.ContainsKey(cur!) && guard++ < this.packages.Units.Count)
                 {
                     PackageUnit.Use? use = users.Get(cur!);
                     foreach (var @override in use!.Element.GetXslChildren("override"))
                         foreach (var var in this.allGlobals)
-                            if (var.Name .Equals(name) && var.Element .Parent == @override)
+                            if (var.Name.Equals(name) && var.Element.Parent == @override)
                                 view = var;
                     cur = userUnits.Get(use);
                 }
@@ -1266,7 +1266,7 @@ break;
             {
                 if (this.packages!.GetUnit(other.Element) != this.packages.GetUnit(el))
                     continue;
-                if (!other.Collation .Equals(collation))
+                if (!other.Collation.Equals(collation))
                     throw XsltException.At(el, "XTSE1220", "The declarations of key " + name.EQName + " use different collations");
                 if (other.IsComposite != composite)
                     throw XsltException.At(el, "XTSE1222", "The declarations of key " + name.EQName + " differ in composite");
@@ -1322,15 +1322,15 @@ break;
             if (doc.GetChildAtIndex(i).IsElement)
                 root = doc.GetChildAtIndex(i);
         if (root == null ||
-            !SerializationParams.NsOutput.Equals(root.Name! .NamespaceUri) ||
-            !"serialization-parameters".Equals(root.Name .LocalName))
+            !SerializationParams.NsOutput.Equals(root.Name!.NamespaceUri) ||
+            !"serialization-parameters".Equals(root.Name.LocalName))
             throw XsltException.At(el, "SEPM0017", "'" + uri + "' is not a serialization parameter document");
         for (int i = 0; i < root.ChildCount; ++i)
         {
             IXdmNode param = root.GetChildAtIndex(i);
-            if (!param.IsElement || !SerializationParams.NsOutput.Equals(param.Name! .NamespaceUri))
+            if (!param.IsElement || !SerializationParams.NsOutput.Equals(param.Name!.NamespaceUri))
                 continue;
-            if ("use-character-maps".Equals(param.Name .LocalName))
+            if ("use-character-maps".Equals(param.Name.LocalName))
             {
                 for (int j = 0; j < param.ChildCount; ++j)
                 {
@@ -1424,15 +1424,15 @@ break;
                                 name = new XdmQName(xpathDefault.JavaTrim(), name.LocalName);
                             rule = new SpaceRules.Rule(name.NamespaceUri, name.LocalName, false, false, strip, el.Precedence);
                         }
-            foreach (var other in this.stylesheet!.SpaceRules .Rules())
+            foreach (var other in this.stylesheet!.SpaceRules.Rules())
                 if (other.Strip != strip &&
                     other.Precedence == rule.Precedence &&
-                    other.NamespaceUri .Equals(rule.NamespaceUri) &&
-                    other.LocalName .Equals(rule.LocalName) &&
+                    other.NamespaceUri.Equals(rule.NamespaceUri) &&
+                    other.LocalName.Equals(rule.LocalName) &&
                     other.AnyNamespace == rule.AnyNamespace &&
                     other.AnyLocalName == rule.AnyLocalName)
                     throw XsltException.At(el, "XTSE0270", "Conflicting xsl:strip-space and xsl:preserve-space for '" + token + "'");
-            this.stylesheet.SpaceRules .AddRule(rule);
+            this.stylesheet.SpaceRules.AddRule(rule);
         }
     }
 
@@ -1500,7 +1500,7 @@ break;
         if (!this.globalContextItemModules.Add(el.Module))
             throw XsltException.At(el, "XTSE3087", "A stylesheet module may contain only one xsl:global-context-item");
         string? asNorm = @new.As == null ? null : SequenceTypeMatcher.GetAsString(@new.As);
-        if (prev != null && (!prev.Use .Equals(@new.Use) || !Equals(globalContextItemAs, asNorm)))
+        if (prev != null && (!prev.Use.Equals(@new.Use) || !Equals(globalContextItemAs, asNorm)))
             throw XsltException.At(el, "XTSE3087", "Conflicting xsl:global-context-item declarations");
         this.globalContextItemAs = asNorm;
         this.stylesheet.SetGlobalContextItem(@new);
@@ -1522,10 +1522,10 @@ break;
     {
         if (!el.IsInXslNamespace)
         {
-            if (el.Module .IsSimplified && el == el.Module .Root)
+            if (el.Module.IsSimplified && el == el.Module.Root)
                 CompileSimplifiedTemplate(el);
             else
-                if (el.Name .NamespaceUri .IsEmpty)
+                if (el.Name.NamespaceUri.IsEmpty)
                     throw XsltException.At(el, "XTSE0130", "A top-level element must have a non-null namespace URI");
             return;
         }
@@ -1583,7 +1583,7 @@ case "import" :
 break;
             case "expose" :
             {
-                if (!el.Parent! .IsXsl("package"))
+                if (!el.Parent!.IsXsl("package"))
                     throw XsltException.At(el, "XTSE0010", "xsl:expose is only allowed in xsl:package");
                 // The xsl:expose of a used package is applied by the package model
                 if (this.packages!.IsInPrincipal(el))
@@ -1718,9 +1718,9 @@ break;
                 continue;
             List<TemplateRule> rules = new();
             if (template.Priority != null)
-                rules.Add(new TemplateRule(template, pattern, template.Priority .Value, this.order++));
+                rules.Add(new TemplateRule(template, pattern, template.Priority.Value, this.order++));
             else
-                foreach (var alt in pattern.Pattern .Alternatives)
+                foreach (var alt in pattern.Pattern.Alternatives)
                     rules.Add(new TemplateRule(template, new CompiledPattern(alt, pattern.StaticContext), alt.DefaultPriority, this.order++));
             if (template.IsAllModes)
             {
@@ -1781,26 +1781,26 @@ break;
         {
             Template? template = this.stylesheet!.GetNamedTemplate(@ref.Name);
             if (template == null || this.packages!.IsHidden(@ref.Element, PackageComponent.GetSymbolicName("template", @ref.Name, 0)))
-                throw XsltException.At(@ref.Element, "XTSE0650", "No template named " + @ref.Name .EQName);
+                throw XsltException.At(@ref.Element, "XTSE0650", "No template named " + @ref.Name.EQName);
             foreach (var paramName in @ref.NonTunnelParams)
             {
                 bool found = false;
                 foreach (var param in template.Params)
-                    if (param.Name .Equals(paramName) && !param.IsTunnel)
+                    if (param.Name.Equals(paramName) && !param.IsTunnel)
                         found = true;
                 // Not an error for an xsl:call-template processed with XSLT 1.0
                 // behaviour (XSLT 3.0 section 10.1.2)
                 if (!found && !IsXslt10Behaviour(@ref.Element))
-                    throw XsltException.At(@ref.Element, "XTSE0680", "The template " + @ref.Name .EQName + " has no parameter $" + paramName.EQName);
+                    throw XsltException.At(@ref.Element, "XTSE0680", "The template " + @ref.Name.EQName + " has no parameter $" + paramName.EQName);
             }
             foreach (var param in template.Params)
-                if (param.IsRequired && !param.IsTunnel && !@ref.NonTunnelParams .Contains(param.Name))
-                    throw XsltException.At(@ref.Element, "XTSE0690", "The required parameter $" + param.Name .EQName + " is not supplied");
+                if (param.IsRequired && !param.IsTunnel && !@ref.NonTunnelParams.Contains(param.Name))
+                    throw XsltException.At(@ref.Element, "XTSE0690", "The required parameter $" + param.Name.EQName + " is not supplied");
         }
         foreach (var @ref in this.attributeSetRefs)
             if (this.stylesheet!.GetAttributeSet(@ref.Name) == null ||
                 this.packages!.IsHidden(@ref.Element, PackageComponent.GetSymbolicName("attribute-set", @ref.Name, 0)))
-                throw XsltException.At(@ref.Element, "XTSE0710", "No attribute set named " + @ref.Name .EQName);
+                throw XsltException.At(@ref.Element, "XTSE0710", "No attribute set named " + @ref.Name.EQName);
         // A streamable attribute set may only use streamable attribute sets
         // (XTSE0730)
         foreach (var @ref in this.attributeSetRefs)
@@ -1808,7 +1808,7 @@ break;
                 foreach (var decl in this.stylesheet!.GetAttributeSet(@ref.Name)!.Decls())
                     if (!XsltNames.IsXsltTrue(decl.Element.GetAttr("streamable")))
                         throw XsltException.At(@ref.Element, "XTSE0730", "The streamable attribute set uses the attribute set " +
-                            @ref.Name .EQName +
+                            @ref.Name.EQName +
                                                                                                 ", which is not declared streamable");
         // Circular attribute sets (XTSE0720)
         foreach (var set in this.stylesheet!.AttributeSets().Values)
@@ -1866,7 +1866,7 @@ break;
     /// verdicts are kept only with the streaming claim).</li>
     /// <li>Record whether any module has an xsl:result-document, and the host
     /// scope of the principal stylesheet element for
-    /// com.helger.phoxtrot.xslt.IXsltExecutable.createStaticContext.</li>
+    /// IXsltExecutable.createStaticContext.</li>
     /// </ol>
     /// </summary>
     private CompiledStylesheet CompileImpl(IXdmNode source)
@@ -1892,8 +1892,8 @@ break;
             if (module.Root != null)
             {
                 ElementValidator.ValidateTree(module.Root, this.options.IsSchemaAware);
-                string? s = module.Root .GetAttr("input-type-annotations");
-                if (s != null && module.Root .IsInXslNamespace && !"unspecified".Equals(s.JavaTrim()))
+                string? s = module.Root.GetAttr("input-type-annotations");
+                if (s != null && module.Root.IsInXslNamespace && !"unspecified".Equals(s.JavaTrim()))
                 {
                     if (inputTypeAnnotations != null && !inputTypeAnnotations.Equals(s.JavaTrim()))
                         throw XsltException.At(module.Root, "XTSE0265", "Conflicting input-type-annotations values");
@@ -1904,7 +1904,7 @@ break;
         this.packages.Analyse();
 
         // The XSLT and stylesheet functions go into a child of the shared default library
-        FunctionLibrary lib = FunctionLibrary.Default .CreateChild();
+        FunctionLibrary lib = FunctionLibrary.Default.CreateChild();
         this.registry.ContributeFunctions(lib);
         // The extension functions of this compilation only, after the global ones
         foreach (var contributor in this.options.FunctionContributors())
@@ -1913,7 +1913,7 @@ break;
         this.stylesheet = new CompiledStylesheet(lib, principal);
         this.stylesheet.SetPackages(this.packages);
         this.stylesheet.Modules().AddAll(loader.AllModules);
-        foreach (var entry in loader.StaticValues .EntrySet())
+        foreach (var entry in loader.StaticValues.EntrySet())
             this.stylesheet.StaticValues().Put(entry.Key, entry.Value);
         if (!principal.IsSimplified)
             this.stylesheet.SetDefaultModeName(GetDefaultMode(principal.Root!));
@@ -1973,7 +1973,7 @@ break;
                     PrepareMode(el, modeAttrs);
         this.duplicateFunctions.Check("XTSE0770");
         foreach (var entry in modeAttrs.EntrySet())
-            foreach (var attr in entry.Value .EntrySet())
+            foreach (var attr in entry.Value.EntrySet())
                 if (attr.Value[2] != null)
                     throw XsltException.At((XslElement)attr.Value[2], "XTSE0545", "Conflicting xsl:mode/@" + attr.Key + " declarations for mode " + entry.Key);
 
@@ -1994,13 +1994,13 @@ break;
         if (this.packages.IsMultiPackage)
             ComputePackageGlobals();
         foreach (var unit in this.packages.Units)
-            if (unit.Root != null && unit.Root .IsXsl("package"))
+            if (unit.Root != null && unit.Root.IsXsl("package"))
                 CheckPackage(unit.Root, unit.Modules());
-        if (principal.Root! .IsXsl("package"))
+        if (principal.Root!.IsXsl("package"))
         {
             this.stylesheet.SetPackage(true);
             List<XslElement> roots = new();
-            foreach (var module in this.packages.Principal .Modules())
+            foreach (var module in this.packages.Principal.Modules())
                 if (module.Root != null && !module.IsSimplified)
                     roots.Add(module.Root);
             PackageChecks.CheckOwnAbstract(roots);
@@ -2008,7 +2008,7 @@ break;
             // A mode used only implicitly that xsl:expose makes private
             PackageChecks.Exposure? exposure = this.packages.GetExposure(principal.Root);
             if (exposure != null)
-                foreach (var entry in exposure.ImplicitModes .EntrySet())
+                foreach (var entry in exposure.ImplicitModes.EntrySet())
                     if ("private".Equals(entry.Value))
                         this.stylesheet.PrivateModes().Add(entry.Key);
         }

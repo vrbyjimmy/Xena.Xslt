@@ -9,11 +9,11 @@ namespace Xena.Xslt.Compile;
 /// <summary>
 /// A resolver that reads <code>file:</code> URIs and nothing else. Used for
 /// stylesheet modules when the compile options give no resolver. Stylesheet
-/// modules (.resolveStylesheetModule(ResourceUri)) are parsed with node
-/// locations, documents (.resolveDocument(ResourceUri),
+/// modules (<c>ResolveStylesheetModule</c>) are parsed with node
+/// locations, documents (<c>ResolveDocument</c>,
 /// Predicate)) without.
 /// </summary>
-public sealed class FileResourceResolver : IResourceResolver
+internal sealed class FileResourceResolver : IResourceResolver
 {
     /// <summary>The shared instance, without external entities.</summary>
     public static readonly FileResourceResolver Instance = new FileResourceResolver(false);

@@ -9,7 +9,7 @@ namespace Xena.Xslt.Model;
 /// longer lists; stylesheet function arguments are converted by the XPath
 /// function call instead).
 /// </summary>
-public enum VariableKind
+internal enum VariableKind
 {
     /// <summary>A global xsl:variable</summary>
     GlobalVariable,

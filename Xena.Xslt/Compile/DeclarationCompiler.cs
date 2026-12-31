@@ -8,4 +8,4 @@ namespace Xena.Xslt.Compile;
 /// stores what it compiles in the stylesheet, typically via
 /// Object).
 /// </summary>
-public delegate void DeclarationCompiler(CompileContext ctx, XslElement element);
+internal delegate void DeclarationCompiler(CompileContext ctx, XslElement element);

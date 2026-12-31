@@ -12,7 +12,7 @@ namespace Xena.Xslt.Instr;
 /// dropped, adjacent text nodes merged, every other item atomized, and the
 /// string values joined with the separator.
 /// </summary>
-public sealed class SimpleContent
+internal sealed class SimpleContent
 {
     private static readonly SimpleContent Instance = new SimpleContent();
 

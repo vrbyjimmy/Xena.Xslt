@@ -26,7 +26,7 @@ namespace Xena.Xslt.Compile;
 /// change of the core: create the class with the agreed name (or add a name to the list) and
 /// register from it.
 /// </summary>
-public sealed class XsltExtensionRegistry
+internal sealed class XsltExtensionRegistry
 {
     /// <summary>
     /// The classes of the instruction families, each implementing IXsltExtension. Missing
@@ -166,9 +166,9 @@ public sealed class XsltExtensionRegistry
     /// <summary>
     /// Register functions: the contributor is called for the function library of every stylesheet
     /// before any expression of it is compiled. A contributor registered after the registry was built
-    /// (every one registered through .getInstance()) is also called for the library of the
+    /// (every one registered through <c>GetInstance</c>) is also called for the library of the
     /// static expressions of every compilation (<code>use-when</code>, static variables and
-    /// parameters, shadow attributes; see .contributeUserFunctions(FunctionLibrary)), so
+    /// parameters, shadow attributes; see <c>ContributeUserFunctions</c>), so
     /// <code>function-available</code> gives the same answer there as at run time.
     /// </summary>
     public XsltExtensionRegistry RegisterFunctions(Action<FunctionLibrary> contributor)
@@ -267,9 +267,9 @@ public sealed class XsltExtensionRegistry
             contributor(library);
     }
 
-    /// <summary>Get the output customizers registered with .registerOutputCustomizer(OutputCustomizer).</summary>
+    /// <summary>Get the output customizers registered with <c>RegisterOutputCustomizer</c>.</summary>
     public List<OutputCustomizer> AllOutputCustomizers => this.rWLock.ReadLockedGet(() => this.outputCustomizers.Clone);
 
-    /// <summary>Get the compile finishers registered with .registerCompileFinisher(CompileFinisher).</summary>
+    /// <summary>Get the compile finishers registered with <c>RegisterCompileFinisher</c>.</summary>
     public List<CompileFinisher> AllCompileFinishers => this.rWLock.ReadLockedGet(() => this.finishers.Clone);
 }

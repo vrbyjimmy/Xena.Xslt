@@ -19,7 +19,7 @@ namespace Xena.Xslt.Schema;
 /// <code>null</code> for a basic processor, so a stylesheet that does not claim
 /// schema-awareness runs exactly as before.
 /// </summary>
-public sealed class ValidationRequest
+internal sealed class ValidationRequest
 {
     /// <summary>The effective validation mode.</summary>
     public enum Mode
@@ -117,13 +117,13 @@ public sealed class ValidationRequest
     /// <code>type</code>, a <code>validation</code> value of strict, lax or
     /// preserve selects that mode and any other value strip (the two
     /// attributes together and invalid values are rejected by
-    /// com.helger.phoxtrot.xslt.compile.ElementValidator). Without either, the
+    /// ElementValidator). Without either, the
     /// inherited <code>[xsl:]default-validation</code> applies: preserve if it
     /// says so, else strip; it does not apply to xsl:source-document.
     /// </summary>
     public static ValidationRequest? Compile(CompileContext ctx, XslElement el, Kind kind)
     {
-        IXdmSchemaSet? schemaSet = ctx.Stylesheet .SchemaSet;
+        IXdmSchemaSet? schemaSet = ctx.Stylesheet.SchemaSet;
         if (schemaSet == null)
             return null;
         string? validation = el.IsInXslNamespace ? el.GetAttr("validation") : el.GetAttribute(XsltNames.NsXsl, "validation");
@@ -309,7 +309,7 @@ public sealed class ValidationRequest
                 ret = child;
             }
             else
-                if (child.IsText && !child.Value! .IsEmpty)
+                if (child.IsText && !child.Value!.IsEmpty)
                     return null;
         return ret;
     }
@@ -346,14 +346,14 @@ public sealed class ValidationRequest
     private static void ValidateAttributeValue(IXdmNode attr, IXdmTypeDefinition type)
     {
         List<XdmTypedToken> tokens = type.Validate(attr.Value!, GetNamespaceResolver(attr.Parent));
-        IXdmTypeDefinition valueType = tokens.Count == 1 && type.MemberTypes .IsNotEmpty ? tokens.Get(0).Type
+        IXdmTypeDefinition valueType = tokens.Count == 1 && type.MemberTypes.IsNotEmpty ? tokens.Get(0).Type
                                                                                                                                                                                                                 : type;
         attr.TypeAnnotation = null;
         attr.SchemaType = XdmSchemaType.Of(type, valueType);
         // The is-id and is-idrefs properties follow the type
         XdmIdKind iDKind = XdmIdKind.None;
         foreach (var token in tokens)
-            switch (token.BuiltinType .LocalName)
+            switch (token.BuiltinType.LocalName)
             {
                 case "ID":
                     if (tokens.Count == 1)
@@ -372,7 +372,7 @@ public sealed class ValidationRequest
 
     private static string Describe(IXdmNode node)
     {
-        return node.Name != null ? node.Name .EQName : node.Kind .ToString();
+        return node.Name != null ? node.Name.EQName : node.Kind.ToString();
     }
 
     /// <summary>

@@ -15,7 +15,7 @@ namespace Xena.Xslt.Ext.Map;
 /// The map construction instructions xsl:map and xsl:map-entry (XSLT 3.0
 /// section 21.3).
 /// </summary>
-public sealed class MapExtension : IXsltExtension
+internal sealed class MapExtension : IXsltExtension
 {
     /// <summary>Create the extension. Instantiated by reflection when the XsltExtensionRegistry is built.</summary>
     public MapExtension()

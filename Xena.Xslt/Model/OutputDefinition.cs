@@ -15,7 +15,7 @@ namespace Xena.Xslt.Model;
 /// precedence with different values are XTSE1560. cdata-section-elements,
 /// suppress-indentation and use-character-maps accumulate.
 /// </summary>
-public sealed class OutputDefinition
+internal sealed class OutputDefinition
 {
     /// <summary>All serialization attributes of xsl:output (unmodifiable, shared by all threads).</summary>
     public static readonly List<string> Attributes = ["method",
@@ -109,7 +109,7 @@ public sealed class OutputDefinition
     /// (XTSE1560), unless a declaration of higher precedence specifies the
     /// attribute (XSLT 3.0 section 26). The conflict is therefore only noted and
     /// dropped when a higher precedence value is merged;
-    /// .checkConflicts() raises it once all declarations are merged.
+    /// <c>CheckConflicts</c> raises it once all declarations are merged.
     /// </summary>
     public void Merge(XslElement el, int precedence, Dictionary<string, string> attrs)
     {
@@ -195,7 +195,7 @@ public sealed class OutputDefinition
 
     /// <summary>
     /// Parse one name of a name list given through the API: an EQName
-    /// <code>Q{uri}local</code>, the JAXP form <code>{uri}local</code>, or a
+    /// <code>Q{uri}local</code>, the Clark form <code>{uri}local</code>, or a
     /// local name in no namespace.
     /// </summary>
     private static XdmQName ParseExpandedName(string token)
@@ -223,7 +223,7 @@ public sealed class OutputDefinition
     /// doctype-public and doctype-system). cdata-section-elements and
     /// suppress-indentation replace the declared lists with the
     /// whitespace-separated names given, each an EQName
-    /// (<code>Q{uri}local</code>), a JAXP name (<code>{uri}local</code>) or a
+    /// (<code>Q{uri}local</code>), a Clark name (<code>{uri}local</code>) or a
     /// local name in no namespace (there are no namespace declarations to
     /// resolve a prefix against). A method of the form <code>{uri}local</code>
     /// becomes the EQName <code>Q{uri}local</code>.

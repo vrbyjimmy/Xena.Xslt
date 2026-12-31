@@ -7,7 +7,7 @@ namespace Xena.Xslt.Tree;
 /// instructions of the stylesheet are not represented, adjacent text is merged.
 /// Every node is an XslElement or an XslText.
 /// </summary>
-public abstract class AbstractXslNode
+internal abstract class AbstractXslNode
 {
     private readonly XslModule module;
     private XslElement? parent;

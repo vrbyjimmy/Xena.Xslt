@@ -10,7 +10,7 @@ namespace Xena.Xslt.Tree;
 /// attributes are expanded, elements excluded by use-when are gone. The
 /// namespaces and the source location come from the parsed source element.
 /// </summary>
-public sealed class XslElement : AbstractXslNode
+internal sealed class XslElement : AbstractXslNode
 {
     /// <summary>XSLT 3.0 as a version number.</summary>
     public static readonly BigDecimal Version30 = BigDecimal.Parse("3.0");
@@ -53,7 +53,7 @@ public sealed class XslElement : AbstractXslNode
     /// <summary>Check whether this is the XSLT element with the given local name.</summary>
     public bool IsXsl(string localName)
     {
-        return IsInXslNamespace && this.name!.LocalName .Equals(localName);
+        return IsInXslNamespace && this.name!.LocalName.Equals(localName);
     }
 
     public override int Line => this.source.Line;
@@ -231,10 +231,10 @@ public sealed class XslElement : AbstractXslNode
     /// the behaviour is applied or XTDE0160 raised depends on the backwards
     /// compatibility claim of the compilation.
     /// </summary>
-    public bool IsXslt10Version => EffectiveVersion .CompareTo(Version20) < 0;
+    public bool IsXslt10Version => EffectiveVersion.CompareTo(Version20) < 0;
 
     /// <summary>Check whether forwards-compatible processing is enabled for this element.</summary>
-    public bool IsForwardsCompatible => EffectiveVersion .CompareTo(Version30) > 0;
+    public bool IsForwardsCompatible => EffectiveVersion.CompareTo(Version30) > 0;
 
     /// <summary>Resolve a lexical QName or EQName written in an attribute of this element.</summary>
     public XdmQName? ResolveQName(string lexical, bool useDefaultNamespace)
@@ -296,7 +296,7 @@ public sealed class XslElement : AbstractXslNode
         get
         {
             XslElement ret = this;
-            while (ret.Parent != null && ret.Parent .Parent != null)
+            while (ret.Parent != null && ret.Parent.Parent != null)
                 ret = ret.Parent;
             return ret;
         }

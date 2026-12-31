@@ -16,13 +16,13 @@ namespace Xena.Xslt;
 public sealed class XsltTransformRequest
 {
     /// <summary>
-    /// The value of .setMaxSteps(long) for "no step limit": the
+    /// The value of <c>SetMaxSteps</c> for "no step limit": the
     /// transformation may execute any number of instructions. The nesting depth
-    /// limit (.setMaxDepth(int)) and the interrupt hook still apply.
+    /// limit (<c>SetMaxDepth</c>) and the interrupt hook still apply.
     /// </summary>
     public static readonly long UnlimitedSteps = long.MaxValue;
     /// <summary>
-    /// The value of .setMaxDepth(int) for "no depth limit": templates and
+    /// The value of <c>SetMaxDepth</c> for "no depth limit": templates and
     /// functions may nest as deep as the stack of the thread allows; a stack
     /// overflow still ends the transformation with XPDY0130.
     /// </summary>
@@ -104,7 +104,7 @@ public sealed class XsltTransformRequest
     /// <summary>Get the initial function.</summary>
     public XdmQName? InitialFunction => this.initialFunction;
 
-    /// <summary>Set the initial function (XSLT 3.0 section 2.3.5), see .getInitialFunction().</summary>
+    /// <summary>Set the initial function (XSLT 3.0 section 2.3.5), see <c>GetInitialFunction</c>.</summary>
     public XsltTransformRequest SetInitialFunction(XdmQName? name)
     {
         this.initialFunction = name;
@@ -136,7 +136,7 @@ public sealed class XsltTransformRequest
     /// invocation API supply them). The keys are the attribute names of
     /// xsl:output (e.g. <code>indent</code>, <code>method</code>,
     /// <code>encoding</code>), the values their lexical form; see
-    /// com.helger.phoxtrot.xslt.model.OutputDefinition.getWithOverrides(java.util.Map)
+    /// <c>OutputDefinition.GetWithOverrides</c>
     /// for the accepted names and the form of name lists. They apply only where
     /// the principal result is serialized; secondary results and the raw
     /// result are not affected.
@@ -171,7 +171,7 @@ public sealed class XsltTransformRequest
 
     /// <summary>
     /// Set the entity resolver of <code>fn:parse-xml</code> (see
-    /// com.helger.phoxtrot.xpath.context.DynamicContext.setParseXmlEntityResolver(System.Xml.XmlResolver)):
+    /// <c>DynamicContext.SetParseXmlEntityResolver</c>):
     /// the external DTD subset and external entities of a parsed string are read
     /// only through it. A nested <code>fn:transform</code> inherits it.
     /// </summary>
@@ -216,8 +216,8 @@ public sealed class XsltTransformRequest
     /// is called synchronously in the order the messages are produced, on the
     /// thread that runs the transformation (normally the large-stack worker
     /// thread, see IXsltMessageListener). The messages are still
-    /// collected in XsltTransformResult.messages() and, when the
-    /// transformation fails, in XsltException.getCollectedMessages().
+    /// collected in <c>XsltTransformResult.Messages</c> and, when the
+    /// transformation fails, in <c>XsltException.GetCollectedMessages</c>.
     /// A transformation started by <code>fn:transform</code> reports its
     /// messages to the listener of its caller, unless the
     /// <code>enable-messages</code> option is false. Without a listener nothing
@@ -262,13 +262,13 @@ public sealed class XsltTransformRequest
     /// <ul>
     /// <li>0 (the initial value) or a negative value: the default of
     /// Engine.DEFAULT_MAX_STEPS (20,000,000) instructions.</li>
-    /// <li>.UNLIMITED_STEPS (Long.MAX_VALUE): no step limit. The
+    /// <li><c>UnlimitedSteps</c> (long.MaxValue): no step limit. The
     /// nesting depth limit and the interrupt hook still apply, so a run that
-    /// never ends can only be stopped by .setInterrupt(BooleanSupplier).</li>
+    /// never ends can only be stopped by <c>SetInterrupt</c>.</li>
     /// <li>Any other positive value: that number of instructions.</li>
     /// </ul>
     /// The limit is ignored when a shared budget is set
-    /// (.setSharedBudget(ExecutionBudget)), as for a transformation run by
+    /// (<c>SetSharedBudget</c>), as for a transformation run by
     /// <code>fn:transform</code>, which spends from the budget of its caller;
     /// <code>xsl:evaluate</code> also counts against the budget of the
     /// transformation it runs in.
@@ -287,15 +287,16 @@ public sealed class XsltTransformRequest
     /// that exceeds it fails the transformation with XPDY0130.
     /// <ul>
     /// <li>0 (the initial value) or a negative value: the default of
-    /// Engine.DEFAULT_MAX_DEPTH (10,000) levels.</li>
-    /// <li>.UNLIMITED_DEPTH (Integer.MAX_VALUE): no depth limit,
-    /// only the stack of the thread (see .setThreading(EThreading)); a
-    /// stack overflow is XPDY0130 as well.</li>
+    /// 10,000 levels.</li>
+    /// <li><c>UnlimitedDepth</c> (int.MaxValue): no depth limit,
+    /// only the stack of the thread (see <c>SetThreading</c>): when it
+    /// is nearly used up the invocation fails with XPDY0130 as well, before
+    /// the stack overflows (which .NET can not catch).</li>
     /// <li>Any other positive value: that number of levels, also above the
     /// default.</li>
     /// </ul>
     /// The limit is ignored when a shared budget is set
-    /// (.setSharedBudget(ExecutionBudget)).
+    /// (<c>SetSharedBudget</c>).
     /// </summary>
     public XsltTransformRequest SetMaxDepth(int maxDepth)
     {
@@ -304,10 +305,10 @@ public sealed class XsltTransformRequest
     }
 
     /// <summary>Get the shared execution budget.</summary>
-    public ExecutionBudget? SharedBudget => this.sharedBudget;
+    internal ExecutionBudget? SharedBudget => this.sharedBudget;
 
     /// <summary>Set the execution budget to spend from.</summary>
-    public XsltTransformRequest SetSharedBudget(ExecutionBudget? budget)
+    internal XsltTransformRequest SetSharedBudget(ExecutionBudget? budget)
     {
         this.sharedBudget = budget;
         return this;
@@ -345,7 +346,7 @@ public sealed class XsltTransformRequest
     /// (XTDE3350 for a focus saved in a function item, section 10.3.6; global
     /// variables without context item when the initial mode is streamable). To
     /// have the source read as a stream, use
-    /// .setStreamedSourceUri(String).
+    /// <c>SetStreamedSourceUri</c>.
     /// </summary>
     public XsltTransformRequest SetSourceStreamed(bool sourceStreamed)
     {
@@ -360,19 +361,19 @@ public sealed class XsltTransformRequest
     /// Supply the principal source as a document to be read as a stream: it is
     /// the initial match selection of the initial mode. The document is opened
     /// with the resolver of this request
-    /// (java.util.function.Predicate)).
+    /// (Predicate)).
     ///
     /// When the stylesheet claims streaming, the initial mode is declared
     /// streamable and proven guaranteed streamable, and the template rule for the
     /// document node has the shape the dispatcher runs, the document is read one
     /// record at a time and the global context item is only what
-    /// .setGlobalContextItem(IXdmItem) supplies (XSLT 3.0 section 2.3:
+    /// <c>SetGlobalContextItem</c> supplies (XSLT 3.0 section 2.3:
     /// the two are independent; a streamed document cannot be the context of
     /// global variables). Otherwise the document is read in full
-    /// (com.helger.phoxtrot.xpath.context.IResourceResolver.resolveDocument(com.helger.phoxtrot.xpath.context.ResourceUri));
+    /// (<c>IResourceResolver.ResolveDocument</c>);
     /// when the initial mode is not streamable it is then also the global context
     /// item if none is supplied, as for a document passed to
-    /// .setGlobalContextItem(IXdmItem).
+    /// <c>SetGlobalContextItem</c>.
     /// </summary>
     public XsltTransformRequest SetStreamedSourceUri(string? absoluteUri)
     {
@@ -385,12 +386,12 @@ public sealed class XsltTransformRequest
 
     /// <summary>
     /// Choose the thread the transformation runs on (see
-    /// EThreading): a new thread with a large stack per call (the
+    /// XsltThreading): a new thread with a large stack per call (the
     /// default), a thread of a shared pool, which saves the thread start of
     /// many small transformations, or the calling thread, which saves the
     /// thread change as well but must have a stack deep enough for the template
     /// and function nesting the input causes (otherwise XPDY0130 earlier than
-    /// .setMaxDepth(int) says).
+    /// <c>SetMaxDepth</c> says).
     /// </summary>
     public XsltTransformRequest SetThreading(XsltThreading threading)
     {

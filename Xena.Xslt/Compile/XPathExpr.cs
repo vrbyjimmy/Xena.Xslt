@@ -19,7 +19,7 @@ namespace Xena.Xslt.Compile;
 /// scope, ...). Immutable: its only lazily set field holds a value that never
 /// changes.
 /// </summary>
-public sealed class XPathExpr
+internal sealed class XPathExpr
 {
     private readonly string source;
     private readonly IExpr expr;
@@ -65,7 +65,7 @@ public sealed class XPathExpr
         XsltTraceExpression? ret = this.traceExpression;
         if (ret == null)
         {
-            ret = new XsltTraceExpression(this.element.Name, this.attributeName, this.source, this.element.Module .Uri, this.element.Line, this.element.Column);
+            ret = new XsltTraceExpression(this.element.Name, this.attributeName, this.source, this.element.Module.Uri, this.element.Line, this.element.Column);
             this.traceExpression = ret;
         }
         return ret;
@@ -78,7 +78,7 @@ public sealed class XPathExpr
     }
 
     /// <summary>
-    /// Evaluate the expression like .evaluate(XsltContext), enclosed in the expression enter
+    /// Evaluate the expression like <c>Evaluate</c>, enclosed in the expression enter
     /// and leave calls of the trace listener; the leave call also happens when the evaluation ends
     /// with an error.
     /// </summary>
@@ -106,14 +106,14 @@ public sealed class XPathExpr
     /// </summary>
     public XdmSequence Evaluate(XsltContext ctx)
     {
-        IXsltTraceListener? trace = ctx.Engine .ExpressionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine.ExpressionTraceListener;
         if (trace != null)
             return EvaluateTraced(ctx, trace);
         return XPathEvaluator.Evaluate(this.compiled, ctx.GetDynamicContextFor(this.staticContext));
     }
 
     /// <summary>
-    /// Evaluate the expression like .evaluateBoolean(XsltContext), enclosed in the expression
+    /// Evaluate the expression like <c>EvaluateBoolean</c>, enclosed in the expression
     /// enter and leave calls of the trace listener; the leave call also happens when the evaluation
     /// ends with an error.
     /// </summary>
@@ -139,7 +139,7 @@ public sealed class XPathExpr
     /// </summary>
     public bool EvaluateBoolean(XsltContext ctx)
     {
-        IXsltTraceListener? trace = ctx.Engine .ExpressionTraceListener;
+        IXsltTraceListener? trace = ctx.Engine.ExpressionTraceListener;
         if (trace != null)
             return EvaluateBooleanTraced(ctx, trace);
         return XPathEvaluator.EvaluateEffectiveBooleanValue(this.compiled, ctx.GetDynamicContextFor(this.staticContext));

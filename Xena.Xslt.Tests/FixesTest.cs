@@ -37,4 +37,52 @@ public sealed class FixesTest
             + "<xsl:variable name='r' select=\"transform(map{'stylesheet-text': string($text), 'initial-template': QName('', 'main')})\"/>"
             + "<xsl:value-of select=\"$r?output\"/>"));
     }
+    /// <summary>A recursion too deep for the stack of the calling thread fails with XPDY0130 (it ended the process).</summary>
+    [TestMethod]
+    public void DeepRecursionOnASmallStackIsAnError()
+    {
+        var exe = XsltCompiler.Compile("""
+            <xsl:stylesheet version="3.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+              <xsl:template name="xsl:initial-template"><xsl:call-template name="down"><xsl:with-param name="n" select="1"/></xsl:call-template></xsl:template>
+              <xsl:template name="down"><xsl:param name="n"/><xsl:if test="$n lt 1000000"><x><xsl:call-template name="down"><xsl:with-param name="n" select="$n + 1"/></xsl:call-template></x></xsl:if></xsl:template>
+            </xsl:stylesheet>
+            """, new XsltCompileOptions());
+        XsltException? error = null;
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    exe.Transform(new XsltTransformRequest()
+                        .SetInitialTemplate(new XdmQName("http://www.w3.org/1999/XSL/Transform", "initial-template"))
+                        .SetThreading(XsltThreading.CallingThread)
+                        .SetMaxDepth(XsltTransformRequest.UnlimitedDepth));
+                }
+                catch (XsltException ex)
+                {
+                    error = ex;
+                }
+            },
+            1024 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.IsNotNull(error);
+        Assert.AreEqual("XPDY0130", error.Code);
+    }
+
+    /// <summary>fn:transform calls nest at most <c>MaxNesting</c> levels (each nested run started a thread of its own, and counted from 0).</summary>
+    [TestMethod]
+    public void NestedTransformsAreLimited()
+    {
+        var self = "<xsl:stylesheet version='3.0' xmlns:xsl='http://www.w3.org/1999/XSL/Transform'>"
+            + "<xsl:param name='self'/>"
+            + "<xsl:template name='main'><xsl:sequence select=\"transform(map{'stylesheet-text': $self, 'initial-template': QName('', 'main'), "
+            + "'stylesheet-params': map{QName('', 'self'): $self}})?output\"/></xsl:template></xsl:stylesheet>";
+        var exe = XsltCompiler.Compile(self, new XsltCompileOptions());
+        var request = new XsltTransformRequest().SetInitialTemplate(new XdmQName("", "main"));
+        request.Params()[new XdmQName("self")] = XdmSequence.Of(XdmAtomic.String(self));
+        var error = Assert.ThrowsExactly<XsltException>(() => exe.Transform(request));
+        Assert.AreEqual("XPDY0130", error.Code);
+        StringAssert.Contains(error.Message, "fn:transform calls are nested");
+    }
 }

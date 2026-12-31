@@ -9,11 +9,11 @@ namespace Xena.Xslt.Runtime;
 /// The XSLT part of the dynamic context that XPath does not know: current
 /// template rule and mode, tunnel parameters, captured regex groups and the
 /// extension slots of instruction families. Immutable; it travels as the host
-/// state of the com.helger.phoxtrot.xpath.context.DynamicContext, so XSLT
+/// state of the DynamicContext, so XSLT
 /// functions called from XPath (current-group(), regex-group(), ...) see the
 /// state of the instruction the expression belongs to.
 /// </summary>
-public sealed class XsltState
+internal sealed class XsltState
 {
     /// <summary>A state with nothing set.</summary>
     public static readonly XsltState Empty = new XsltState(null, null, null, null, null);
@@ -126,7 +126,7 @@ public sealed class XsltState
     public XdmSequence? GetTunnelParam(XdmQName name)
     {
         for (Tunnel? cur = this.tunnel; cur != null; cur = cur.Next)
-            if (cur.Name .Equals(name))
+            if (cur.Name.Equals(name))
                 return cur.Value;
         return null;
     }
